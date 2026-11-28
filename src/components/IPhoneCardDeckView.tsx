@@ -39,6 +39,7 @@ import {
   calculateCombinedCodTotal,
 } from '../utils/routeOptimizer';
 import { findMatchingHouse, isSameCustomer } from '../utils/houseManager';
+import { findHouseCandidates, isMaskedPhone, namesMatchStrict } from '../utils/customerMatcher';
 import { RecipientPackagesModal } from './RecipientPackagesModal';
 import { CodDetailModal } from './CodDetailModal';
 import { PhotoLightboxModal, type PhotoLightboxData } from './PhotoLightboxModal';
@@ -58,6 +59,7 @@ interface IPhoneCardDeckViewProps {
   onDeliverWithPhoto?: (pkg: DeliveryPackage, file: File) => Promise<{ success: boolean; error?: string }>;
   onEditPackage?: (pkg: DeliveryPackage) => void;
   onQuickEditPhone?: (pkg: DeliveryPackage) => void;
+  onLinkAliasToHouse?: (pkg: DeliveryPackage, house: SavedHousePoint) => void;
   onResetToToday?: () => void;
 }
 
@@ -75,6 +77,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
   onDeliverWithPhoto,
   onEditPackage,
   onQuickEditPhone,
+  onLinkAliasToHouse,
   onResetToToday,
 }) => {
   const activeDateCompact = ACTIVE_DELIVERY_DATE.replace(/-/g, '');
@@ -305,6 +308,8 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
   const prevPkg = safeIndex > 0 ? displayPackages[safeIndex - 1] : null;
   const legInfo = getStopLegInfo(currentPkg, prevPkg, dropPointLat, dropPointLng);
   const matchingHouse = currentPkg ? findMatchingHouse(savedHouses, currentPkg) : undefined;
+  const houseCandidates =
+    !matchingHouse && currentPkg ? findHouseCandidates(savedHouses, currentPkg, 2) : [];
   const currentPhotoUrl =
     currentPkg?.proofPhotoUrl ||
     (matchingHouse?.photoUrl && isSameCustomer(matchingHouse, currentPkg)
@@ -800,7 +805,13 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
               <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-950 line-clamp-1">
                 {currentPkg.recipientName}
               </h3>
-              
+
+              {matchingHouse && !namesMatchStrict(matchingHouse.recipientName, currentPkg.recipientName) && (
+                <div className="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-bold">
+                  <span>🏡 Rumah: {matchingHouse.recipientName}</span>
+                </div>
+              )}
+
               {/* Phone display with high-affordance Quick Edit pill */}
               <div className="flex items-center gap-2 mt-1.5">
                 <button
@@ -811,7 +822,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                       : onEditPackage && onEditPackage(currentPkg)
                   }
                   className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono transition active:scale-95 cursor-pointer border ${
-                    currentPkg.recipientPhone?.includes('*')
+                    isMaskedPhone(currentPkg.recipientPhone)
                       ? 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100 font-bold'
                       : 'bg-neutral-100 text-neutral-800 border-neutral-300 hover:bg-neutral-200'
                   }`}
@@ -819,7 +830,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                 >
                   <Phone className="w-3.5 h-3.5 text-neutral-700" />
                   <span>{currentPkg.recipientPhone || 'Belum ada nomor'}</span>
-                  {currentPkg.recipientPhone?.includes('*') ? (
+                  {isMaskedPhone(currentPkg.recipientPhone) ? (
                     <span className="bg-amber-600 text-white text-[10px] px-2 py-0.5 rounded-full font-sans font-bold shadow-2xs">
                       ✏️ Isi No. HP
                     </span>
@@ -828,6 +839,59 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                   )}
                 </button>
               </div>
+
+              {/* Saran Cerdas Rumah Keluarga / 4 Digit Akhir HP Sama */}
+              {houseCandidates.length > 0 && onLinkAliasToHouse && (
+                <div className="w-full mt-2.5 p-2.5 rounded-2xl bg-indigo-50/90 border border-indigo-200 text-left space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold text-indigo-900">
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                    <span>Apakah 1 Rumah / Keluarga Dengan Data Ini?</span>
+                  </div>
+                  {houseCandidates.map((cand) => (
+                    <div
+                      key={cand.house.id}
+                      className="flex items-center justify-between gap-2 bg-white rounded-xl p-2 border border-indigo-100 shadow-2xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {cand.house.photoUrl && (
+                          <img
+                            src={cand.house.photoUrl}
+                            alt={cand.house.recipientName}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setZoomedPhoto({
+                                url: cand.house.photoUrl!,
+                                title: cand.house.recipientName,
+                                address: cand.house.fullAddress,
+                                benchmark: cand.house.benchmark,
+                                lat: cand.house.lat,
+                                lng: cand.house.lng,
+                              });
+                            }}
+                            className="w-9 h-9 rounded-lg object-cover border border-amber-300 shrink-0 cursor-pointer"
+                            title="Ketuk untuk lihat foto rumah"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-neutral-900 truncate">
+                            {cand.house.recipientName}
+                          </div>
+                          <div className="text-[10px] text-indigo-700 font-medium truncate">
+                            {cand.reasonLabel}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onLinkAliasToHouse(currentPkg, cand.house)}
+                        className="px-2.5 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-[10px] font-bold shrink-0 cursor-pointer transition"
+                      >
+                        Hubungkan
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {/* Tombol Rincian & Totalan Multi-Paket Penerima Ini */}
               {recipientSiblingPkgs.length > 1 && (

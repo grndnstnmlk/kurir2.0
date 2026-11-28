@@ -1,14 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { X, Phone, MessageCircle, Check, AlertCircle, ShieldAlert } from 'lucide-react';
-import type { DeliveryPackage } from '../types';
-import { formatRupiah } from '../utils/routeOptimizer';
+import { X, Phone, MessageCircle, Check, AlertCircle, ShieldAlert, Sparkles } from 'lucide-react';
+import type { DailyHistoryEntry, DeliveryPackage, SavedHousePoint } from '../types';
+import { findPhoneSuggestions, getPhoneLast4 } from '../utils/customerMatcher';
 
 interface QuickPhoneModalProps {
   isOpen: boolean;
   pkg: DeliveryPackage | null;
   onClose: () => void;
-  onSavePhone: (pkgId: string, newPhone: string, action?: 'whatsapp' | 'sms' | 'none') => void;
+  onSavePhone: (
+    pkgId: string,
+    newPhone: string,
+    action?: 'whatsapp' | 'sms' | 'none',
+    linkedHouseId?: string
+  ) => void;
   whatsAppTemplate?: string;
+  savedHouses?: SavedHousePoint[];
+  history?: DailyHistoryEntry[];
+  allPackages?: DeliveryPackage[];
 }
 
 export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
@@ -16,9 +24,12 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
   pkg,
   onClose,
   onSavePhone,
-  whatsAppTemplate,
+  savedHouses = [],
+  history = [],
+  allPackages = [],
 }) => {
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [selectedHouseId, setSelectedHouseId] = useState<string | undefined>(undefined);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -29,6 +40,7 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
       } else {
         setPhoneNumber(pkg.recipientPhone || '08');
       }
+      setSelectedHouseId(undefined);
       setErrorMsg(null);
     }
   }, [pkg]);
@@ -36,15 +48,20 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
   if (!isOpen || !pkg) return null;
 
   const isMasked = pkg.recipientPhone?.includes('*');
-  const lastFour = pkg.recipientPhone ? pkg.recipientPhone.slice(-4) : '';
+  const lastFour = getPhoneLast4(pkg.recipientPhone);
+  const suggestions = findPhoneSuggestions(pkg, savedHouses, history, allPackages);
 
   const cleanPhoneInput = (val: string) => {
     // Hanya perbolehkan angka dan simbol + di awal
     return val.replace(/[^\d+]/g, '');
   };
 
-  const handleSave = (action: 'whatsapp' | 'sms' | 'none' = 'none') => {
-    const clean = cleanPhoneInput(phoneNumber);
+  const handleSave = (
+    action: 'whatsapp' | 'sms' | 'none' = 'none',
+    overridePhone?: string,
+    overrideHouseId?: string
+  ) => {
+    const clean = cleanPhoneInput(overridePhone || phoneNumber);
     if (!clean || clean.length < 9) {
       setErrorMsg('Nomor telepon minimal 10 digit (contoh: 081234567890)');
       return;
@@ -54,7 +71,7 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
       return;
     }
 
-    onSavePhone(pkg.id, clean, action);
+    onSavePhone(pkg.id, clean, action, overrideHouseId ?? selectedHouseId);
     onClose();
   };
 
@@ -114,6 +131,64 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
             </div>
           )}
         </div>
+
+        {/* Saran Nomor Otomatis dari 4 Digit Akhir / Alias / Riwayat */}
+        {suggestions.length > 0 && (
+          <div className="mt-4 space-y-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-800">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Nomor Cocok Ditemukan ({suggestions.length}):</span>
+            </div>
+            <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+              {suggestions.map((sug) => (
+                <div
+                  key={sug.phone}
+                  className="p-2.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-mono text-xs font-extrabold text-emerald-950">
+                        {sug.phone}
+                      </span>
+                      {sug.last4Match && (
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-600 text-white">
+                          Cocok ···{lastFour}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[10px] text-emerald-900/80 truncate mt-0.5">
+                      <b>{sug.ownerName}</b> • {sug.sourceLabel}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPhoneNumber(sug.phone);
+                        setSelectedHouseId(sug.houseMatch?.id);
+                        setErrorMsg(null);
+                      }}
+                      className="px-2.5 py-1.5 rounded-full bg-white hover:bg-neutral-100 text-[#080808] border border-emerald-300 text-[10px] font-bold transition cursor-pointer"
+                    >
+                      Isi
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSave('whatsapp', sug.phone, sug.houseMatch?.id)
+                      }
+                      className="px-2.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-[10px] font-bold transition cursor-pointer flex items-center gap-1"
+                    >
+                      <MessageCircle className="w-3 h-3" />
+                      <span>Pakai & WA</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Input Nomor HP */}
         <div className="mt-4 space-y-1.5">

@@ -7,6 +7,16 @@ import {
   getAllCachedPhotos,
   deletePhotoFromCache,
 } from './photoCache';
+import {
+  extractAliasesFromNotes,
+  embedAliasesInNotes,
+  normalizeAliasList,
+  isSameCustomerEnhanced,
+  findMatchingHouseEnhanced,
+  isMaskedPhone,
+  savePhoneToPhonebook,
+  namesMatchStrict,
+} from './customerMatcher';
 
 const STORAGE_KEY_SAVED_HOUSES = 'kurir2_saved_house_points';
 
@@ -92,7 +102,17 @@ export function getSavedHousePoints(): SavedHousePoint[] {
     const raw = localStorage.getItem(STORAGE_KEY_SAVED_HOUSES);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map((h: SavedHousePoint) => {
+          const { cleanNotes, aliases: noteAliases } = extractAliasesFromNotes(h.notes);
+          const mergedAliases = normalizeAliasList([...(h.aliases || []), ...noteAliases]);
+          return {
+            ...h,
+            notes: cleanNotes,
+            aliases: mergedAliases.length > 0 ? mergedAliases : undefined,
+          };
+        });
+      }
     }
     // Set initial sample houses jika baru pertama kali
     saveHousesToLocalStorageSafely(INITIAL_SAMPLE_HOUSES);
@@ -110,11 +130,29 @@ export function saveHousePoint(house: SavedHousePoint, sessionId?: string): Save
   try {
     const current = getSavedHousePoints();
     const existingIndex = current.findIndex((h) => h.id === house.id);
+    const { cleanNotes, aliases: noteAliases } = extractAliasesFromNotes(house.notes);
+    const existingAliases = existingIndex >= 0 ? current[existingIndex].aliases || [] : [];
+    const baseAliases = house.aliases !== undefined ? house.aliases : existingAliases;
+    const mergedAliases = normalizeAliasList([
+      ...baseAliases,
+      ...noteAliases,
+    ]).filter((a) => !namesMatchStrict(a, house.recipientName));
+
+    const normalizedHouse: SavedHousePoint = {
+      ...house,
+      notes: cleanNotes,
+      aliases: mergedAliases.length > 0 ? mergedAliases : undefined,
+    };
+
     let updated: SavedHousePoint[];
 
     const finalHouse: SavedHousePoint = existingIndex >= 0
-      ? { ...house, updatedAt: new Date().toISOString() }
-      : { ...house, savedAt: house.savedAt || new Date().toISOString(), deliveryCount: (house.deliveryCount || 0) + 1 };
+      ? { ...normalizedHouse, updatedAt: new Date().toISOString() }
+      : {
+          ...normalizedHouse,
+          savedAt: normalizedHouse.savedAt || new Date().toISOString(),
+          deliveryCount: (normalizedHouse.deliveryCount || 0) + 1,
+        };
 
     if (existingIndex >= 0) {
       updated = [...current];
@@ -124,6 +162,10 @@ export function saveHousePoint(house: SavedHousePoint, sessionId?: string): Save
     }
 
     saveHousesToLocalStorageSafely(updated);
+
+    if (finalHouse.recipientPhone && !isMaskedPhone(finalHouse.recipientPhone)) {
+      savePhoneToPhonebook(finalHouse.recipientName, finalHouse.recipientPhone, finalHouse.areaOrStreet);
+    }
 
     // Simpan foto ke IndexedDB agar tidak hilang saat kuota LocalStorage penuh
     if (finalHouse.photoUrl) {
@@ -144,7 +186,7 @@ export function saveHousePoint(house: SavedHousePoint, sessionId?: string): Save
       lat: finalHouse.lat,
       lng: finalHouse.lng,
       accuracy_meters: finalHouse.accuracyMeters || null,
-      notes: finalHouse.notes || '',
+      notes: embedAliasesInNotes(finalHouse.notes, finalHouse.aliases),
       saved_at: finalHouse.savedAt,
       updated_at: finalHouse.updatedAt || new Date().toISOString(),
       delivery_count: finalHouse.deliveryCount || 1,
@@ -193,7 +235,7 @@ export async function syncHousesWithSupabase(sessionId?: string): Promise<{
       lat: h.lat,
       lng: h.lng,
       accuracy_meters: h.accuracyMeters || null,
-      notes: h.notes,
+      notes: embedAliasesInNotes(h.notes, h.aliases),
       saved_at: h.savedAt,
       updated_at: h.updatedAt || h.savedAt || new Date().toISOString(),
       delivery_count: h.deliveryCount || 1,
@@ -301,9 +343,12 @@ export async function fetchHousesFromSupabase(
     const remoteHouses: SavedHousePoint[] = data.map((r: any) => {
       const cached = cachedPhotos[r.id];
       const local = localById.get(r.id);
+      const { cleanNotes, aliases } = extractAliasesFromNotes(r.notes || '');
+      const mergedAliases = normalizeAliasList([...aliases, ...(local?.aliases || [])]);
       return {
         id: r.id,
         recipientName: r.recipient_name,
+        aliases: mergedAliases.length > 0 ? mergedAliases : undefined,
         recipientPhone: r.recipient_phone || '',
         fullAddress: r.full_address,
         areaOrStreet: r.area_or_street || '',
@@ -312,7 +357,7 @@ export async function fetchHousesFromSupabase(
         lat: Number(r.lat),
         lng: Number(r.lng),
         accuracyMeters: r.accuracy_meters ? Number(r.accuracy_meters) : undefined,
-        notes: r.notes || '',
+        notes: cleanNotes,
         savedAt: r.saved_at || new Date().toISOString(),
         updatedAt: r.updated_at || undefined,
         deliveryCount: r.delivery_count || 1,
@@ -571,97 +616,57 @@ export async function quickRecordCurrentGpsPoint(
 }
 
 /**
- * Memeriksa apakah data titik rumah tersimpan benar-benar milik pelanggan yang sama
- * (berdasarkan ID paket langsung, kecocokan No HP, atau kesamaan nama penerima)
+ * Memeriksa apakah data titik rumah tersimpan benar-benar milik pelanggan/keluarga yang sama
+ * (berdasarkan ID paket, kecocokan No HP asli, nama/alias keluarga, atau 4 digit akhir HP + kesamaan kata nama)
  */
 export function isSameCustomer(
   house: SavedHousePoint,
   pkg: Partial<DeliveryPackage>
 ): boolean {
-  if (!house || !pkg) return false;
-
-  // 1. Cocokkan ID Paket Langsung
-  if (pkg.id && (house.id === `house-pkg-${pkg.id}` || house.id.includes(pkg.id))) {
-    return true;
-  }
-
-  // 2. Cocokkan No HP (minimal 8 digit identik, abaikan sensor *)
-  const pkgPhone = pkg.recipientPhone ? pkg.recipientPhone.replace(/\D/g, '') : '';
-  const hPhone = house.recipientPhone ? house.recipientPhone.replace(/\D/g, '') : '';
-  if (pkgPhone.length >= 8 && hPhone.length >= 8) {
-    if (pkgPhone.endsWith(hPhone.slice(-8)) || hPhone.endsWith(pkgPhone.slice(-8))) {
-      return true;
-    }
-  }
-
-  // 3. Cocokkan Nama Penerima
-  const cleanPkgName = (pkg.recipientName || '')
-    .toLowerCase()
-    .replace(/\(.*?\)/g, '')
-    .replace(/[^a-z0-9]/g, ' ')
-    .trim();
-
-  const cleanHName = (house.recipientName || '')
-    .toLowerCase()
-    .replace(/\(.*?\)/g, '')
-    .replace(/[^a-z0-9]/g, ' ')
-    .trim();
-
-  if (cleanPkgName.length >= 3 && cleanHName.length >= 3) {
-    if (cleanHName === cleanPkgName) return true;
-
-    const wordsPkg = cleanPkgName.split(/\s+/).filter((w) => w.length >= 3);
-    const wordsH = cleanHName.split(/\s+/).filter((w) => w.length >= 3);
-
-    // Jika nama terdiri dari 2 kata atau lebih (cth: "Diana Laili"), harus ada kecocokan signifikan
-    if (wordsPkg.length >= 2 && wordsH.length >= 2) {
-      const matchWords = wordsPkg.filter((wp) => wordsH.some((wh) => wh === wp));
-      // Jika memiliki 2 kata yang sama, baru dianggap pelanggan yang sama (menghindari "Diana Laili" vs "Haulatul Laili")
-      if (matchWords.length >= 2) return true;
-      return false;
-    }
-
-    // Jika 1 kata (cth: "Luluk" vs "Luluk"), cocokkan secara persis
-    if (wordsPkg.length === 1 && wordsH.length === 1 && wordsPkg[0] === wordsH[0]) {
-      return true;
-    }
-  }
-
-  return false;
+  return isSameCustomerEnhanced(house, pkg);
 }
 
 /**
  * Mencocokkan paket pengantaran dengan database titik rumah tersimpan
- * Cek HANYA berdasarkan: ID paket yang sama, No HP yang cocok, atau Nama pelanggan yang cocok.
- * PERHATIAN: Jarak GPS saja (< 45m) TIDAK BOLEH mencocokkan tetangga yang berbeda orang!
  */
 export function findMatchingHouse(
   houses: SavedHousePoint[],
   pkg: Partial<DeliveryPackage>
 ): SavedHousePoint | undefined {
-  if (!houses || houses.length === 0 || !pkg) return undefined;
+  return findMatchingHouseEnhanced(houses, pkg);
+}
 
-  // 1. Prioritas Utama: ID paket langsung
-  if (pkg.id) {
-    const directId = houses.find((h) => h.id === `house-pkg-${pkg.id}` || h.id.includes(pkg.id!));
-    if (directId) return directId;
-  }
+/**
+ * Menautkan nama penerima paket baru sebagai Alias Keluarga pada titik rumah yang sudah tersimpan
+ * sekaligus memperbarui nomor HP asli jika tersedia.
+ */
+export function linkAliasToHouse(
+  houseId: string,
+  newAliasName: string,
+  newPhone?: string,
+  sessionId?: string
+): { updatedHouse?: SavedHousePoint; updatedHouses: SavedHousePoint[] } {
+  const current = getSavedHousePoints();
+  const target = current.find((h) => h.id === houseId);
+  if (!target) return { updatedHouses: current };
 
-  // 2. Prioritas Kedua: No HP cocok (minimal 8 digit)
-  const pkgPhone = pkg.recipientPhone ? pkg.recipientPhone.replace(/\D/g, '') : '';
-  if (pkgPhone.length >= 8) {
-    const phoneMatch = houses.find((h) => {
-      const hPhone = h.recipientPhone ? h.recipientPhone.replace(/\D/g, '') : '';
-      return hPhone.length >= 8 && (pkgPhone.endsWith(hPhone.slice(-8)) || hPhone.endsWith(pkgPhone.slice(-8)));
-    });
-    if (phoneMatch) return phoneMatch;
-  }
+  const cleanAlias = newAliasName.replace(/\(.*?\)/g, '').trim();
+  const nextAliases = normalizeAliasList([...(target.aliases || []), cleanAlias]).filter(
+    (a) => !namesMatchStrict(a, target.recipientName)
+  );
 
-  // 3. Prioritas Ketiga: Nama penerima cocok secara ketat
-  const nameMatch = houses.find((h) => isSameCustomer(h, pkg));
-  if (nameMatch) return nameMatch;
+  const shouldUpdatePhone =
+    newPhone && !isMaskedPhone(newPhone) && isMaskedPhone(target.recipientPhone);
 
-  return undefined;
+  const updatedHouse: SavedHousePoint = {
+    ...target,
+    aliases: nextAliases,
+    recipientPhone: shouldUpdatePhone ? newPhone : target.recipientPhone,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const updatedHouses = saveHousePoint(updatedHouse, sessionId);
+  return { updatedHouse, updatedHouses };
 }
 
 /**

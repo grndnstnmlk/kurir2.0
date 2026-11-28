@@ -100,6 +100,7 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
     const q = searchQuery.toLowerCase();
     const matchesSearch =
       h.recipientName.toLowerCase().includes(q) ||
+      (h.aliases && h.aliases.some((a) => a.toLowerCase().includes(q))) ||
       h.fullAddress.toLowerCase().includes(q) ||
       h.benchmark.toLowerCase().includes(q) ||
       (h.recipientPhone && h.recipientPhone.includes(q)) ||
@@ -343,6 +344,14 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
                             {house.areaOrStreet}
                           </span>
                         </div>
+
+                        {house.aliases && house.aliases.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                            <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
+                              Alias: {house.aliases.join(', ')}
+                            </span>
+                          </div>
+                        )}
 
                         {house.recipientPhone && (
                           <p className="text-xs text-[#696969] font-mono">

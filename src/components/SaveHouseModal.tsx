@@ -17,6 +17,7 @@ import {
   getCurrentGpsLocation,
   saveHousePoint,
 } from '../utils/houseManager';
+import { normalizeAliasList } from '../utils/customerMatcher';
 
 interface SaveHouseModalProps {
   isOpen: boolean;
@@ -32,6 +33,7 @@ export const SaveHouseModal: React.FC<SaveHouseModalProps> = ({
   onSaved,
 }) => {
   const [recipientName, setRecipientName] = useState('');
+  const [aliasesText, setAliasesText] = useState('');
   const [recipientPhone, setRecipientPhone] = useState('');
   const [fullAddress, setFullAddress] = useState('');
   const [areaOrStreet, setAreaOrStreet] = useState('');
@@ -50,6 +52,7 @@ export const SaveHouseModal: React.FC<SaveHouseModalProps> = ({
     if (isOpen) {
       if (initialData) {
         setRecipientName(initialData.recipientName || '');
+        setAliasesText(initialData.aliases ? initialData.aliases.join(', ') : '');
         setRecipientPhone(initialData.recipientPhone || '');
         setFullAddress(initialData.fullAddress || '');
         setAreaOrStreet(initialData.areaOrStreet || '');
@@ -75,6 +78,7 @@ export const SaveHouseModal: React.FC<SaveHouseModalProps> = ({
 
   const resetForm = () => {
     setRecipientName('');
+    setAliasesText('');
     setRecipientPhone('');
     setFullAddress('');
     setAreaOrStreet('');
@@ -127,9 +131,12 @@ export const SaveHouseModal: React.FC<SaveHouseModalProps> = ({
       areaOrStreet.trim() ||
       `Titik GPS (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
 
+    const parsedAliases = normalizeAliasList(aliasesText.split(','));
+
     const houseToSave: SavedHousePoint = {
       id: initialData?.id || `house-${Date.now()}`,
       recipientName: finalName,
+      aliases: parsedAliases,
       recipientPhone: recipientPhone.trim(),
       fullAddress: finalAddress,
       areaOrStreet: areaOrStreet.trim() || 'Branta Pamekasan',
@@ -348,6 +355,19 @@ export const SaveHouseModal: React.FC<SaveHouseModalProps> = ({
                 className="w-full bg-[#f4f4f5] border border-[#e4e4e7] rounded-full px-4 py-2.5 text-xs text-[#080808] font-mono focus:outline-none focus:border-black"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-[#696969] font-medium mb-1">
+              Nama Lain / Alias Anggota Keluarga di Rumah Ini (pisahkan koma):
+            </label>
+            <input
+              type="text"
+              value={aliasesText}
+              onChange={(e) => setAliasesText(e.target.value)}
+              placeholder="Misal: Pak Slamet, Ibu Ani, Adeee (jika 1 rumah pakai beberapa nama akun)"
+              className="w-full bg-[#f4f4f5] border border-[#e4e4e7] rounded-full px-4 py-2.5 text-xs text-[#080808] focus:outline-none focus:border-black"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

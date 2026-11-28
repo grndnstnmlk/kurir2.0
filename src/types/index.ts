@@ -70,6 +70,7 @@ export interface DailyHistoryEntry {
 export interface SavedHousePoint {
   id: string;
   recipientName: string;
+  aliases?: string[]; // Nama panggilan / nama anggota keluarga lain di rumah yang sama
   recipientPhone: string;
   fullAddress: string;
   areaOrStreet: string;

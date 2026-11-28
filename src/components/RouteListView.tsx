@@ -33,6 +33,7 @@ import {
   calculateCombinedCodTotal,
 } from '../utils/routeOptimizer';
 import { findMatchingHouse, isSameCustomer } from '../utils/houseManager';
+import { findHouseCandidates, isMaskedPhone, namesMatchStrict } from '../utils/customerMatcher';
 import { RecipientPackagesModal } from './RecipientPackagesModal';
 import { CodDetailModal } from './CodDetailModal';
 import { PhotoLightboxModal, type PhotoLightboxData } from './PhotoLightboxModal';
@@ -50,6 +51,7 @@ interface RouteListViewProps {
   onDeliverWithPhoto?: (pkg: DeliveryPackage, file: File) => Promise<{ success: boolean; error?: string }>;
   onEditPackage?: (pkg: DeliveryPackage) => void;
   onQuickEditPhone?: (pkg: DeliveryPackage) => void;
+  onLinkAliasToHouse?: (pkg: DeliveryPackage, house: SavedHousePoint) => void;
 }
 
 export const RouteListView: React.FC<RouteListViewProps> = ({
@@ -65,6 +67,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
   onDeliverWithPhoto,
   onEditPackage,
   onQuickEditPhone,
+  onLinkAliasToHouse,
 }) => {
   const [filter, setFilter] = useState<'all' | 'pending' | 'delivered' | 'problem' | 'returned'>('pending');
   const [groupMode, setGroupMode] = useState<'area' | 'sequence'>('area');
@@ -179,6 +182,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
     const legInfo = getStopLegInfo(pkg, prevPkg, dropPointLat, dropPointLng);
     const matchingHouse = savedHouses ? findMatchingHouse(savedHouses, pkg) : undefined;
     const isCustomerMatch = matchingHouse ? isSameCustomer(matchingHouse, pkg) : false;
+    const houseCandidates = !matchingHouse ? findHouseCandidates(savedHouses, pkg, 1) : [];
     const pkgPhotoUrl =
       pkg.proofPhotoUrl ||
       (matchingHouse?.photoUrl && isCustomerMatch
@@ -302,11 +306,13 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                 {matchingHouse && isCustomerMatch && (
                   <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full text-[10px] font-bold">
                     🏡 {pkgPhotoUrl ? 'Ada Foto' : 'Titik GPS'}
+                    {!namesMatchStrict(matchingHouse.recipientName, pkg.recipientName) &&
+                      ` (${matchingHouse.recipientName})`}
                   </span>
                 )}
               </div>
               {/* Nomor HP dengan Tombol Isi / Edit Nomor Sensor */}
-              <div className="flex items-center gap-2 mt-1">
+              <div className="flex flex-wrap items-center gap-2 mt-1">
                 <button
                   type="button"
                   onClick={() =>
@@ -315,7 +321,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                       : onEditPackage && onEditPackage(pkg)
                   }
                   className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono transition active:scale-95 cursor-pointer border ${
-                    pkg.recipientPhone?.includes('*')
+                    isMaskedPhone(pkg.recipientPhone)
                       ? 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100 font-bold'
                       : 'bg-[#f4f4f5] text-[#222222] border-[#e4e4e7] hover:bg-[#e4e4e7]'
                   }`}
@@ -323,7 +329,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                 >
                   <Phone className="w-3 h-3 text-neutral-600" />
                   <span>{pkg.recipientPhone || 'Belum ada nomor'}</span>
-                  {pkg.recipientPhone?.includes('*') ? (
+                  {isMaskedPhone(pkg.recipientPhone) ? (
                     <span className="bg-amber-600 text-white text-[9px] px-1.5 py-0.2 rounded-full font-sans font-semibold">
                       ✏️ Isi Nomor
                     </span>
@@ -331,6 +337,19 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                     <Edit3 className="w-2.5 h-2.5 text-neutral-400" />
                   )}
                 </button>
+
+                {houseCandidates.length > 0 && onLinkAliasToHouse && (
+                  <button
+                    type="button"
+                    onClick={() => onLinkAliasToHouse(pkg, houseCandidates[0].house)}
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition cursor-pointer active:scale-95"
+                    title="Ketuk untuk menghubungkan ke rumah keluarga / nomor HP cocok"
+                  >
+                    <span>
+                      💡 Sama dengan {houseCandidates[0].house.recipientName} (Hubungkan)
+                    </span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import type { DeliveryPackage, RouteStrategy } from '../types';
+import { phonesMatchExact } from './customerMatcher';
 
 /**
  * Format angka ke format mata uang Rupiah Indonesia (Rp xx.xxx)
@@ -34,15 +35,11 @@ export function getSiblingPackages(
     .replace(/\(.*?\)/g, '')
     .replace(/[^a-z0-9]/g, ' ')
     .trim();
-  const targetPhone = (targetPkg.recipientPhone || '').replace(/\D/g, '');
 
   return allPackages.filter((p) => {
-    // 1. Cocokkan No HP jika ada minimal 8 digit angka
-    const pPhone = (p.recipientPhone || '').replace(/\D/g, '');
-    if (targetPhone.length >= 8 && pPhone.length >= 8) {
-      if (targetPhone.endsWith(pPhone.slice(-8)) || pPhone.endsWith(targetPhone.slice(-8))) {
-        return true;
-      }
+    // 1. Cocokkan No HP asli (non-sensor, minimal 8 digit)
+    if (phonesMatchExact(targetPkg.recipientPhone, p.recipientPhone)) {
+      return true;
     }
 
     // 2. Cocokkan Nama Penerima yang sudah dibersihkan

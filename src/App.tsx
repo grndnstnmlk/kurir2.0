@@ -39,7 +39,15 @@ import {
   deliverWithHousePhoto,
   findMatchingHouse,
   isSameCustomer,
+  linkAliasToHouse,
 } from './utils/houseManager';
+import {
+  autoResolveUnmaskedPhone,
+  getPhoneLast4,
+  isMaskedPhone,
+  namesMatchStrict,
+  savePhoneToPhonebook,
+} from './utils/customerMatcher';
 import {
   getLocalLicense,
   syncLicenseWithCloud,
@@ -82,14 +90,30 @@ const savePackagesToLocalStorageSafely = (pkgs: DeliveryPackage[]): void => {
 
 const mergePackagesWithHouses = (
   prev: DeliveryPackage[],
-  houses: SavedHousePoint[]
+  houses: SavedHousePoint[],
+  historyEntries: DailyHistoryEntry[] = []
 ): DeliveryPackage[] => {
   let hasChange = false;
   const updated = prev.map((p) => {
     const match = findMatchingHouse(houses, p);
+    const resolvedPhone = isMaskedPhone(p.recipientPhone)
+      ? autoResolveUnmaskedPhone(p, houses, historyEntries, prev)
+      : undefined;
+
     if (match && isSameCustomer(match, p)) {
       const photo = match.photoUrl || p.proofPhotoUrl;
-      if (p.lat !== match.lat || p.lng !== match.lng || p.proofPhotoUrl !== photo) {
+      const nextPhone =
+        resolvedPhone ||
+        (isMaskedPhone(p.recipientPhone) && !isMaskedPhone(match.recipientPhone)
+          ? match.recipientPhone
+          : p.recipientPhone);
+
+      if (
+        p.lat !== match.lat ||
+        p.lng !== match.lng ||
+        p.proofPhotoUrl !== photo ||
+        p.recipientPhone !== nextPhone
+      ) {
         hasChange = true;
         const cleanMatchBench =
           match.benchmark && !match.benchmark.includes('Titik dikunci instan')
@@ -97,6 +121,7 @@ const mergePackagesWithHouses = (
             : '';
         return {
           ...p,
+          recipientPhone: nextPhone,
           lat: match.lat,
           lng: match.lng,
           areaOrStreet: p.areaOrStreet || match.areaOrStreet,
@@ -104,6 +129,12 @@ const mergePackagesWithHouses = (
           proofPhotoUrl: photo,
         };
       }
+    } else if (resolvedPhone && resolvedPhone !== p.recipientPhone) {
+      hasChange = true;
+      return {
+        ...p,
+        recipientPhone: resolvedPhone,
+      };
     }
     return p;
   });
@@ -164,18 +195,19 @@ export function App() {
   // Sinkronisasi Sesi Realtime Supabase (PC & iPhone otomatis tersambung)
   useEffect(() => {
     let latestHouses: SavedHousePoint[] = getSavedHousePoints();
+    let latestHistory: DailyHistoryEntry[] = history;
 
     const applyHousesUpdate = (houses: SavedHousePoint[]) => {
       latestHouses = houses;
       setSavedHouses(houses);
-      setPackages((prev) => mergePackagesWithHouses(prev, houses));
+      setPackages((prev) => mergePackagesWithHouses(prev, houses, latestHistory));
     };
 
     // 1. Ambil sesi aktif terkini dari Supabase
     fetchSessionFromCloud(sessionId).then((res) => {
       hasLoadedInitialCloudSession.current = true;
       if (res.success && res.packages && res.packages.length > 0) {
-        setPackages(mergePackagesWithHouses(res.packages, latestHouses));
+        setPackages(mergePackagesWithHouses(res.packages, latestHouses, latestHistory));
       }
     });
 
@@ -186,10 +218,13 @@ export function App() {
           const map = new Map<string, DailyHistoryEntry>();
           res.history!.forEach((h) => map.set(h.id, h));
           prev.forEach((h) => map.set(h.id, h));
-          return Array.from(map.values()).sort(
+          const mergedHist = Array.from(map.values()).sort(
             (a, b) => new Date(b.archivedAt).getTime() - new Date(a.archivedAt).getTime()
           );
+          latestHistory = mergedHist;
+          return mergedHist;
         });
+        setPackages((prev) => mergePackagesWithHouses(prev, latestHouses, latestHistory));
       }
     });
 
@@ -460,27 +495,42 @@ export function App() {
   };
 
   const handleOpenSaveHouseForPkg = (pkg: DeliveryPackage) => {
-    setSelectedHouseForEdit({
-      recipientName: pkg.recipientName,
-      recipientPhone: pkg.recipientPhone,
-      fullAddress: pkg.fullAddress,
-      areaOrStreet: pkg.areaOrStreet,
-      benchmark: pkg.benchmark,
-      lat: pkg.lat,
-      lng: pkg.lng,
-    });
+    const existing = findMatchingHouse(savedHouses, pkg);
+    if (existing && isSameCustomer(existing, pkg)) {
+      setSelectedHouseForEdit({
+        ...existing,
+        recipientPhone:
+          !isMaskedPhone(pkg.recipientPhone)
+            ? pkg.recipientPhone
+            : existing.recipientPhone || pkg.recipientPhone,
+        benchmark: existing.benchmark || pkg.benchmark,
+        photoUrl: existing.photoUrl || pkg.proofPhotoUrl,
+      });
+    } else {
+      setSelectedHouseForEdit({
+        recipientName: pkg.recipientName,
+        recipientPhone: pkg.recipientPhone,
+        fullAddress: pkg.fullAddress,
+        areaOrStreet: pkg.areaOrStreet,
+        benchmark: pkg.benchmark,
+        photoUrl: pkg.proofPhotoUrl,
+        lat: pkg.lat,
+        lng: pkg.lng,
+      });
+    }
     setIsSaveHouseOpen(true);
   };
 
   const handleHouseSaved = (house: SavedHousePoint) => {
     const updated = saveHousePoint(house, sessionId);
     setSavedHouses(updated);
+    setPackages((prev) => mergePackagesWithHouses(prev, updated, history));
   };
 
   const handleRefreshHousesFromCloud = async () => {
     const apply = (houses: SavedHousePoint[]) => {
       setSavedHouses(houses);
-      setPackages((prev) => mergePackagesWithHouses(prev, houses));
+      setPackages((prev) => mergePackagesWithHouses(prev, houses, history));
     };
     const res = await fetchHousesFromSupabase(sessionId, apply);
     if (res.houses) {
@@ -664,24 +714,60 @@ export function App() {
   const handleSaveQuickPhone = (
     pkgId: string,
     newPhone: string,
-    action: 'whatsapp' | 'sms' | 'none' = 'none'
+    action: 'whatsapp' | 'sms' | 'none' = 'none',
+    linkedHouseId?: string
   ) => {
-    let targetPkg: DeliveryPackage | null = null;
+    const baseTarget = packages.find((p) => p.id === pkgId);
+    if (!baseTarget) return;
+
+    const targetWithPhone: DeliveryPackage = { ...baseTarget, recipientPhone: newPhone };
+    const newLast4 = getPhoneLast4(newPhone);
+
+    // 1. Simpan nomor asli ke phonebook lokal agar besok otomatis teringat
+    if (!isMaskedPhone(newPhone)) {
+      savePhoneToPhonebook(baseTarget.recipientName, newPhone, baseTarget.areaOrStreet);
+    }
+
+    // 2. Jika ditautkan ke rumah yang ada atau ditemukan rumah cocok, perbarui nomor HP & alias di Buku Rumah + Supabase
+    let latestHouseList = savedHouses;
+    if (linkedHouseId) {
+      const res = linkAliasToHouse(linkedHouseId, baseTarget.recipientName, newPhone, sessionId);
+      latestHouseList = res.updatedHouses;
+      setSavedHouses(latestHouseList);
+    } else if (!isMaskedPhone(newPhone)) {
+      const matchedHouse = findMatchingHouse(savedHouses, targetWithPhone);
+      if (matchedHouse && isMaskedPhone(matchedHouse.recipientPhone)) {
+        latestHouseList = saveHousePoint(
+          { ...matchedHouse, recipientPhone: newPhone, updatedAt: new Date().toISOString() },
+          sessionId
+        );
+        setSavedHouses(latestHouseList);
+      }
+    }
+
+    // 3. Perbarui semua paket hari ini milik orang yang sama atau punya 4 digit akhir & nama sama
     setPackages((prev) => {
       const updated = prev.map((p) => {
         if (p.id === pkgId) {
-          targetPkg = { ...p, recipientPhone: newPhone };
-          return targetPkg;
+          return targetWithPhone;
+        }
+        const sameLast4AndName =
+          newLast4 &&
+          getPhoneLast4(p.recipientPhone) === newLast4 &&
+          namesMatchStrict(p.recipientName, baseTarget.recipientName);
+        if (isMaskedPhone(p.recipientPhone) && (sameLast4AndName || namesMatchStrict(p.recipientName, baseTarget.recipientName))) {
+          return { ...p, recipientPhone: newPhone };
         }
         return p;
       });
-      pushSessionToCloud(sessionId, updated, settings);
-      return updated;
+      const finalMerged = mergePackagesWithHouses(updated, latestHouseList, history);
+      pushSessionToCloud(sessionId, finalMerged, settings);
+      savePackagesToLocalStorageSafely(finalMerged);
+      return finalMerged;
     });
 
-    if (targetPkg && (action === 'whatsapp' || action === 'sms')) {
-      const pkg = targetPkg as DeliveryPackage;
-      const text = generateJntDeliveryMessage(pkg, settings.customWhatsAppTemplate);
+    if (action === 'whatsapp' || action === 'sms') {
+      const text = generateJntDeliveryMessage(targetWithPhone, settings.customWhatsAppTemplate);
       let phone = newPhone.replace(/\D/g, '');
 
       if (action === 'whatsapp') {
@@ -696,6 +782,44 @@ export function App() {
         window.open(`sms:${phone}?body=${encodeURIComponent(text)}`, '_blank');
       }
     }
+  };
+
+  /**
+   * Menautkan paket ke titik rumah keluarga yang sudah tersimpan (mengisi alias, foto, GPS, & nomor HP)
+   */
+  const handleLinkAliasToHouse = (pkg: DeliveryPackage, house: SavedHousePoint) => {
+    const { updatedHouse, updatedHouses } = linkAliasToHouse(
+      house.id,
+      pkg.recipientName,
+      isMaskedPhone(pkg.recipientPhone) ? undefined : pkg.recipientPhone,
+      sessionId
+    );
+    setSavedHouses(updatedHouses);
+
+    const resolvedHouse = updatedHouse || house;
+    setPackages((prev) => {
+      const next = prev.map((p) => {
+        if (p.id === pkg.id || namesMatchStrict(p.recipientName, pkg.recipientName)) {
+          const nextPhone =
+            isMaskedPhone(p.recipientPhone) && !isMaskedPhone(resolvedHouse.recipientPhone)
+              ? resolvedHouse.recipientPhone
+              : p.recipientPhone;
+          return {
+            ...p,
+            recipientPhone: nextPhone,
+            lat: resolvedHouse.lat,
+            lng: resolvedHouse.lng,
+            areaOrStreet: p.areaOrStreet || resolvedHouse.areaOrStreet,
+            benchmark: p.benchmark || resolvedHouse.benchmark,
+            proofPhotoUrl: resolvedHouse.photoUrl || p.proofPhotoUrl,
+          };
+        }
+        return p;
+      });
+      pushSessionToCloud(sessionId, next, settings);
+      savePackagesToLocalStorageSafely(next);
+      return next;
+    });
   };
 
   const handleSaveEditedPackage = (updatedPkg: DeliveryPackage) => {
@@ -874,6 +998,7 @@ export function App() {
             onDeliverWithPhoto={handleDeliverWithPhoto}
             onEditPackage={handleOpenEditPackage}
             onQuickEditPhone={handleOpenQuickPhone}
+            onLinkAliasToHouse={handleLinkAliasToHouse}
             onResetToToday={handleLoadSampleData}
           />
         )}
@@ -892,6 +1017,7 @@ export function App() {
             onDeliverWithPhoto={handleDeliverWithPhoto}
             onEditPackage={handleOpenEditPackage}
             onQuickEditPhone={handleOpenQuickPhone}
+            onLinkAliasToHouse={handleLinkAliasToHouse}
           />
         )}
 
@@ -1055,6 +1181,9 @@ export function App() {
         }}
         onSavePhone={handleSaveQuickPhone}
         whatsAppTemplate={settings.customWhatsAppTemplate}
+        savedHouses={savedHouses}
+        history={history}
+        allPackages={packages}
       />
     </div>
   );
