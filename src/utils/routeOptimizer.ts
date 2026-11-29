@@ -85,7 +85,7 @@ export function calculateCombinedCodTotal(packages: DeliveryPackage[]): {
 
   for (const pkg of packages) {
     if (pkg.isCod && pkg.codAmount > 0) {
-      const calc = calculateCodWithCourierFee(pkg.codAmount);
+      const calc = calculatePackageCodFee(pkg);
       totalCodAmount += calc.totalAmount;
       totalBaseCod += calc.baseAmount;
       totalCourierFee += calc.courierFee;
@@ -106,11 +106,68 @@ export function calculateCombinedCodTotal(packages: DeliveryPackage[]): {
 }
 
 /**
- * Konstanta Biaya Pengantaran Kurir Maksimal per Paket
+ * Konstanta Biaya Pengantaran Kurir Maksimal per Paket (Default Umum)
  * Sesuai aturan: biaya ongkir kurir maksimal per paket adalah Rp 9.000.
- * Jika hasil perhitungan ongkir melebihi Rp 9.000, maka biaya ongkir dibatasi maksimal Rp 9.000.
  */
 export const MAX_COURIER_FEE_PER_PACKAGE = 9000;
+
+export interface CustomCourierFeeRule {
+  id: string;
+  label: string;
+  keywords: string[];
+  maxFee: number;
+}
+
+/**
+ * Aturan batas maksimal ongkir khusus penerima / toko tertentu per paket
+ */
+export const CUSTOM_COURIER_FEE_RULES: CustomCourierFeeRule[] = [
+  {
+    id: 'toko-sumber-jaya',
+    label: 'Toko Sumber Jaya',
+    keywords: ['sumber jaya', 'sumberjaya'],
+    maxFee: 2000,
+  },
+];
+
+/**
+ * Menentukan batas maksimal ongkir kurir per paket berdasarkan penerima, alamat, atau patokan
+ */
+export function getMaxCourierFeeForPackage(
+  pkg?: Partial<DeliveryPackage> | null
+): number {
+  if (!pkg) return MAX_COURIER_FEE_PER_PACKAGE;
+  const haystack = [
+    pkg.recipientName,
+    pkg.fullAddress,
+    pkg.benchmark,
+    pkg.statusNotes,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  for (const rule of CUSTOM_COURIER_FEE_RULES) {
+    if (rule.keywords.some((kw) => haystack.includes(kw))) {
+      return rule.maxFee;
+    }
+  }
+  return MAX_COURIER_FEE_PER_PACKAGE;
+}
+
+/**
+ * Menghitung Biaya Pengantaran Kurir + Total Tagihan untuk satu paket spesifik
+ * (memperhitungkan batas maksimal khusus seperti Toko Sumber Jaya maks Rp 2.000/paket)
+ */
+export function calculatePackageCodFee(
+  pkg?: Partial<DeliveryPackage> | null
+): CodCalculation {
+  if (!pkg || !pkg.codAmount || pkg.codAmount <= 0) {
+    return calculateCodWithCourierFee(0);
+  }
+  const maxFee = getMaxCourierFeeForPackage(pkg);
+  return calculateCodWithCourierFee(pkg.codAmount, 10, true, maxFee);
+}
 
 /**
  * Menghitung Biaya Pengantaran Kurir (10% dari harga COD, dibulatkan ke ribuan terdekat, maksimal Rp 9.000 per paket)
@@ -206,8 +263,8 @@ export function generateJntDeliveryMessage(
   const rawCod = pkg.codAmount || 0;
   const isCodPkg = Boolean(pkg.isCod && rawCod > 0);
 
-  // Total tagihan COD sudah ditambahkan dengan biaya pengantaran kurir 10% (sesuai nominal "Tagih" di aplikasi)
-  const calc = calculateCodWithCourierFee(rawCod);
+  // Total tagihan COD sudah ditambahkan dengan biaya pengantaran kurir 10% (sesuai batas maks per penerima)
+  const calc = calculatePackageCodFee(pkg);
   const totalCod = calc.totalAmount;
   const formattedCodNumber = new Intl.NumberFormat('en-US').format(totalCod);
   const formattedBaseNumber = new Intl.NumberFormat('en-US').format(rawCod);
@@ -278,7 +335,7 @@ export function generateMultiPackageJntMessage(
   const packageLines = packages
     .map((pkg, idx) => {
       if (pkg.isCod && pkg.codAmount > 0) {
-        const calc = calculateCodWithCourierFee(pkg.codAmount);
+        const calc = calculatePackageCodFee(pkg);
         const formattedNum = new Intl.NumberFormat('en-US').format(calc.totalAmount);
         return `${idx + 1}. Resi【${pkg.trackingNumber}】(COD Rp【${formattedNum}】)`;
       }

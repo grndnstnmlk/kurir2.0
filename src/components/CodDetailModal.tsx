@@ -16,7 +16,7 @@ import {
   getSiblingPackages,
   getSingleNavigationUrl,
   generateJntDeliveryMessage,
-  calculateCodWithCourierFee,
+  calculatePackageCodFee,
   calculateCombinedCodTotal,
   formatRupiah,
 } from '../utils/routeOptimizer';
@@ -194,7 +194,7 @@ export const CodDetailModal: React.FC<CodDetailModalProps> = ({
           {siblingPackages.map((pkg, idx) => {
             const isPaid = pkg.status === 'delivered' || !pkg.isCod || pkg.codAmount <= 0;
             const totalFeePkg = pkg.isCod && pkg.codAmount > 0
-              ? calculateCodWithCourierFee(pkg.codAmount).totalAmount
+              ? calculatePackageCodFee(pkg).totalAmount
               : 0;
 
             return (

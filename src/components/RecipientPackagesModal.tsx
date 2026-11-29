@@ -15,7 +15,7 @@ import type { DeliveryPackage, PackageStatus } from '../types';
 import {
   getSiblingPackages,
   calculateCombinedCodTotal,
-  calculateCodWithCourierFee,
+  calculatePackageCodFee,
   generateMultiPackageJntMessage,
 } from '../utils/routeOptimizer';
 
@@ -213,7 +213,7 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
                     <div className="text-right shrink-0">
                       {pkg.isCod && pkg.codAmount > 0 ? (
                         <div className="bg-neutral-950 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold px-2.5 py-1 rounded-full shadow-2xs">
-                          {calculateCodWithCourierFee(pkg.codAmount).formattedTotal}
+                          {calculatePackageCodFee(pkg).formattedTotal}
                         </div>
                       ) : (
                         <div className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 text-xs font-semibold px-2 py-0.5 rounded-full border border-emerald-300/40">

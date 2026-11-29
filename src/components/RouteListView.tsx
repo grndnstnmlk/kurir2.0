@@ -26,7 +26,7 @@ import {
   getStopLegInfo,
   groupPackagesByArea,
   formatRupiah,
-  calculateCodWithCourierFee,
+  calculatePackageCodFee,
   formatCodWhatsAppInfo,
   generateJntDeliveryMessage,
   getSiblingPackages,
@@ -269,7 +269,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                     className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#292929] hover:bg-[#080808] text-[#fafafa] cursor-pointer active:scale-95 transition"
                     title="Ketuk untuk melihat rincian tagihan COD"
                   >
-                    COD: {calculateCodWithCourierFee(pkg.codAmount).formattedTotal}
+                    COD: {calculatePackageCodFee(pkg).formattedTotal}
                   </button>
                 ) : (
                   <button

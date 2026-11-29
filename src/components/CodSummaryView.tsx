@@ -14,7 +14,7 @@ import {
 import type { DeliveryPackage, CourierSettings } from '../types';
 import {
   formatRupiah,
-  calculateCodWithCourierFee,
+  calculatePackageCodFee,
   MAX_COURIER_FEE_PER_PACKAGE,
 } from '../utils/routeOptimizer';
 
@@ -104,13 +104,13 @@ export const CodSummaryView: React.FC<CodSummaryViewProps> = ({
   const totalPending = pendingCod.reduce((sum, p) => sum + p.codAmount, 0);
   const totalTarget = codPackages.reduce((sum, p) => sum + p.codAmount, 0);
 
-  // 2. Pendapatan Tambahan Biaya Pengantaran Kurir (10% Dibulatkan ke Ribuan)
+  // 2. Pendapatan Tambahan Biaya Pengantaran Kurir (10% Dibulatkan ke Ribuan, sesuai batas maks per penerima)
   const totalDeliveredCourierFees = deliveredCod.reduce(
-    (sum, p) => sum + calculateCodWithCourierFee(p.codAmount).courierFee,
+    (sum, p) => sum + calculatePackageCodFee(p).courierFee,
     0
   );
   const totalTargetCourierFees = codPackages.reduce(
-    (sum, p) => sum + calculateCodWithCourierFee(p.codAmount).courierFee,
+    (sum, p) => sum + calculatePackageCodFee(p).courierFee,
     0
   );
 
