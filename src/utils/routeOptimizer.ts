@@ -107,18 +107,18 @@ export function calculateCombinedCodTotal(packages: DeliveryPackage[]): {
 
 /**
  * Konstanta Biaya Pengantaran Kurir Maksimal per Paket
- * Sesuai aturan: biaya ongkir kurir maksimal per paket adalah Rp 18.387.
- * Jika hasil perhitungan ongkir melebihi Rp 18.387, maka biaya ongkir dibatasi maksimal Rp 18.387.
+ * Sesuai aturan: biaya ongkir kurir maksimal per paket adalah Rp 9.000.
+ * Jika hasil perhitungan ongkir melebihi Rp 9.000, maka biaya ongkir dibatasi maksimal Rp 9.000.
  */
-export const MAX_COURIER_FEE_PER_PACKAGE = 18387;
+export const MAX_COURIER_FEE_PER_PACKAGE = 9000;
 
 /**
- * Menghitung Biaya Pengantaran Kurir (10% dari harga COD, dibulatkan ke ribuan terdekat, maksimal Rp 18.387 per paket)
+ * Menghitung Biaya Pengantaran Kurir (10% dari harga COD, dibulatkan ke ribuan terdekat, maksimal Rp 9.000 per paket)
  * Contoh:
  * - Rp 45.000 -> 10% = Rp 4.500 -> dibulatkan jadi Rp 5.000 -> Total Tagihan: Rp 50.000
  * - Rp 68.000 -> 10% = Rp 6.800 -> dibulatkan jadi Rp 7.000 -> Total Tagihan: Rp 75.000
  * - Rp 35.000 -> 10% = Rp 3.500 -> dibulatkan jadi Rp 4.000 -> Total Tagihan: Rp 39.000
- * - Rp 261.590 -> 10% = Rp 26.159 -> Rp 26.000 -> karena > 18.387, ongkir dibatasi jadi Rp 18.387 -> Total Tagihan: Rp 279.977
+ * - Rp 261.590 -> 10% = Rp 26.159 -> Rp 26.000 -> karena > 9.000, ongkir dibatasi jadi Rp 9.000 -> Total Tagihan: Rp 270.590
  */
 export function calculateCodWithCourierFee(
   baseCodAmount: number,
@@ -146,7 +146,7 @@ export function calculateCodWithCourierFee(
     courierFee = Math.round(rawFee);
   }
 
-  // Batasi biaya ongkir maksimal per paket Rp 18.387
+  // Batasi biaya ongkir maksimal per paket Rp 9.000
   if (courierFee > maxCourierFee) {
     courierFee = maxCourierFee;
   }

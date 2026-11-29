@@ -3,7 +3,7 @@ const path = require('path');
 
 const pkgs = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'screenshot alamat paket', 'packages_26_nov_verified.json'), 'utf-8'));
 
-function calculateCodWithCourierFee(baseCodAmount, percentage = 10, roundToThousands = true, maxCourierFee = 18387) {
+function calculateCodWithCourierFee(baseCodAmount, percentage = 10, roundToThousands = true, maxCourierFee = 9000) {
   if (baseCodAmount <= 0) return { baseAmount: 0, courierFee: 0, totalAmount: 0 };
   const rawFee = baseCodAmount * (percentage / 100);
   let courierFee = roundToThousands ? Math.max(1000, Math.round(rawFee / 1000) * 1000) : Math.round(rawFee);
