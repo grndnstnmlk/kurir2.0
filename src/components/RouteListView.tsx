@@ -126,7 +126,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
       }
     }
 
-    const text = generateJntDeliveryMessage(pkg, whatsAppTemplate);
+    const text = generateJntDeliveryMessage(pkg, whatsAppTemplate, packages);
 
     let phone = pkg.recipientPhone.replace(/\D/g, '');
     if (phone.startsWith('08')) {
@@ -145,7 +145,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
       }
     }
 
-    const text = generateJntDeliveryMessage(pkg, whatsAppTemplate);
+    const text = generateJntDeliveryMessage(pkg, whatsAppTemplate, packages);
     let phone = pkg.recipientPhone.replace(/\D/g, '');
     if (phone.startsWith('08')) {
       phone = '0' + phone.slice(2);
@@ -269,7 +269,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                     className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#292929] hover:bg-[#080808] text-[#fafafa] cursor-pointer active:scale-95 transition"
                     title="Ketuk untuk melihat rincian tagihan COD"
                   >
-                    COD: {calculatePackageCodFee(pkg).formattedTotal}
+                    COD: {calculatePackageCodFee(pkg, packages).formattedTotal}
                   </button>
                 ) : (
                   <button

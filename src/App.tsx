@@ -784,7 +784,7 @@ export function App() {
     });
 
     if (action === 'whatsapp' || action === 'sms') {
-      const text = generateJntDeliveryMessage(targetWithPhone, settings.customWhatsAppTemplate);
+      const text = generateJntDeliveryMessage(targetWithPhone, settings.customWhatsAppTemplate, packages);
       let phone = newPhone.replace(/\D/g, '');
 
       if (action === 'whatsapp') {

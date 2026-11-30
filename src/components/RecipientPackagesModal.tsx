@@ -221,14 +221,16 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
                     {/* Price Badge */}
                     <div className="text-right shrink-0">
                       {pkg.isCod && pkg.codAmount > 0 ? (() => {
-                        const calc = calculatePackageCodFee(pkg);
+                        const calc = calculatePackageCodFee(pkg, siblingPackages);
                         return (
                           <div className="space-y-0.5">
                             <div className="bg-neutral-950 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold px-2.5 py-1 rounded-full shadow-2xs font-mono">
                               {formatJntNumber(calc.totalAmount)}
                             </div>
                             <div className="text-[10px] text-neutral-500 dark:text-neutral-400 font-mono">
-                              COD {formatJntNumber(calc.baseAmount)} + Kurir {formatJntNumber(calc.courierFee)}
+                              {calc.isCombinedWithSibling
+                                ? `COD ${formatJntNumber(calc.baseAmount)} (Kurir digabung)`
+                                : `COD ${formatJntNumber(calc.baseAmount)} + Kurir ${formatJntNumber(calc.courierFee)}`}
                             </div>
                           </div>
                         );

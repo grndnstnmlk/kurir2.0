@@ -84,7 +84,7 @@ export const CodDetailModal: React.FC<CodDetailModalProps> = ({
         return;
       }
     }
-    const text = generateJntDeliveryMessage(pkg, whatsAppTemplate);
+    const text = generateJntDeliveryMessage(pkg, whatsAppTemplate, allPackages);
     let phone = (pkg.recipientPhone || '').replace(/\D/g, '');
     if (phone.startsWith('08')) {
       phone = '628' + phone.slice(2);
@@ -167,7 +167,7 @@ export const CodDetailModal: React.FC<CodDetailModalProps> = ({
         <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
           {siblingPackages.map((pkg) => {
             const isCodPkg = Boolean(pkg.isCod && pkg.codAmount > 0);
-            const calc = calculatePackageCodFee(pkg);
+            const calc = calculatePackageCodFee(pkg, allPackages);
             const isDelivered = pkg.status === 'delivered';
             const isReturned = pkg.status === 'returned';
             const resi = pkg.trackingNumber || '';
@@ -264,8 +264,17 @@ export const CodDetailModal: React.FC<CodDetailModalProps> = ({
 
                   <div>
                     <div className="text-[11px] text-zinc-400">Biaya Kurir</div>
-                    <div className="text-sm font-semibold text-zinc-900 font-mono mt-0.5">
-                      {isCodPkg ? formatJntNumber(calc.courierFee) : '0'}
+                    <div className="text-sm font-semibold text-zinc-900 font-mono mt-0.5 flex items-center gap-1.5 flex-wrap">
+                      <span>{isCodPkg ? formatJntNumber(calc.courierFee) : '0'}</span>
+                      {isCodPkg && calc.isCombinedWithSibling ? (
+                        <span className="text-[10px] font-sans font-semibold px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Digabung
+                        </span>
+                      ) : isCodPkg && calc.combinedPackageCount && calc.combinedPackageCount > 1 ? (
+                        <span className="text-[10px] font-sans font-semibold px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                          10% dari {calc.combinedPackageCount} paket
+                        </span>
+                      ) : null}
                     </div>
                   </div>
 

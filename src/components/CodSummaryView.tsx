@@ -104,13 +104,13 @@ export const CodSummaryView: React.FC<CodSummaryViewProps> = ({
   const totalPending = pendingCod.reduce((sum, p) => sum + p.codAmount, 0);
   const totalTarget = codPackages.reduce((sum, p) => sum + p.codAmount, 0);
 
-  // 2. Pendapatan Tambahan Biaya Pengantaran Kurir (10% Dibulatkan ke Ribuan, sesuai batas maks per penerima)
+  // 2. Pendapatan Tambahan Biaya Pengantaran Kurir (10% Dibulatkan ke Ribuan, 1x per penerima, maks Rp 9.000)
   const totalDeliveredCourierFees = deliveredCod.reduce(
-    (sum, p) => sum + calculatePackageCodFee(p).courierFee,
+    (sum, p) => sum + calculatePackageCodFee(p, packages).courierFee,
     0
   );
   const totalTargetCourierFees = codPackages.reduce(
-    (sum, p) => sum + calculatePackageCodFee(p).courierFee,
+    (sum, p) => sum + calculatePackageCodFee(p, packages).courierFee,
     0
   );
 
@@ -251,7 +251,7 @@ ${items}
 💰 *REKAP KASIR & ONGKIR KURIR:*
 • Total Paket COD Selesai: ${deliveredCod.length} paket
 • Setoran Kasir J&T (Harga Paket Asli): *${formatRupiah(totalCollected)}*
-• Pendapatan Ongkir Kurir (+10% Dibulatkan, Maks ${formatRupiah(MAX_COURIER_FEE_PER_PACKAGE)}): *${formatRupiah(totalDeliveredCourierFees)}*
+• Pendapatan Ongkir Kurir (+10% Dibulatkan, 1x/Orang Maks ${formatRupiah(MAX_COURIER_FEE_PER_PACKAGE)}): *${formatRupiah(totalDeliveredCourierFees)}*
 👉 *Total Fisik Diterima Pembeli: ${formatRupiah(totalBilledDelivered)}*
 • Sisa COD Pending: ${formatRupiah(totalPending)}
 ${physicalBreakdown}
@@ -289,7 +289,7 @@ Terima kasih 🙏 (Laporan via Kurir 2.0)`;
               {formatRupiah(totalDeliveredCourierFees)}
             </div>
             <p className="text-[11px] text-neutral-500 mt-0.5">
-              Pendapatan ongkir kurir (+10% dibulatkan, maks {formatRupiah(MAX_COURIER_FEE_PER_PACKAGE)}/paket) dari {deliveredCod.length} paket terantar.
+              Pendapatan biaya kurir (+10% dibulatkan, cukup 1x per penerima maks {formatRupiah(MAX_COURIER_FEE_PER_PACKAGE)}) dari {deliveredCod.length} paket terantar.
             </p>
           </div>
 

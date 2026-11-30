@@ -28,6 +28,8 @@ export interface CodCalculation {
   formattedBase: string;
   formattedFee: string;
   formattedTotal: string;
+  isCombinedWithSibling?: boolean;
+  combinedPackageCount?: number;
 }
 
 /**
@@ -94,7 +96,7 @@ export function calculateCombinedCodTotal(packages: DeliveryPackage[]): {
 
   for (const pkg of packages) {
     if (pkg.isCod && pkg.codAmount > 0) {
-      const calc = calculatePackageCodFee(pkg);
+      const calc = calculatePackageCodFee(pkg, packages);
       totalCodAmount += calc.totalAmount;
       totalBaseCod += calc.baseAmount;
       totalCourierFee += calc.courierFee;
@@ -115,10 +117,10 @@ export function calculateCombinedCodTotal(packages: DeliveryPackage[]): {
 }
 
 /**
- * Konstanta Biaya Pengantaran Kurir Maksimal per Paket (Default Umum)
- * Sesuai aturan: biaya ongkir kurir maksimal per paket adalah Rp 8.000.
+ * Konstanta Biaya Pengantaran Kurir Maksimal per Penerima (Default Umum)
+ * Sesuai aturan: biaya ongkir kurir maksimal Rp 9.000.
  */
-export const MAX_COURIER_FEE_PER_PACKAGE = 8000;
+export const MAX_COURIER_FEE_PER_PACKAGE = 9000;
 
 export interface CustomCourierFeeRule {
   id: string;
@@ -274,25 +276,69 @@ export function applyAutoReturnRules(
 
 /**
  * Menghitung Biaya Pengantaran Kurir + Total Tagihan untuk satu paket spesifik
- * (memperhitungkan batas maksimal khusus seperti Toko Sumber Jaya maks Rp 2.000/paket)
+ * Aturan 1 Orang = 1 Biaya: jika penerima punya beberapa paket COD dalam daftar,
+ * biaya kurir 10% (maks Rp 9.000 / Toko Sumber Jaya Rp 2.000) hanya ditagih 1x per orang
+ * (dibebankan ke 1 paket utama yang aktif/terkirim, paket lainnya biaya kurir Rp 0).
  */
 export function calculatePackageCodFee(
-  pkg?: Partial<DeliveryPackage> | null
+  pkg?: Partial<DeliveryPackage> | null,
+  allPackages?: DeliveryPackage[]
 ): CodCalculation {
   if (!pkg || !pkg.codAmount || pkg.codAmount <= 0) {
     return calculateCodWithCourierFee(0);
   }
+
+  if (allPackages && allPackages.length > 1) {
+    const siblings = getSiblingPackages(pkg as DeliveryPackage, allPackages);
+    const codSiblings = siblings.filter((s) => s.isCod && s.codAmount > 0);
+    if (codSiblings.length > 1) {
+      const activeCod = codSiblings.filter((s) => s.status !== 'returned');
+      const pool = activeCod.length > 0 ? activeCod : codSiblings;
+      const bearer = pool.find((s) => s.status === 'delivered') || pool[0];
+      const isSameAsPkg = (s: DeliveryPackage) =>
+        pkg.id ? s.id === pkg.id : s.trackingNumber === pkg.trackingNumber;
+
+      if (!isSameAsPkg(bearer)) {
+        return {
+          baseAmount: pkg.codAmount,
+          courierFee: 0,
+          totalAmount: pkg.codAmount,
+          formattedBase: formatRupiah(pkg.codAmount),
+          formattedFee: 'Rp 0',
+          formattedTotal: formatRupiah(pkg.codAmount),
+          isCombinedWithSibling: true,
+          combinedPackageCount: pool.length,
+        };
+      }
+
+      const poolBaseCod = pool.reduce((sum, s) => sum + s.codAmount, 0);
+      const poolMaxFee = Math.min(...pool.map((s) => getMaxCourierFeeForPackage(s)));
+      const combinedFee = calculateCodWithCourierFee(poolBaseCod, 10, true, poolMaxFee).courierFee;
+      const totalAmount = pkg.codAmount + combinedFee;
+      return {
+        baseAmount: pkg.codAmount,
+        courierFee: combinedFee,
+        totalAmount,
+        formattedBase: formatRupiah(pkg.codAmount),
+        formattedFee: formatRupiah(combinedFee),
+        formattedTotal: formatRupiah(totalAmount),
+        isCombinedWithSibling: false,
+        combinedPackageCount: pool.length > 1 ? pool.length : undefined,
+      };
+    }
+  }
+
   const maxFee = getMaxCourierFeeForPackage(pkg);
   return calculateCodWithCourierFee(pkg.codAmount, 10, true, maxFee);
 }
 
 /**
- * Menghitung Biaya Pengantaran Kurir (10% dari harga COD, dibulatkan ke ribuan terdekat, maksimal Rp 8.000 per paket)
+ * Menghitung Biaya Pengantaran Kurir (10% dari harga COD, dibulatkan ke ribuan terdekat, maksimal Rp 9.000)
  * Contoh:
  * - Rp 45.000 -> 10% = Rp 4.500 -> dibulatkan jadi Rp 5.000 -> Total Tagihan: Rp 50.000
  * - Rp 68.000 -> 10% = Rp 6.800 -> dibulatkan jadi Rp 7.000 -> Total Tagihan: Rp 75.000
  * - Rp 35.000 -> 10% = Rp 3.500 -> dibulatkan jadi Rp 4.000 -> Total Tagihan: Rp 39.000
- * - Rp 261.590 -> 10% = Rp 26.159 -> Rp 26.000 -> karena > 8.000, ongkir dibatasi jadi Rp 8.000 -> Total Tagihan: Rp 269.590
+ * - Rp 261.590 -> 10% = Rp 26.159 -> Rp 26.000 -> karena > 9.000, ongkir dibatasi jadi Rp 9.000 -> Total Tagihan: Rp 270.590
  */
 export function calculateCodWithCourierFee(
   baseCodAmount: number,
@@ -320,7 +366,7 @@ export function calculateCodWithCourierFee(
     courierFee = Math.round(rawFee);
   }
 
-  // Batasi biaya ongkir maksimal per paket Rp 8.000
+  // Batasi biaya ongkir maksimal Rp 9.000 (atau aturan khusus penerima)
   if (courierFee > maxCourierFee) {
     courierFee = maxCourierFee;
   }
@@ -372,7 +418,8 @@ export function formatCodWhatsAppInfo(
  */
 export function generateJntDeliveryMessage(
   pkg: DeliveryPackage,
-  customTemplate?: string
+  customTemplate?: string,
+  allPackages?: DeliveryPackage[]
 ): string {
   const rawRecipient = pkg.recipientName ? pkg.recipientName.trim() : 'Kak';
   const cleanRecipient = rawRecipient.replace(/^kak\s+/i, '').trim() || 'Kak';
@@ -380,8 +427,8 @@ export function generateJntDeliveryMessage(
   const rawCod = pkg.codAmount || 0;
   const isCodPkg = Boolean(pkg.isCod && rawCod > 0);
 
-  // Total tagihan COD sudah ditambahkan dengan biaya pengantaran kurir 10% (sesuai batas maks per penerima)
-  const calc = calculatePackageCodFee(pkg);
+  // Total tagihan COD sudah ditambahkan dengan biaya pengantaran kurir 10% (1x biaya per penerima)
+  const calc = calculatePackageCodFee(pkg, allPackages);
   const totalCod = calc.totalAmount;
   const formattedCodNumber = formatJntNumber(totalCod);
   const formattedBaseNumber = formatJntNumber(rawCod);
@@ -448,11 +495,11 @@ export function generateMultiPackageJntMessage(
   const combined = calculateCombinedCodTotal(packages);
   const formattedGrandTotal = new Intl.NumberFormat('en-US').format(combined.totalCodAmount);
 
-  // Daftar rincian resi
+  // Daftar rincian resi (1 orang cukup 1 biaya kurir)
   const packageLines = packages
     .map((pkg, idx) => {
       if (pkg.isCod && pkg.codAmount > 0) {
-        const calc = calculatePackageCodFee(pkg);
+        const calc = calculatePackageCodFee(pkg, packages);
         const formattedNum = new Intl.NumberFormat('en-US').format(calc.totalAmount);
         return `${idx + 1}. Resi【${pkg.trackingNumber}】(COD Rp【${formattedNum}】)`;
       }
