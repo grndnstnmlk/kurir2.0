@@ -12,6 +12,9 @@ import {
   formatRupiah,
   formatCodWhatsAppInfo,
   generateJntDeliveryMessage,
+  applyAutoReturnRules,
+  applyAutoReturnRuleToPackage,
+  findAutoReturnRule,
 } from './utils/routeOptimizer';
 import { Header } from './components/Header';
 import { StatsBar } from './components/StatsBar';
@@ -138,7 +141,7 @@ const mergePackagesWithHouses = (
     }
     return p;
   });
-  return hasChange ? updated : prev;
+  return applyAutoReturnRules(hasChange ? updated : prev);
 };
 
 export function App() {
@@ -279,7 +282,7 @@ export function App() {
           return rPkg;
         });
 
-        return merged;
+        return applyAutoReturnRules(merged);
       });
       if (remoteSettings) {
         setSettings((prev) => ({ ...prev, ...remoteSettings }));
@@ -333,41 +336,47 @@ export function App() {
 
   const [strategy, setStrategy] = useState<RouteStrategy>(settings.defaultStrategy || 'cluster-sweep');
 
-  // Paket: Otomatis sinkronkan ke 36 paket Branta 22 November jika masih demo lama atau data awal
+  // Paket: Otomatis sinkronkan ke batch aktif & terapkan aturan otomatis retur untuk paket pending
   const [packages, setPackages] = useState<DeliveryPackage[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_PACKAGES);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Jika masih sampel lama (<= 6 paket atau data dummy), perbarui ke 36 paket Branta 22 November
+          // Jika masih sampel lama (<= 6 paket atau data dummy), perbarui ke batch terbaru
           if (
             parsed[0]?.fullAddress?.includes('Menteng') ||
             parsed[0]?.id?.startsWith('pkg-branta-') ||
             parsed.length <= 6
           ) {
-            return optimizeDeliveryRoute(
-              INITIAL_SAMPLE_PACKAGES,
-              DEFAULT_SETTINGS.dropPointLat,
-              DEFAULT_SETTINGS.dropPointLng,
-              'cluster-sweep'
+            return applyAutoReturnRules(
+              optimizeDeliveryRoute(
+                INITIAL_SAMPLE_PACKAGES,
+                DEFAULT_SETTINGS.dropPointLat,
+                DEFAULT_SETTINGS.dropPointLng,
+                'cluster-sweep'
+              )
             );
           }
-          return parsed;
+          return applyAutoReturnRules(parsed);
         }
       }
-      return optimizeDeliveryRoute(
-        INITIAL_SAMPLE_PACKAGES,
-        DEFAULT_SETTINGS.dropPointLat,
-        DEFAULT_SETTINGS.dropPointLng,
-        'cluster-sweep'
+      return applyAutoReturnRules(
+        optimizeDeliveryRoute(
+          INITIAL_SAMPLE_PACKAGES,
+          DEFAULT_SETTINGS.dropPointLat,
+          DEFAULT_SETTINGS.dropPointLng,
+          'cluster-sweep'
+        )
       );
     } catch {
-      return optimizeDeliveryRoute(
-        INITIAL_SAMPLE_PACKAGES,
-        DEFAULT_SETTINGS.dropPointLat,
-        DEFAULT_SETTINGS.dropPointLng,
-        'cluster-sweep'
+      return applyAutoReturnRules(
+        optimizeDeliveryRoute(
+          INITIAL_SAMPLE_PACKAGES,
+          DEFAULT_SETTINGS.dropPointLat,
+          DEFAULT_SETTINGS.dropPointLng,
+          'cluster-sweep'
+        )
       );
     }
   });
@@ -450,7 +459,8 @@ export function App() {
   };
 
   const handleAddPackage = (newPkg: DeliveryPackage) => {
-    const updated = [...packages, newPkg];
+    const { pkg: processedPkg } = applyAutoReturnRuleToPackage(newPkg);
+    const updated = [...packages, processedPkg];
     const reordered = optimizeDeliveryRoute(
       updated,
       settings.dropPointLat,
@@ -472,6 +482,7 @@ export function App() {
     setPackages((prev) => {
       updatedList = prev.map((pkg) => {
         if (pkg.id === id) {
+          const isMatchedAutoReturn = Boolean(findAutoReturnRule(pkg));
           return {
             ...pkg,
             status,
@@ -482,6 +493,12 @@ export function App() {
               status === 'returned'
                 ? returnReason || notes || 'Permintaan Penerima (Retur Saja)'
                 : pkg.returnReason,
+            autoReturnBypassed:
+              status === 'pending' && isMatchedAutoReturn
+                ? true
+                : status === 'returned'
+                ? undefined
+                : pkg.autoReturnBypassed,
           };
         }
         return pkg;
@@ -824,7 +841,17 @@ export function App() {
 
   const handleSaveEditedPackage = (updatedPkg: DeliveryPackage) => {
     setPackages((prev) => {
-      const next = prev.map((p) => (p.id === updatedPkg.id ? updatedPkg : p));
+      const next = prev.map((p) => {
+        if (p.id !== updatedPkg.id) return p;
+        const isMatchedAutoReturn = Boolean(findAutoReturnRule(updatedPkg));
+        if (p.status === 'returned' && updatedPkg.status === 'pending' && isMatchedAutoReturn) {
+          return { ...updatedPkg, autoReturnBypassed: true };
+        }
+        if (updatedPkg.status === 'returned') {
+          return { ...updatedPkg, autoReturnBypassed: undefined };
+        }
+        return applyAutoReturnRuleToPackage(updatedPkg).pkg;
+      });
       pushSessionToCloud(sessionId, next, settings);
       return next;
     });
@@ -845,9 +872,10 @@ export function App() {
   };
 
   const handleLoadSampleData = () => {
-    setPackages(INITIAL_SAMPLE_PACKAGES);
-    pushSessionToCloud(sessionId, INITIAL_SAMPLE_PACKAGES, settings);
-    savePackagesToLocalStorageSafely(INITIAL_SAMPLE_PACKAGES);
+    const preparedPackages = applyAutoReturnRules(INITIAL_SAMPLE_PACKAGES);
+    setPackages(preparedPackages);
+    pushSessionToCloud(sessionId, preparedPackages, settings);
+    savePackagesToLocalStorageSafely(preparedPackages);
     try {
       localStorage.removeItem('kurir2_active_card_index');
       localStorage.removeItem('kurir2_active_deck_signature');
@@ -905,21 +933,23 @@ export function App() {
     // 2. Filter untuk hari esoknya:
     // Paket yang SUDAH TERKIRIM atau SUDAH DIRETUR tidak ditampilkan lagi.
     // Paket yang BELUM TERKIRIM dibiarkan tetap ada untuk percobaan pengantaran berikutnya (maksimal 3x).
-    const remainingUnfinished = packages
-      .filter((p) => p.status !== 'delivered' && p.status !== 'returned')
-      .map((p, idx) => {
-        const attempts = (p.deliveryAttempts || 1) + 1;
-        return {
-          ...p,
-          status: 'pending' as PackageStatus,
-          deliveryAttempts: attempts,
-          orderIndex: idx + 1,
-          statusNotes:
-            attempts >= 3
-              ? `Percobaan ke-${attempts}/3 (Batas terakhir: Jika tidak ada respon, paket dapat diretur)`
-              : `Percobaan pengantaran ke-${attempts}/3`,
-        };
-      });
+    const remainingUnfinished = applyAutoReturnRules(
+      packages
+        .filter((p) => p.status !== 'delivered' && p.status !== 'returned')
+        .map((p, idx) => {
+          const attempts = (p.deliveryAttempts || 1) + 1;
+          return {
+            ...p,
+            status: 'pending' as PackageStatus,
+            deliveryAttempts: attempts,
+            orderIndex: idx + 1,
+            statusNotes:
+              attempts >= 3
+                ? `Percobaan ke-${attempts}/3 (Batas terakhir: Jika tidak ada respon, paket dapat diretur)`
+                : `Percobaan pengantaran ke-${attempts}/3`,
+          };
+        })
+    );
 
     setPackages(remainingUnfinished);
     pushSessionToCloud(sessionId, remainingUnfinished, settings);
@@ -934,7 +964,7 @@ export function App() {
   };
 
   const handleRestoreHistory = (entry: DailyHistoryEntry) => {
-    setPackages(entry.packages);
+    setPackages(applyAutoReturnRules(entry.packages));
     setActiveTab('deck');
   };
 

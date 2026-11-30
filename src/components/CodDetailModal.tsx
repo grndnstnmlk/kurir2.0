@@ -6,10 +6,8 @@ import {
   MapPin,
   Phone,
   MessageCircle,
-  Package,
-  Truck,
-  CheckCircle2,
-  Clock,
+  User,
+  FileText,
 } from 'lucide-react';
 import type { DeliveryPackage, SavedHousePoint } from '../types';
 import {
@@ -18,7 +16,7 @@ import {
   generateJntDeliveryMessage,
   calculatePackageCodFee,
   calculateCombinedCodTotal,
-  formatRupiah,
+  formatJntNumber,
 } from '../utils/routeOptimizer';
 import { findMatchingHouse, isSameCustomer } from '../utils/houseManager';
 import { PhotoLightboxModal, type PhotoLightboxData } from './PhotoLightboxModal';
@@ -33,15 +31,12 @@ interface CodDetailModalProps {
   onQuickEditPhone?: (pkg: DeliveryPackage) => void;
 }
 
-function formatDeliveryDate(iso?: string): string {
+function formatJntDateTime(iso?: string): string {
   if (!iso) return '-';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
 export const CodDetailModal: React.FC<CodDetailModalProps> = ({
@@ -103,197 +98,240 @@ export const CodDetailModal: React.FC<CodDetailModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md max-h-[92vh] bg-[#fafafa] text-[#18181b] rounded-t-[28px] sm:rounded-[28px] shadow-2xl border border-zinc-200 overflow-hidden flex flex-col font-aspekta"
+        className="relative w-full max-w-md max-h-[92vh] bg-[#f4f5f7] text-[#18181b] rounded-t-[28px] sm:rounded-[28px] shadow-2xl border border-zinc-200 overflow-hidden flex flex-col font-aspekta"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header Kurir 2.0 */}
-        <div className="bg-[#09090b] text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-              <Truck className="w-5 h-5 text-amber-400" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-[10px] uppercase tracking-widest text-zinc-400 font-bold">
-                Kurir 2.0 • Info Pengantaran
-              </div>
-              <h2 className="text-base font-bold text-white truncate">
-                {cleanRecipientName}
-              </h2>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200 transition cursor-pointer shrink-0"
-            aria-label="Tutup"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Ringkasan Penerima & Total */}
-        <div className="px-5 pt-4 pb-3 bg-white border-b border-zinc-200 shrink-0 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <div className="text-[11px] text-zinc-500 font-medium">
-                Total Pembayaran ({siblingPackages.length} Paket)
-              </div>
-              <div className="text-2xl font-extrabold tracking-tight text-zinc-950 font-mono">
-                {combinedTotal.totalCodAmount > 0 ? combinedTotal.formattedTotal : 'Lunas (Non-COD)'}
-              </div>
-            </div>
-            <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-700 border border-zinc-200">
-              {targetPackage.areaOrStreet}
-            </span>
-          </div>
-
-          <div className="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3 text-xs text-zinc-700 flex items-start gap-3">
-            <div className="flex-1 space-y-1 min-w-0">
-              <div className="flex items-start gap-2">
-                <MapPin className="w-3.5 h-3.5 text-zinc-500 mt-0.5 shrink-0" />
-                <span className="leading-snug">{targetPackage.fullAddress}</span>
-              </div>
-              {cleanBenchmark && (
-                <div className="text-[11px] text-zinc-500 pl-5">
-                  Patokan: <span className="font-semibold text-zinc-700">{cleanBenchmark}</span>
+        {/* Header ala Tampilan Sprinter J&T */}
+        <div className="bg-gradient-to-b from-[#fce8ea] to-white px-4 pt-4 pb-3 border-b border-zinc-200/80 shrink-0">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              {photoUrl ? (
+                <div
+                  onClick={() =>
+                    setZoomedPhoto({
+                      url: photoUrl,
+                      title: cleanRecipientName,
+                      address: targetPackage.fullAddress,
+                      benchmark: cleanBenchmark,
+                      lat: targetPackage.lat,
+                      lng: targetPackage.lng,
+                    })
+                  }
+                  className="w-11 h-11 rounded-full border-2 border-red-400 overflow-hidden cursor-pointer shrink-0 shadow-xs active:scale-95 transition"
+                  title="Ketuk untuk melihat foto rumah penerima"
+                >
+                  <img
+                    src={photoUrl}
+                    alt="Foto Rumah"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="w-11 h-11 rounded-full bg-red-100 border border-red-200 flex items-center justify-center shrink-0">
+                  <User className="w-5 h-5 text-red-600" />
                 </div>
               )}
-            </div>
 
-            {photoUrl && (
-              <div
-                onClick={() =>
-                  setZoomedPhoto({
-                    url: photoUrl,
-                    title: cleanRecipientName,
-                    address: targetPackage.fullAddress,
-                    benchmark: cleanBenchmark,
-                    lat: targetPackage.lat,
-                    lng: targetPackage.lng,
-                  })
-                }
-                className="w-14 h-14 rounded-2xl border-2 border-amber-400 overflow-hidden cursor-pointer relative group shrink-0 shadow-xs active:scale-95 transition"
-                title="Ketuk untuk melihat foto rumah penerima"
-              >
-                <img
-                  src={photoUrl}
-                  alt="Foto Rumah"
-                  className="w-full h-full object-cover group-hover:scale-105 transition"
-                />
-                <div className="absolute bottom-0 inset-x-0 bg-black/75 text-white text-[8px] font-bold text-center py-0.5">
-                  🏡 Foto
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-zinc-900 truncate">
+                  {cleanRecipientName}
+                </h2>
+                <div className="text-xs text-zinc-600 flex items-center gap-1.5 flex-wrap mt-0.5">
+                  <span>
+                    Total{' '}
+                    <strong className="text-red-600 font-extrabold">
+                      {siblingPackages.length}
+                    </strong>{' '}
+                    item
+                  </span>
+                  <span className="text-zinc-300">•</span>
+                  <span className="text-zinc-500 uppercase tracking-tight truncate max-w-[180px]">
+                    {targetPackage.areaOrStreet}
+                  </span>
                 </div>
               </div>
-            )}
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 rounded-full bg-white/80 hover:bg-zinc-100 text-zinc-500 border border-zinc-200/70 transition cursor-pointer shrink-0"
+              aria-label="Tutup"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         </div>
 
-        {/* Daftar Paket Milik Penerima */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          {siblingPackages.map((pkg, idx) => {
-            const isPaid = pkg.status === 'delivered' || !pkg.isCod || pkg.codAmount <= 0;
-            const totalFeePkg = pkg.isCod && pkg.codAmount > 0
-              ? calculatePackageCodFee(pkg).totalAmount
-              : 0;
+        {/* Daftar Kartu Paket */}
+        <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+          {siblingPackages.map((pkg) => {
+            const isCodPkg = Boolean(pkg.isCod && pkg.codAmount > 0);
+            const calc = calculatePackageCodFee(pkg);
+            const isDelivered = pkg.status === 'delivered';
+            const isReturned = pkg.status === 'returned';
+            const resi = pkg.trackingNumber || '';
+            const resiHead = resi.length > 4 ? resi.slice(0, -4) : '';
+            const resiTail = resi.length > 4 ? resi.slice(-4) : resi;
+            const noteText =
+              pkg.benchmark?.replace(/^DFOD\s*Ongkir\s*—?\s*/i, '').trim() ||
+              pkg.areaOrStreet ||
+              '';
 
             return (
               <div
                 key={pkg.id}
-                className="bg-white rounded-2xl p-4 border border-zinc-200 shadow-2xs space-y-3"
+                className="bg-white rounded-2xl p-4 border border-zinc-200/80 shadow-2xs space-y-2.5"
               >
+                {/* Nomor Resi (4 digit terakhir merah tebal) + Copy */}
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <Package className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-                      <span className="text-[11px] font-bold text-zinc-500">
-                        Paket {idx + 1} dari {siblingPackages.length}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="font-mono text-sm font-extrabold text-zinc-950">
-                        {pkg.trackingNumber}
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-mono text-base font-extrabold tracking-tight text-zinc-950">
+                        {resiHead}
+                        <span className="text-red-600">{resiTail}</span>
                       </span>
                       <button
                         type="button"
-                        onClick={() => handleCopyResi(pkg.trackingNumber)}
+                        onClick={() => handleCopyResi(resi)}
                         className="p-1 rounded-md hover:bg-zinc-100 text-zinc-400 hover:text-zinc-700 transition cursor-pointer"
                         title="Salin Nomor Resi"
                       >
-                        {copiedResi === pkg.trackingNumber ? (
+                        {copiedResi === resi ? (
                           <Check className="w-3.5 h-3.5 text-emerald-600" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
                       </button>
                     </div>
+
+                    {/* Pill Badges: EZ & COD / Non-COD */}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200">
+                        EZ
+                      </span>
+                      {isCodPkg ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">
+                          COD
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Non-COD
+                        </span>
+                      )}
+                      {isReturned && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200">
+                          Diretur
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 ${
-                      isPaid
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-amber-50 text-amber-800 border-amber-200'
-                    }`}
-                  >
-                    {isPaid ? (
-                      <>
-                        <CheckCircle2 className="w-3 h-3" />
-                        <span>{pkg.status === 'delivered' ? 'Terkirim' : 'Lunas'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Clock className="w-3 h-3" />
-                        <span>Bayar di Tempat</span>
-                      </>
-                    )}
-                  </span>
+                  <div className="w-7 h-7 rounded-full bg-zinc-900 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                    #{pkg.orderIndex}
+                  </div>
                 </div>
 
-                {/* Detail Harga & Tanggal */}
-                <div className="bg-zinc-50 rounded-xl p-3 flex items-center justify-between gap-3 border border-zinc-100">
+                {/* Keterangan Customer / Patokan */}
+                {noteText && (
+                  <div className="inline-block max-w-full bg-[#eef2f6] text-slate-600 text-[11px] font-medium px-2.5 py-1 rounded-md truncate">
+                    + {noteText}
+                  </div>
+                )}
+
+                {/* Box Abu-Abu 2 Kolom (Persis Foto J&T Sprinter + Biaya Kurir 10%) */}
+                <div className="bg-[#f6f7f9] rounded-xl p-3.5 grid grid-cols-2 gap-x-4 gap-y-2.5 border border-zinc-100">
                   <div>
-                    <div className="text-[11px] text-zinc-500">Tanggal Antaran</div>
-                    <div className="text-xs font-semibold text-zinc-800">
-                      {formatDeliveryDate(pkg.createdAt)}
+                    <div className="text-[11px] text-zinc-400">Metode Pembayaran</div>
+                    <div className="text-sm font-semibold text-zinc-900 mt-0.5">
+                      {isCodPkg ? 'PP_PM' : 'Non-COD'}
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-[11px] text-zinc-500">Total Tagihan</div>
-                    <div className="text-base font-extrabold text-zinc-950 font-mono">
-                      {totalFeePkg > 0 ? formatRupiah(totalFeePkg) : 'Rp 0 (Lunas)'}
+
+                  <div>
+                    <div className="text-[11px] text-zinc-400">COD</div>
+                    <div className="text-sm font-semibold text-zinc-900 font-mono mt-0.5">
+                      {isCodPkg ? formatJntNumber(calc.baseAmount) : '0'}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[11px] text-zinc-400">Waktu Delivery</div>
+                    <div className="text-xs font-medium text-zinc-900 mt-0.5 leading-snug">
+                      {formatJntDateTime(pkg.deliveredAt || pkg.returnedAt || pkg.createdAt)}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[11px] text-zinc-400">Biaya Kurir</div>
+                    <div className="text-sm font-semibold text-zinc-900 font-mono mt-0.5">
+                      {isCodPkg ? formatJntNumber(calc.courierFee) : '0'}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[11px] text-zinc-400">Status Pembayaran</div>
+                    <div
+                      className={`text-sm font-semibold mt-0.5 ${
+                        isReturned
+                          ? 'text-red-600'
+                          : isDelivered || !isCodPkg
+                          ? 'text-emerald-600'
+                          : 'text-amber-500'
+                      }`}
+                    >
+                      {isReturned
+                        ? 'Diretur'
+                        : isDelivered || !isCodPkg
+                        ? 'Sudah Bayar'
+                        : 'Belum Bayar'}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[11px] text-zinc-400">Total</div>
+                    <div className="text-sm font-extrabold text-red-600 font-mono mt-0.5">
+                      {isCodPkg ? formatJntNumber(calc.totalAmount) : '0'}
                     </div>
                   </div>
                 </div>
 
-                {/* Aksi Cepat */}
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <div className="flex items-center gap-1.5">
+                {/* Baris Aksi Bawah Kartu */}
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center flex-1 divide-x divide-zinc-200">
                     <a
                       href={getSingleNavigationUrl(pkg.lat, pkg.lng, pkg.fullAddress)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold inline-flex items-center gap-1 transition"
+                      className="flex-1 py-1.5 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition"
+                      title="Buka Lokasi di Peta"
                     >
-                      <MapPin className="w-3.5 h-3.5" />
-                      <span>Peta</span>
+                      <MapPin className="w-4 h-4" />
                     </a>
                     <button
                       type="button"
                       onClick={() => onQuickEditPhone && onQuickEditPhone(pkg)}
-                      className="px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
+                      className="flex-1 py-1.5 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition cursor-pointer"
+                      title="Nomor HP / Telepon"
                     >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>HP</span>
+                      <Phone className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyResi(resi)}
+                      className="flex-1 py-1.5 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition cursor-pointer"
+                      title="Salin Nomor Resi"
+                    >
+                      <FileText className="w-4 h-4" />
                     </button>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => handleWhatsApp(pkg)}
-                    className="px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                    className="px-5 py-2 rounded-full bg-[#07c160] hover:bg-[#06ad56] active:scale-95 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
                   >
-                    <MessageCircle className="w-3.5 h-3.5" />
+                    <MessageCircle className="w-4 h-4 fill-white/15" />
                     <span>WhatsApp</span>
                   </button>
                 </div>
@@ -302,15 +340,30 @@ export const CodDetailModal: React.FC<CodDetailModalProps> = ({
           })}
         </div>
 
-        {/* Footer */}
-        <div className="bg-white border-t border-zinc-200 px-5 py-3 flex items-center justify-between gap-3 shrink-0">
-          <div className="text-[11px] text-zinc-500">
-            Rincian Pengantaran Kurir 2.0
+        {/* Footer Total Gabungan */}
+        <div className="bg-white border-t border-zinc-200 px-4 py-3 flex items-center justify-between gap-3 shrink-0">
+          <div className="min-w-0">
+            <div className="text-[11px] text-zinc-500">
+              Total ({siblingPackages.length} item)
+            </div>
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <span className="text-base font-extrabold text-red-600 font-mono">
+                {combinedTotal.totalCodAmount > 0
+                  ? `Rp ${formatJntNumber(combinedTotal.totalCodAmount)}`
+                  : 'Lunas'}
+              </span>
+              {combinedTotal.totalCodAmount > 0 && (
+                <span className="text-[10px] text-zinc-500 font-mono">
+                  (COD {formatJntNumber(combinedTotal.totalBaseCod)} + Kurir{' '}
+                  {formatJntNumber(combinedTotal.totalCourierFee)})
+                </span>
+              )}
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold transition cursor-pointer"
+            className="px-5 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold transition cursor-pointer shrink-0"
           >
             Tutup
           </button>

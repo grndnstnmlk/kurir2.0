@@ -15,6 +15,7 @@ import {
 import type { DeliveryPackage, CourierSettings } from '../types';
 import { parseIndonesianResiText } from '../utils/ocrParser';
 import { geocodeAddress } from '../utils/geocoding';
+import { findAutoReturnRule, applyAutoReturnRuleToPackage } from '../utils/routeOptimizer';
 import {
   preprocessAndScanResiImage,
   decodeBarcodeFromCanvasOrVideo,
@@ -356,7 +357,9 @@ export const ScanModal: React.FC<ScanModalProps> = ({
       createdAt: new Date().toISOString(),
     };
 
-    onAddPackage(newPkg);
+    const { pkg: finalPkg } = applyAutoReturnRuleToPackage(newPkg);
+
+    onAddPackage(finalPkg);
     setIsSaving(false);
     resetForm();
     onClose();
@@ -383,6 +386,8 @@ export const ScanModal: React.FC<ScanModalProps> = ({
       startCameraStream(facingMode);
     }
   };
+
+  const matchedAutoReturnRule = findAutoReturnRule({ recipientName });
 
   if (!isOpen) return null;
 
@@ -668,6 +673,19 @@ export const ScanModal: React.FC<ScanModalProps> = ({
               </div>
             </div>
 
+            {matchedAutoReturnRule && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-2 text-xs text-red-900">
+                <RotateCcw className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold block">Otomatis Retur Aktif</span>
+                  <span className="text-[11px] text-red-700 leading-snug block">
+                    Penerima <strong>{matchedAutoReturnRule.label}</strong> otomatis berstatus{' '}
+                    <strong>Retur</strong> saat masuk daftar pengiriman.
+                  </span>
+                </div>
+              </div>
+            )}
+
             <div>
               <label className="block text-[#696969] mb-1 font-semibold">No. HP / WhatsApp:</label>
               <input
@@ -747,9 +765,17 @@ export const ScanModal: React.FC<ScanModalProps> = ({
               <button
                 type="submit"
                 disabled={isSaving || isProcessingOcr}
-                className="flex-2 py-3 rounded-full bg-[#292929] hover:bg-[#080808] text-[#fafafa] font-bold transition cursor-pointer shadow-md disabled:opacity-50"
+                className={`flex-2 py-3 rounded-full text-[#fafafa] font-bold transition cursor-pointer shadow-md disabled:opacity-50 ${
+                  matchedAutoReturnRule
+                    ? 'bg-red-600 hover:bg-red-700'
+                    : 'bg-[#292929] hover:bg-[#080808]'
+                }`}
               >
-                {isSaving ? 'Menyimpan...' : 'Simpan Paket ke Rute'}
+                {isSaving
+                  ? 'Menyimpan...'
+                  : matchedAutoReturnRule
+                  ? 'Simpan & Tandai Retur Otomatis'
+                  : 'Simpan Paket ke Rute'}
               </button>
             </div>
           </form>

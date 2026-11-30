@@ -26,6 +26,7 @@ export interface DeliveryPackage {
   deliveredAt?: string;
   returnedAt?: string;
   returnReason?: string; // Misal: "Permintaan Pembeli (Retur Saja)" | "Ditolak / Batal Pesan" | "Tidak Merespon (3x Percobaan)"
+  autoReturnBypassed?: boolean; // Jika kurir membatalkan status otomatis retur secara manual
   deliveryAttempts?: number; // 1, 2, 3 (percobaan antaran)
 }
 

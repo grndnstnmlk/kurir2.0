@@ -12,6 +12,15 @@ export function formatRupiah(val: number): string {
   }).format(val);
 }
 
+/**
+ * Format angka nominal ala J&T Sprinter (pemisah ribuan koma, contoh: 94,939)
+ */
+export function formatJntNumber(val: number): string {
+  return new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: 0,
+  }).format(Math.round(val || 0));
+}
+
 export interface CodCalculation {
   baseAmount: number;
   courierFee: number;
@@ -107,9 +116,9 @@ export function calculateCombinedCodTotal(packages: DeliveryPackage[]): {
 
 /**
  * Konstanta Biaya Pengantaran Kurir Maksimal per Paket (Default Umum)
- * Sesuai aturan: biaya ongkir kurir maksimal per paket adalah Rp 9.000.
+ * Sesuai aturan: biaya ongkir kurir maksimal per paket adalah Rp 8.000.
  */
-export const MAX_COURIER_FEE_PER_PACKAGE = 9000;
+export const MAX_COURIER_FEE_PER_PACKAGE = 8000;
 
 export interface CustomCourierFeeRule {
   id: string;
@@ -155,6 +164,114 @@ export function getMaxCourierFeeForPackage(
   return MAX_COURIER_FEE_PER_PACKAGE;
 }
 
+export interface AutoReturnRule {
+  id: string;
+  label: string;
+  recipientKeywords: string[];
+  reason: string;
+}
+
+/**
+ * Daftar aturan otomatis retur untuk penerima tertentu saat paket masuk pengiriman (pending).
+ */
+export const AUTO_RETURN_RULES: AutoReturnRule[] = [
+  {
+    id: 'neni-triana',
+    label: 'Neni Triana Putri / Neni Triana Fitri',
+    recipientKeywords: ['neni triana putri', 'neni triana fitri'],
+    reason: 'Otomatis Retur (Daftar Otomatis Retur: Neni Triana Putri / Fitri)',
+  },
+  {
+    id: 'wilda',
+    label: 'Wilda / Wilda Yuliani Sucipto',
+    recipientKeywords: ['wilda'],
+    reason: 'Otomatis Retur (Daftar Otomatis Retur: Wilda / Wilda Yuliani Sucipto)',
+  },
+  {
+    id: 'ledi',
+    label: 'Ledi / Ledi Fatika',
+    recipientKeywords: ['ledi'],
+    reason: 'Otomatis Retur (Daftar Otomatis Retur: Ledi / Ledi Fatika)',
+  },
+];
+
+const normalizeRuleRecipientName = (name?: string): string =>
+  (name || '')
+    .toLowerCase()
+    .replace(/\(.*?\)/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/**
+ * Mengecek apakah nama penerima pada paket cocok dengan aturan otomatis retur (per kata utuh).
+ */
+export function findAutoReturnRule(
+  pkg?: Partial<DeliveryPackage> | null
+): AutoReturnRule | null {
+  if (!pkg) return null;
+  const normalizedName = normalizeRuleRecipientName(pkg.recipientName);
+  if (!normalizedName) return null;
+
+  const paddedName = ` ${normalizedName} `;
+  for (const rule of AUTO_RETURN_RULES) {
+    if (
+      rule.recipientKeywords.some((kw) => {
+        const cleanKw = normalizeRuleRecipientName(kw);
+        return cleanKw.length > 0 && paddedName.includes(` ${cleanKw} `);
+      })
+    ) {
+      return rule;
+    }
+  }
+  return null;
+}
+
+/**
+ * Menerapkan aturan otomatis retur ke satu paket apabila masih berstatus pending dan belum dibypass manual.
+ */
+export function applyAutoReturnRuleToPackage(
+  pkg: DeliveryPackage,
+  nowIso: string = new Date().toISOString()
+): { pkg: DeliveryPackage; matchedRule: AutoReturnRule | null } {
+  const matchedRule = findAutoReturnRule(pkg);
+  if (!matchedRule) {
+    return { pkg, matchedRule: null };
+  }
+
+  if (pkg.status !== 'pending' || pkg.autoReturnBypassed) {
+    return { pkg, matchedRule };
+  }
+
+  return {
+    matchedRule,
+    pkg: {
+      ...pkg,
+      status: 'returned',
+      returnedAt: pkg.returnedAt || nowIso,
+      returnReason: pkg.returnReason || matchedRule.reason,
+      statusNotes: pkg.statusNotes || matchedRule.reason,
+    },
+  };
+}
+
+/**
+ * Menerapkan aturan otomatis retur ke daftar paket; mengembalikan referensi array yang sama jika tidak ada perubahan.
+ */
+export function applyAutoReturnRules(
+  packages: DeliveryPackage[],
+  nowIso: string = new Date().toISOString()
+): DeliveryPackage[] {
+  let hasChange = false;
+  const updated = packages.map((pkg) => {
+    const { pkg: nextPkg } = applyAutoReturnRuleToPackage(pkg, nowIso);
+    if (nextPkg !== pkg) {
+      hasChange = true;
+    }
+    return nextPkg;
+  });
+  return hasChange ? updated : packages;
+}
+
 /**
  * Menghitung Biaya Pengantaran Kurir + Total Tagihan untuk satu paket spesifik
  * (memperhitungkan batas maksimal khusus seperti Toko Sumber Jaya maks Rp 2.000/paket)
@@ -170,12 +287,12 @@ export function calculatePackageCodFee(
 }
 
 /**
- * Menghitung Biaya Pengantaran Kurir (10% dari harga COD, dibulatkan ke ribuan terdekat, maksimal Rp 9.000 per paket)
+ * Menghitung Biaya Pengantaran Kurir (10% dari harga COD, dibulatkan ke ribuan terdekat, maksimal Rp 8.000 per paket)
  * Contoh:
  * - Rp 45.000 -> 10% = Rp 4.500 -> dibulatkan jadi Rp 5.000 -> Total Tagihan: Rp 50.000
  * - Rp 68.000 -> 10% = Rp 6.800 -> dibulatkan jadi Rp 7.000 -> Total Tagihan: Rp 75.000
  * - Rp 35.000 -> 10% = Rp 3.500 -> dibulatkan jadi Rp 4.000 -> Total Tagihan: Rp 39.000
- * - Rp 261.590 -> 10% = Rp 26.159 -> Rp 26.000 -> karena > 9.000, ongkir dibatasi jadi Rp 9.000 -> Total Tagihan: Rp 270.590
+ * - Rp 261.590 -> 10% = Rp 26.159 -> Rp 26.000 -> karena > 8.000, ongkir dibatasi jadi Rp 8.000 -> Total Tagihan: Rp 269.590
  */
 export function calculateCodWithCourierFee(
   baseCodAmount: number,
@@ -203,7 +320,7 @@ export function calculateCodWithCourierFee(
     courierFee = Math.round(rawFee);
   }
 
-  // Batasi biaya ongkir maksimal per paket Rp 9.000
+  // Batasi biaya ongkir maksimal per paket Rp 8.000
   if (courierFee > maxCourierFee) {
     courierFee = maxCourierFee;
   }
@@ -266,9 +383,9 @@ export function generateJntDeliveryMessage(
   // Total tagihan COD sudah ditambahkan dengan biaya pengantaran kurir 10% (sesuai batas maks per penerima)
   const calc = calculatePackageCodFee(pkg);
   const totalCod = calc.totalAmount;
-  const formattedCodNumber = new Intl.NumberFormat('en-US').format(totalCod);
-  const formattedBaseNumber = new Intl.NumberFormat('en-US').format(rawCod);
-  const formattedFeeNumber = new Intl.NumberFormat('en-US').format(calc.courierFee);
+  const formattedCodNumber = formatJntNumber(totalCod);
+  const formattedBaseNumber = formatJntNumber(rawCod);
+  const formattedFeeNumber = formatJntNumber(calc.courierFee);
 
   const tipePaket = isCodPkg ? 'COD ' : '';
   const infoTotal = isCodPkg

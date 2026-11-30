@@ -16,6 +16,7 @@ import {
   getSiblingPackages,
   calculateCombinedCodTotal,
   calculatePackageCodFee,
+  formatJntNumber,
   generateMultiPackageJntMessage,
 } from '../utils/routeOptimizer';
 
@@ -150,6 +151,14 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
               {combinedCod.formattedTotal}
             </div>
 
+            {combinedCod.codPackagesCount > 0 && (
+              <div className="flex items-center gap-3 text-[11px] font-mono text-neutral-300 mt-1">
+                <span>COD: {formatJntNumber(combinedCod.totalBaseCod)}</span>
+                <span className="text-neutral-600">•</span>
+                <span>Biaya Kurir: {formatJntNumber(combinedCod.totalCourierFee)}</span>
+              </div>
+            )}
+
             <p className="text-xs text-neutral-400 mt-2">
               {combinedCod.codPackagesCount > 0 ? (
                 <>
@@ -211,11 +220,19 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
 
                     {/* Price Badge */}
                     <div className="text-right shrink-0">
-                      {pkg.isCod && pkg.codAmount > 0 ? (
-                        <div className="bg-neutral-950 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold px-2.5 py-1 rounded-full shadow-2xs">
-                          {calculatePackageCodFee(pkg).formattedTotal}
-                        </div>
-                      ) : (
+                      {pkg.isCod && pkg.codAmount > 0 ? (() => {
+                        const calc = calculatePackageCodFee(pkg);
+                        return (
+                          <div className="space-y-0.5">
+                            <div className="bg-neutral-950 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold px-2.5 py-1 rounded-full shadow-2xs font-mono">
+                              {formatJntNumber(calc.totalAmount)}
+                            </div>
+                            <div className="text-[10px] text-neutral-500 dark:text-neutral-400 font-mono">
+                              COD {formatJntNumber(calc.baseAmount)} + Kurir {formatJntNumber(calc.courierFee)}
+                            </div>
+                          </div>
+                        );
+                      })() : (
                         <div className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 text-xs font-semibold px-2 py-0.5 rounded-full border border-emerald-300/40">
                           Lunas
                         </div>
