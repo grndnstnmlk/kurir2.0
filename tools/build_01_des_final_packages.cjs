@@ -189,17 +189,16 @@ const rawList = [
     lng: 113.4500,
   },
   {
-    resi: 'JY-WASIAH-6115',
+    resi: 'JY******6250',
     name: 'Wasiah',
     phone: '08******6115',
     addr: 'Jalan Pelabuhan Branta Dusun Tinjang, timurnya Rujak Kelang Mbak Fat TLANAKAN',
     area: '1. Pegadaian, Tinjang & Jalan Raya Branta',
-    bench: 'Timurnya Rujak Kelang Mbak Fat (Cek resi & nominal COD di app Sprinter)',
+    bench: 'Timurnya Rujak Kelang Mbak Fat',
     isCod: true,
-    cod: 0,
+    cod: 47268,
     lat: -7.2193,
     lng: 113.4502,
-    notes: 'Nominal COD & nomor resi terlewat di rekaman layar (status COD aktif)',
     skipCardCheck: true,
   },
   {
@@ -335,7 +334,7 @@ const rawList = [
     lng: 113.4502,
   },
   {
-    resi: 'JY-DAYAT-6299',
+    resi: 'JY******9210',
     name: 'Dayat H. Hasin',
     phone: '08******6299',
     addr: 'Jl. Pelabuhan Branta Pesisir, Dsn. Lunas RT.01/RW.01 ke timur Balai Desa, tanya rumah Dayat anak H. Hasin (HP: 087750467909) TLANAKAN',
@@ -345,7 +344,6 @@ const rawList = [
     cod: 0,
     lat: -7.2215,
     lng: 113.4507,
-    notes: 'Non-COD (EZ); nomor resi terlewat dibuka di rekaman layar',
     skipCardCheck: true,
   },
   {
