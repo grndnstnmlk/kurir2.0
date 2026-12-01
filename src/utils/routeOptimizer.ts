@@ -436,7 +436,13 @@ export function generateJntDeliveryMessage(
 
   const tipePaket = isCodPkg ? 'COD ' : '';
   const infoTotal = isCodPkg
-    ? `Totalnya Rp【${formattedCodNumber}】`
+    ? calc.courierFee > 0
+      ? calc.combinedPackageCount && calc.combinedPackageCount > 1
+        ? `Totalnya Rp【${formattedCodNumber}】 (COD Rp【${formattedBaseNumber}】 + Biaya Kurir Rp【${formattedFeeNumber}】 gabungan ${calc.combinedPackageCount} paket)`
+        : `Totalnya Rp【${formattedCodNumber}】 (COD Rp【${formattedBaseNumber}】 + Biaya Kurir Rp【${formattedFeeNumber}】)`
+      : calc.isCombinedWithSibling
+      ? `Totalnya Rp【${formattedCodNumber}】 (COD Rp【${formattedBaseNumber}】, Biaya Kurir sudah digabung di paket lain)`
+      : `Totalnya Rp【${formattedCodNumber}】`
     : 'Paket Non-COD (Sudah Lunas)';
 
   // Format Standar Resmi J&T Sprinter
@@ -470,10 +476,10 @@ Terima kasih`;
     .replace(
       /{KONFIRMASI_COD}/g,
       isCodPkg
-        ? `Totalnya Rp【${formattedCodNumber}】\nMohon konfirmasinya ya, apakah benar pesanan ini milik Kakak?`
+        ? `${infoTotal}\nMohon konfirmasinya ya, apakah benar pesanan ini milik Kakak?`
         : 'Mohon konfirmasinya ya, apakah benar pesanan ini milik Kakak?'
     )
-    .replace(/{INFO_COD}/g, isCodPkg ? `Totalnya Rp【${formattedCodNumber}】` : 'Paket Non-COD (Sudah Lunas)');
+    .replace(/{INFO_COD}/g, infoTotal);
 }
 
 /**
@@ -493,15 +499,16 @@ export function generateMultiPackageJntMessage(
     .trim() || 'Kak';
 
   const combined = calculateCombinedCodTotal(packages);
-  const formattedGrandTotal = new Intl.NumberFormat('en-US').format(combined.totalCodAmount);
+  const formattedGrandTotal = formatJntNumber(combined.totalCodAmount);
+  const formattedBaseTotal = formatJntNumber(combined.totalBaseCod);
+  const formattedCourierFee = formatJntNumber(combined.totalCourierFee);
 
-  // Daftar rincian resi (1 orang cukup 1 biaya kurir)
+  // Daftar rincian resi (harga COD per paket + total biaya kurir 1x per orang)
   const packageLines = packages
     .map((pkg, idx) => {
       if (pkg.isCod && pkg.codAmount > 0) {
-        const calc = calculatePackageCodFee(pkg, packages);
-        const formattedNum = new Intl.NumberFormat('en-US').format(calc.totalAmount);
-        return `${idx + 1}. Resi【${pkg.trackingNumber}】(COD Rp【${formattedNum}】)`;
+        const formattedBase = formatJntNumber(pkg.codAmount);
+        return `${idx + 1}. Resi【${pkg.trackingNumber}】(COD Rp【${formattedBase}】)`;
       }
       return `${idx + 1}. Resi【${pkg.trackingNumber}】(Non-COD / Lunas)`;
     })
@@ -509,7 +516,7 @@ export function generateMultiPackageJntMessage(
 
   const infoTotal =
     combined.codPackagesCount > 0
-      ? `Total Keseluruhan (${packages.length} Paket): Rp【${formattedGrandTotal}】`
+      ? `Total COD Paket: Rp【${formattedBaseTotal}】\nBiaya Kurir: Rp【${formattedCourierFee}】\nTotal Keseluruhan (${packages.length} Paket): Rp【${formattedGrandTotal}】`
       : `Total (${packages.length} Paket): Non-COD (Semua Lunas)`;
 
   return `Halo Kak【${cleanRecipient}】,
