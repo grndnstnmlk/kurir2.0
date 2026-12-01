@@ -9,7 +9,8 @@ import {
   Trash2,
   AlertCircle,
   CheckCircle2,
-  FileText,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import type { DeliveryPackage, CourierSettings } from '../types';
 import {
@@ -47,6 +48,7 @@ export const CodSummaryView: React.FC<CodSummaryViewProps> = ({
   const [copied, setCopied] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const [countNotes, setCountNotes] = useState('');
+  const [showFeeBreakdown, setShowFeeBreakdown] = useState(false);
 
   // 1. Baca hitungan uang fisik saat ini dari LocalStorage
   const [cashCounts, setCashCounts] = useState<{ [denom: number]: number }>(() => {
@@ -95,28 +97,35 @@ export const CodSummaryView: React.FC<CodSummaryViewProps> = ({
   }, [cashCounts]);
 
   const codPackages = packages.filter((p) => p.isCod);
+  const activeCodPackages = codPackages.filter((p) => p.status !== 'returned');
   const deliveredCod = codPackages.filter((p) => p.status === 'delivered');
-  const pendingCod = codPackages.filter((p) => p.status === 'pending');
-  const failedCod = codPackages.filter((p) => p.status === 'rescheduled' || p.status === 'failed' || p.status === 'returned');
+  const pendingCod = codPackages.filter((p) => p.status === 'pending' || p.status === 'rescheduled');
 
   // 1. Setoran ke Kantor J&T (Harga Asli Paket Tanpa Biaya Tambahan Kurir)
   const totalCollected = deliveredCod.reduce((sum, p) => sum + p.codAmount, 0);
   const totalPending = pendingCod.reduce((sum, p) => sum + p.codAmount, 0);
-  const totalTarget = codPackages.reduce((sum, p) => sum + p.codAmount, 0);
+  const totalActiveCodBase = activeCodPackages.reduce((sum, p) => sum + p.codAmount, 0);
 
   // 2. Pendapatan Tambahan Biaya Pengantaran Kurir (10% Dibulatkan ke Ribuan, 1x per penerima, maks Rp 9.000)
   const totalDeliveredCourierFees = deliveredCod.reduce(
     (sum, p) => sum + calculatePackageCodFee(p, packages).courierFee,
     0
   );
-  const totalTargetCourierFees = codPackages.reduce(
-    (sum, p) => sum + calculatePackageCodFee(p, packages).courierFee,
+  const feeBreakdownRows = activeCodPackages
+    .map((p) => ({
+      pkg: p,
+      calc: calculatePackageCodFee(p, packages),
+    }))
+    .filter((item) => item.calc.courierFee > 0);
+  const totalTargetCourierFees = feeBreakdownRows.reduce(
+    (sum, item) => sum + item.calc.courierFee,
     0
   );
+  const remainingCourierFees = Math.max(0, totalTargetCourierFees - totalDeliveredCourierFees);
 
   // 3. Total Fisik Tagihan yang Ditarik dari Pembeli (Setoran J&T + Ongkir Kurir)
   const totalBilledDelivered = totalCollected + totalDeliveredCourierFees;
-  const totalBilledTarget = totalTarget + totalTargetCourierFees;
+  const totalBilledActiveTarget = totalActiveCodBase + totalTargetCourierFees;
 
   const physicalCashTotal = Object.entries(cashCounts).reduce(
     (sum, [denom, count]) => sum + Number(denom) * (count || 0),
@@ -249,11 +258,12 @@ ${items}
 • Gagal: ${packages.filter((p) => p.status === 'failed').length}
 
 💰 *REKAP KASIR & ONGKIR KURIR:*
-• Total Paket COD Selesai: ${deliveredCod.length} paket
+• Total Paket COD Selesai: ${deliveredCod.length}/${activeCodPackages.length} paket
 • Setoran Kasir J&T (Harga Paket Asli): *${formatRupiah(totalCollected)}*
-• Pendapatan Ongkir Kurir (+10% Dibulatkan, 1x/Orang Maks ${formatRupiah(MAX_COURIER_FEE_PER_PACKAGE)}): *${formatRupiah(totalDeliveredCourierFees)}*
+• Pendapatan Biaya Kurir Masuk (+10% 1x/Orang): *${formatRupiah(totalDeliveredCourierFees)}*
+• Target Total 10% Hari Ini (${feeBreakdownRows.length} Penerima): *${formatRupiah(totalTargetCourierFees)}*
 👉 *Total Fisik Diterima Pembeli: ${formatRupiah(totalBilledDelivered)}*
-• Sisa COD Pending: ${formatRupiah(totalPending)}
+• Sisa COD Pending: ${formatRupiah(totalPending)} (Sisa 10% Kurir: ${formatRupiah(remainingCourierFees)})
 ${physicalBreakdown}
 Terima kasih 🙏 (Laporan via Kurir 2.0)`;
 
@@ -279,32 +289,110 @@ Terima kasih 🙏 (Laporan via Kurir 2.0)`;
           </p>
         </div>
 
-        {/* Breakdown Card: Setoran J&T vs Ongkir Kurir */}
+        {/* Breakdown Cards: Pendapatan Kurir 10% (Sudah Masuk vs Target Total) & Setoran */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <div className="p-4 rounded-2xl bg-white border border-[#e4e4e7] shadow-2xs">
-            <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full inline-block mb-1">
-              🎉 Milik Kurir (Kantong Sendiri)
+          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 shadow-2xs">
+            <span className="text-[11px] font-bold text-emerald-800 bg-white px-2.5 py-0.5 rounded-full inline-block mb-1 border border-emerald-200">
+              💰 Target Total Pendapatan 10% Hari Ini
             </span>
-            <div className="text-xl font-bold text-neutral-900">
-              {formatRupiah(totalDeliveredCourierFees)}
+            <div className="text-2xl font-extrabold text-emerald-950 font-mono">
+              {formatRupiah(totalTargetCourierFees)}
             </div>
-            <p className="text-[11px] text-neutral-500 mt-0.5">
-              Pendapatan biaya kurir (+10% dibulatkan, cukup 1x per penerima maks {formatRupiah(MAX_COURIER_FEE_PER_PACKAGE)}) dari {deliveredCod.length} paket terantar.
+            <p className="text-[11px] text-emerald-800 mt-0.5 leading-snug">
+              Estimasi total biaya kurir 10% (1x/orang, maks {formatRupiah(MAX_COURIER_FEE_PER_PACKAGE)}) dari{' '}
+              <strong>{feeBreakdownRows.length} penerima</strong> ({activeCodPackages.length} paket COD aktif • target tagih {formatRupiah(totalBilledActiveTarget)}).
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-neutral-900 text-white shadow-2xs">
-            <span className="text-[11px] font-semibold text-amber-300 bg-neutral-800 px-2.5 py-0.5 rounded-full inline-block mb-1">
-              💵 Total Tagih ke Pembeli
+          <div className="p-4 rounded-2xl bg-white border border-[#e4e4e7] shadow-2xs">
+            <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full inline-block mb-1">
+              🎉 Sudah Masuk Kantong (Terkirim)
             </span>
-            <div className="text-xl font-bold text-white">
-              {formatRupiah(totalBilledDelivered)}
+            <div className="text-2xl font-bold text-neutral-900 font-mono">
+              {formatRupiah(totalDeliveredCourierFees)}
             </div>
-            <p className="text-[11px] text-neutral-300 mt-0.5">
-              Total fisik diterima: Setoran J&T ({formatRupiah(totalCollected)}) + Ongkir Anda ({formatRupiah(totalDeliveredCourierFees)}).
+            <p className="text-[11px] text-neutral-500 mt-0.5 leading-snug">
+              Sudah terkumpul dari {deliveredCod.length} paket terantar • Sisa belum masuk:{' '}
+              <strong className="text-amber-700">{formatRupiah(remainingCourierFees)}</strong>.
             </p>
           </div>
+
+          <div className="p-4 rounded-2xl bg-neutral-900 text-white shadow-2xs sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span className="text-[11px] font-semibold text-amber-300 bg-neutral-800 px-2.5 py-0.5 rounded-full inline-block mb-1">
+                💵 Total Fisik Tagih ke Pembeli (Terkirim)
+              </span>
+              <div className="text-xl font-bold text-white font-mono">
+                {formatRupiah(totalBilledDelivered)}
+              </div>
+              <p className="text-[11px] text-neutral-300 mt-0.5">
+                Setoran J&T ({formatRupiah(totalCollected)}) + Biaya Kurir Masuk ({formatRupiah(totalDeliveredCourierFees)}).
+              </p>
+            </div>
+            <div className="text-left sm:text-right border-t sm:border-t-0 sm:border-l border-neutral-800 pt-2 sm:pt-0 sm:pl-4">
+              <div className="text-[10px] text-neutral-400">Target Setoran COD Hari Ini</div>
+              <div className="text-sm font-bold text-white font-mono">{formatRupiah(totalActiveCodBase)}</div>
+              <div className="text-[10px] text-amber-300 mt-0.5">Sisa Pending: {formatRupiah(totalPending)}</div>
+            </div>
+          </div>
         </div>
+
+        {/* Rincian Biaya Kurir 10% per Penerima */}
+        {feeBreakdownRows.length > 0 && (
+          <div className="bg-white rounded-2xl border border-[#e4e4e7] overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowFeeBreakdown((v) => !v)}
+              className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-[#080808] hover:bg-[#f4f4f5] transition cursor-pointer"
+            >
+              <span>
+                📋 Rincian Biaya Kurir 10% ({feeBreakdownRows.length} Penerima = {formatRupiah(totalTargetCourierFees)})
+              </span>
+              {showFeeBreakdown ? (
+                <ChevronUp className="w-4 h-4 text-[#696969]" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-[#696969]" />
+              )}
+            </button>
+
+            {showFeeBreakdown && (
+              <div className="border-t border-[#e4e4e7] max-h-64 overflow-y-auto divide-y divide-[#f4f4f5] text-xs">
+                {feeBreakdownRows.map(({ pkg, calc }) => {
+                  const cleanName = pkg.recipientName.replace(/\(.*?\)/g, '').trim();
+                  const isDone = pkg.status === 'delivered';
+                  return (
+                    <div
+                      key={pkg.id}
+                      className="px-4 py-2.5 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[#080808] truncate flex items-center gap-1.5">
+                          <span>{cleanName}</span>
+                          {calc.combinedPackageCount && calc.combinedPackageCount > 1 && (
+                            <span className="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.2 rounded font-bold">
+                              {calc.combinedPackageCount} paket
+                            </span>
+                          )}
+                          {isDone && (
+                            <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-bold">
+                              ✓
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[10px] text-[#696969] font-mono">
+                          COD {formatRupiah(calc.baseAmount)}
+                        </div>
+                      </div>
+                      <div className="text-right font-mono font-bold text-emerald-700 shrink-0">
+                        +{formatRupiah(calc.courierFee)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         <button
           onClick={handleCopyReport}
