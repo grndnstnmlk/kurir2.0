@@ -26,6 +26,7 @@ import {
   X,
   Search,
   Boxes,
+  Copy,
 } from 'lucide-react';
 import type { DeliveryPackage, PackageStatus, SavedHousePoint } from '../types';
 import {
@@ -119,7 +120,16 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
   const [isBatchAreaOpen, setIsBatchAreaOpen] = useState(false);
   const [isRecipientPackagesModalOpen, setIsRecipientPackagesModalOpen] = useState(false);
   const [isCodDetailModalOpen, setIsCodDetailModalOpen] = useState(false);
+  const [copiedResi, setCopiedResi] = useState<string | null>(null);
   const [zoomedPhoto, setZoomedPhoto] = useState<PhotoLightboxData | null>(null);
+
+  const handleCopyResi = (resi: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (!resi) return;
+    navigator.clipboard?.writeText(resi).catch(() => {});
+    setCopiedResi(resi);
+    setTimeout(() => setCopiedResi((prev) => (prev === resi ? null : prev)), 1800);
+  };
   const [filterPendingOnly, setFilterPendingOnly] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -702,9 +712,33 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                 <span className="text-[11px] font-mono tracking-wider uppercase text-neutral-500 font-semibold block">
                   J&T EXPRESS • PAMEKASAN
                 </span>
-                <span className="text-xs font-mono font-bold text-neutral-800 tracking-tight block mt-0.5">
-                  {currentPkg.trackingNumber}
-                </span>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="text-xs font-mono font-bold text-neutral-800 tracking-tight">
+                    {currentPkg.trackingNumber}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => handleCopyResi(currentPkg.trackingNumber, e)}
+                    title="Salin Nomor Resi"
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-sans font-bold border transition cursor-pointer active:scale-95 ${
+                      copiedResi === currentPkg.trackingNumber
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                        : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border-neutral-200'
+                    }`}
+                  >
+                    {copiedResi === currentPkg.trackingNumber ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-600" />
+                        <span>Tersalin</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                </div>
                 <span className="inline-block mt-1 text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   📍 {prevPkg ? `+${legInfo.text} dari Stop #${safeIndex}` : `+${legInfo.text} dari Gudang`}
                 </span>
@@ -1628,6 +1662,28 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                             <span className="font-mono text-[11px] text-neutral-500">
                               {pkg.trackingNumber}
                             </span>
+                            <button
+                              type="button"
+                              onClick={(e) => handleCopyResi(pkg.trackingNumber, e)}
+                              title="Salin Nomor Resi"
+                              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer ${
+                                copiedResi === pkg.trackingNumber
+                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                  : 'bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700'
+                              }`}
+                            >
+                              {copiedResi === pkg.trackingNumber ? (
+                                <>
+                                  <Check className="w-2.5 h-2.5 text-emerald-600" />
+                                  <span>Tersalin</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-2.5 h-2.5" />
+                                  <span>Copy</span>
+                                </>
+                              )}
+                            </button>
                           </div>
 
                           {/* Row 2: Area & Address */}

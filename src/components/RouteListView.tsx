@@ -19,6 +19,7 @@ import {
   CheckCheck,
   RotateCcw,
   Boxes,
+  Copy,
 } from 'lucide-react';
 import type { DeliveryPackage, PackageStatus, SavedHousePoint } from '../types';
 import {
@@ -77,7 +78,16 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
   const [targetPhotoPkg, setTargetPhotoPkg] = useState<DeliveryPackage | null>(null);
   const [siblingTargetPkg, setSiblingTargetPkg] = useState<DeliveryPackage | null>(null);
   const [codDetailTargetPkg, setCodDetailTargetPkg] = useState<DeliveryPackage | null>(null);
+  const [copiedResi, setCopiedResi] = useState<string | null>(null);
   const [zoomedPhoto, setZoomedPhoto] = useState<PhotoLightboxData | null>(null);
+
+  const handleCopyResi = (resi: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (!resi) return;
+    navigator.clipboard?.writeText(resi).catch(() => {});
+    setCopiedResi(resi);
+    setTimeout(() => setCopiedResi((prev) => (prev === resi ? null : prev)), 1800);
+  };
   const targetPhotoPkgRef = React.useRef<DeliveryPackage | null>(null);
   const routeCameraInputRef = React.useRef<HTMLInputElement | null>(null);
 
@@ -238,9 +248,31 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
 
             <div>
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span className="font-mono text-xs text-[#696969]">
+                <span className="font-mono text-xs text-[#696969] font-semibold">
                   {pkg.trackingNumber}
                 </span>
+                <button
+                  type="button"
+                  onClick={(e) => handleCopyResi(pkg.trackingNumber, e)}
+                  title="Salin Nomor Resi"
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer active:scale-95 ${
+                    copiedResi === pkg.trackingNumber
+                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                      : 'bg-[#f4f4f5] hover:bg-[#e4e4e7] text-[#52525b] border-[#e4e4e7]'
+                  }`}
+                >
+                  {copiedResi === pkg.trackingNumber ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-600" />
+                      <span>Tersalin</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
                 <span className="font-mono text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   📍 {prevPkg ? `+${legInfo.text} dari Stop #${originalIndex}` : `+${legInfo.text} dari Gudang`}
                 </span>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   X,
   Boxes,
@@ -10,6 +10,8 @@ import {
   Edit3,
   RotateCcw,
   CheckCheck,
+  Copy,
+  Check,
 } from 'lucide-react';
 import type { DeliveryPackage, PackageStatus } from '../types';
 import {
@@ -41,7 +43,17 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
   onEditPackage,
   onQuickEditPhone,
 }) => {
+  const [copiedResi, setCopiedResi] = useState<string | null>(null);
+
   if (!isOpen || !targetPackage) return null;
+
+  const handleCopyResi = (resi: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (!resi) return;
+    navigator.clipboard?.writeText(resi).catch(() => {});
+    setCopiedResi(resi);
+    setTimeout(() => setCopiedResi((prev) => (prev === resi ? null : prev)), 1800);
+  };
 
   const siblingPackages = getSiblingPackages(targetPackage, allPackages);
   const combinedCod = calculateCombinedCodTotal(siblingPackages);
@@ -202,10 +214,32 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
                         #{pkg.orderIndex}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-mono text-xs font-bold text-neutral-900 dark:text-white">
                             {pkg.trackingNumber}
                           </span>
+                          <button
+                            type="button"
+                            onClick={(e) => handleCopyResi(pkg.trackingNumber, e)}
+                            title="Salin Nomor Resi"
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer active:scale-95 ${
+                              copiedResi === pkg.trackingNumber
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                : 'bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-700 dark:hover:bg-neutral-600 text-neutral-700 dark:text-neutral-200 border-neutral-200 dark:border-neutral-600'
+                            }`}
+                          >
+                            {copiedResi === pkg.trackingNumber ? (
+                              <>
+                                <Check className="w-2.5 h-2.5 text-emerald-600" />
+                                <span>Tersalin</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-2.5 h-2.5" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
                           {pkg.recipientName.includes('(') && (
                             <span className="text-[10px] bg-neutral-100 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300 px-1.5 py-0.2 rounded font-medium">
                               {pkg.recipientName.slice(pkg.recipientName.indexOf('('))}
