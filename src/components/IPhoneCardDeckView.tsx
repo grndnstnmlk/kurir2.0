@@ -44,6 +44,7 @@ import { findHouseCandidates, isMaskedPhone, namesMatchStrict } from '../utils/c
 import { RecipientPackagesModal } from './RecipientPackagesModal';
 import { CodDetailModal } from './CodDetailModal';
 import { PhotoLightboxModal, type PhotoLightboxData } from './PhotoLightboxModal';
+import { CourierFeeBadge } from './CourierFeeBadge';
 import { ACTIVE_DELIVERY_DATE, ACTIVE_DELIVERY_SHORT_LABEL } from '../utils/sampleData';
 
 interface IPhoneCardDeckViewProps {
@@ -548,6 +549,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
   // Paket-paket milik penerima yang sama (untuk multi-paket 1 orang)
   const recipientSiblingPkgs = currentPkg ? getSiblingPackages(currentPkg, packages) : [];
   const recipientCombinedCod = calculateCombinedCodTotal(recipientSiblingPkgs);
+  const currentCodCalc = calculatePackageCodFee(currentPkg, packages);
 
   return (
     <div
@@ -945,7 +947,10 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                       </div>
                       <p className="text-[10px] text-neutral-500">
                         {recipientSiblingPkgs.filter((p) => p.status === 'delivered').length}/
-                        {recipientSiblingPkgs.length} Terantar • Ketuk untuk Rincian
+                        {recipientSiblingPkgs.length} Terantar
+                        {recipientCombinedCod.codPackagesCount > 0 &&
+                          ` • Kurir: ${formatRupiah(recipientCombinedCod.totalCourierFee)}`}
+                        {' • '}Ketuk untuk Rincian
                       </p>
                     </div>
                   </div>
@@ -957,30 +962,33 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
               )}
             </div>
 
-            {/* Bottom inside Card: COD Tag / Non-COD Tag & Destination Area */}
+            {/* Bottom inside Card: COD Tag / Biaya Kurir & Destination Area */}
             <div className="flex flex-col gap-2 pt-3 border-t border-neutral-200/70">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <span className="text-xs text-neutral-500 font-medium">Area:</span>
-                  <span className="text-xs font-bold text-neutral-800">
+                  <span className="text-xs font-bold text-neutral-800 truncate">
                     {currentPkg.areaOrStreet}
                   </span>
                 </div>
 
                 {currentPkg.isCod ? (
-                  <button
-                    type="button"
-                    onClick={() => setIsCodDetailModalOpen(true)}
-                    className="bg-neutral-950 text-white px-3.5 py-1 rounded-full text-xs font-bold tracking-tight shadow-sm flex items-center gap-1.5 transition cursor-pointer hover:bg-neutral-800 active:scale-95 ring-2 ring-amber-400/50"
-                    title="Ketuk untuk melihat tampilan rincian tagihan COD"
-                  >
-                    <span>COD: {calculatePackageCodFee(currentPkg, packages).formattedTotal}</span>
-                    {recipientSiblingPkgs.length > 1 && (
-                      <span className="text-[9px] bg-amber-400 text-neutral-950 px-1.5 py-0.2 rounded-full font-black">
-                        {recipientSiblingPkgs.length} Pkt
-                      </span>
-                    )}
-                  </button>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <CourierFeeBadge calc={currentCodCalc} size="sm" />
+                    <button
+                      type="button"
+                      onClick={() => setIsCodDetailModalOpen(true)}
+                      className="bg-neutral-950 text-white px-3.5 py-1 rounded-full text-xs font-bold tracking-tight shadow-sm flex items-center gap-1.5 transition cursor-pointer hover:bg-neutral-800 active:scale-95 ring-2 ring-amber-400/50"
+                      title="Ketuk untuk melihat tampilan rincian tagihan COD"
+                    >
+                      <span>COD: {currentCodCalc.formattedTotal}</span>
+                      {recipientSiblingPkgs.length > 1 && (
+                        <span className="text-[9px] bg-amber-400 text-neutral-950 px-1.5 py-0.2 rounded-full font-black">
+                          {recipientSiblingPkgs.length} Pkt
+                        </span>
+                      )}
+                    </button>
+                  </div>
                 ) : (
                   <button
                     type="button"
@@ -1360,11 +1368,17 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                           <span className="font-bold text-xs text-[#080808] line-clamp-1">
                             {pkg.recipientName}
                           </span>
-                          {pkg.isCod ? (
-                            <span className="bg-neutral-900 text-white text-[10px] px-2 py-0.5 rounded-md font-bold">
-                              COD {calculatePackageCodFee(pkg, packages).formattedTotal}
-                            </span>
-                          ) : (
+                          {pkg.isCod ? (() => {
+                            const pkgCodCalc = calculatePackageCodFee(pkg, packages);
+                            return (
+                              <>
+                                <span className="bg-neutral-900 text-white text-[10px] px-2 py-0.5 rounded-md font-bold">
+                                  COD {pkgCodCalc.formattedTotal}
+                                </span>
+                                <CourierFeeBadge calc={pkgCodCalc} size="xs" />
+                              </>
+                            );
+                          })() : (
                             <span className="bg-emerald-100 text-emerald-800 text-[10px] px-1.5 py-0.2 rounded-md font-medium">
                               Lunas
                             </span>
@@ -1693,11 +1707,17 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
 
                           {/* Row 3: Badges */}
                           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                            {pkg.isCod ? (
-                              <span className="bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 text-[10px] px-2 py-0.5 rounded-full font-bold">
-                                COD {calculatePackageCodFee(pkg, packages).formattedTotal}
-                              </span>
-                            ) : (
+                            {pkg.isCod ? (() => {
+                              const pkgCodCalc = calculatePackageCodFee(pkg, packages);
+                              return (
+                                <>
+                                  <span className="bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 text-[10px] px-2 py-0.5 rounded-full font-bold">
+                                    COD {pkgCodCalc.formattedTotal}
+                                  </span>
+                                  <CourierFeeBadge calc={pkgCodCalc} size="xs" />
+                                </>
+                              );
+                            })() : (
                               <span className="bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] px-2 py-0.5 rounded-full font-semibold border border-emerald-300/40">
                                 Lunas
                               </span>

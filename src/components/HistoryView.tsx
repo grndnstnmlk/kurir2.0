@@ -11,6 +11,7 @@ import {
   Search,
 } from 'lucide-react';
 import type { DailyHistoryEntry, DeliveryPackage, CourierSettings } from '../types';
+import { calculatePackageCodFee, formatCourierFeeBadgeLabel } from '../utils/routeOptimizer';
 import {
   INITIAL_SAMPLE_PACKAGES,
   ACTIVE_DELIVERY_LABEL,
@@ -250,9 +251,19 @@ ${entry.notes ? `📝 Catatan: ${entry.notes}` : ''}
                             {pkg.returnReason ? ` • (${pkg.returnReason})` : ''}
                           </p>
                         </div>
-                        <span className="font-medium text-[#080808]">
-                          {pkg.isCod ? formatRupiah(pkg.codAmount) : 'Lunas'}
-                        </span>
+                        <div className="text-right shrink-0">
+                          <span className="font-medium text-[#080808] block">
+                            {pkg.isCod ? formatRupiah(pkg.codAmount) : 'Lunas'}
+                          </span>
+                          {pkg.isCod && pkg.codAmount > 0 && (() => {
+                            const codCalc = calculatePackageCodFee(pkg, entry.packages);
+                            return (
+                              <span className={`text-[10px] font-semibold block ${codCalc.isCombinedWithSibling ? 'text-amber-700' : 'text-emerald-700'}`}>
+                                {formatCourierFeeBadgeLabel(codCalc)}
+                              </span>
+                            );
+                          })()}
+                        </div>
                       </div>
                     ))}
                   </div>

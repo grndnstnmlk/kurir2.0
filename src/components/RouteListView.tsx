@@ -38,6 +38,7 @@ import { findHouseCandidates, isMaskedPhone, namesMatchStrict } from '../utils/c
 import { RecipientPackagesModal } from './RecipientPackagesModal';
 import { CodDetailModal } from './CodDetailModal';
 import { PhotoLightboxModal, type PhotoLightboxData } from './PhotoLightboxModal';
+import { CourierFeeBadge } from './CourierFeeBadge';
 
 interface RouteListViewProps {
   packages: DeliveryPackage[];
@@ -294,16 +295,22 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                     ↩ DIRETUR KE GUDANG {pkg.returnReason ? `(${pkg.returnReason})` : ''}
                   </span>
                 )}
-                {pkg.isCod ? (
-                  <button
-                    type="button"
-                    onClick={() => setCodDetailTargetPkg(pkg)}
-                    className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#292929] hover:bg-[#080808] text-[#fafafa] cursor-pointer active:scale-95 transition"
-                    title="Ketuk untuk melihat rincian tagihan COD"
-                  >
-                    COD: {calculatePackageCodFee(pkg, packages).formattedTotal}
-                  </button>
-                ) : (
+                {pkg.isCod ? (() => {
+                  const codCalc = calculatePackageCodFee(pkg, packages);
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setCodDetailTargetPkg(pkg)}
+                        className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#292929] hover:bg-[#080808] text-[#fafafa] cursor-pointer active:scale-95 transition"
+                        title="Ketuk untuk melihat rincian tagihan COD"
+                      >
+                        COD: {codCalc.formattedTotal}
+                      </button>
+                      <CourierFeeBadge calc={codCalc} size="sm" />
+                    </>
+                  );
+                })() : (
                   <button
                     type="button"
                     onClick={() => setCodDetailTargetPkg(pkg)}

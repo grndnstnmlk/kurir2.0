@@ -6,6 +6,7 @@ import {
   calculateTotalRouteDistanceKm,
   calculateEstimatedTravelTime,
   calculatePackageCodFee,
+  formatCourierFeeBadgeLabel,
 } from '../utils/routeOptimizer';
 import { Compass, CheckCircle2, Home } from 'lucide-react';
 
@@ -128,15 +129,18 @@ export const MapView: React.FC<MapViewProps> = ({
           </div>
           <b style="font-size: 14px; color: #080808;">${pkg.recipientName}</b>
           <p style="margin: 4px 0 2px; font-size: 12px; color: #696969; line-height: 1.3;">${pkg.fullAddress}</p>
-          ${
-            pkg.isCod
-              ? `<div style="background: #f4f4f5; color: #080808; font-weight: 600; font-size: 11px; padding: 3px 8px; border-radius: 999px; margin: 6px 0; border: 1px solid #e4e4e7;">
-                  COD: ${calculatePackageCodFee(pkg, packages).formattedTotal}
-                </div>`
-              : `<div style="background: #f4f4f5; color: #696969; font-weight: 500; font-size: 11px; padding: 2px 8px; border-radius: 999px; margin: 6px 0;">
+          ${(() => {
+            if (!pkg.isCod) {
+              return `<div style="background: #f4f4f5; color: #696969; font-weight: 500; font-size: 11px; padding: 2px 8px; border-radius: 999px; margin: 6px 0;">
                   Lunas (Non-COD)
-                </div>`
-          }
+                </div>`;
+            }
+            const codCalc = calculatePackageCodFee(pkg, packages);
+            return `<div style="background: #f4f4f5; color: #080808; font-weight: 600; font-size: 11px; padding: 4px 8px; border-radius: 10px; margin: 6px 0; border: 1px solid #e4e4e7; line-height: 1.4;">
+                  <div>COD: ${codCalc.formattedTotal}</div>
+                  <div style="color: ${codCalc.isCombinedWithSibling ? '#92400e' : '#047857'}; font-size: 10px; font-weight: 700;">${formatCourierFeeBadgeLabel(codCalc)}</div>
+                </div>`;
+          })()}
           <div style="margin-top: 8px;">
             <a href="${navUrl}" target="_blank" style="display: block; text-align: center; background: #292929; color: #fafafa; text-decoration: none; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;">
               Buka Google Maps →

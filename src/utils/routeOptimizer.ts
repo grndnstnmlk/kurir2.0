@@ -333,6 +333,15 @@ export function calculatePackageCodFee(
 }
 
 /**
+ * Format label ringkas biaya kurir untuk ditampilkan di kartu/daftar setiap paket.
+ */
+export function formatCourierFeeBadgeLabel(calc: CodCalculation): string {
+  if (calc.baseAmount <= 0) return 'Biaya Kurir: Rp 0';
+  if (calc.isCombinedWithSibling) return 'Biaya Kurir: Digabung (Rp 0)';
+  return `Biaya Kurir: +${calc.formattedFee}`;
+}
+
+/**
  * Menghitung Biaya Pengantaran Kurir (10% dari harga COD, dibulatkan ke ribuan terdekat, maksimal Rp 9.000)
  * Contoh:
  * - Rp 45.000 -> 10% = Rp 4.500 -> dibulatkan jadi Rp 5.000 -> Total Tagihan: Rp 50.000
