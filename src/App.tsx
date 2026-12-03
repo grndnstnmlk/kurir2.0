@@ -8,6 +8,8 @@ import {
 } from './utils/sampleData';
 import {
   optimizeDeliveryRoute,
+  optimizePendingRouteOnly,
+  calculateDistanceKm,
   getMultiStopNavigationUrl,
   formatRupiah,
   formatCodWhatsAppInfo,
@@ -46,6 +48,7 @@ import {
 } from './utils/houseManager';
 import {
   autoResolveUnmaskedPhone,
+  findReferenceHouseByAddress,
   isMaskedPhone,
   isSamePackageRecipient,
   savePhoneToPhonebook,
@@ -90,12 +93,26 @@ const savePackagesToLocalStorageSafely = (pkgs: DeliveryPackage[]): void => {
   }
 };
 
+const jitterAroundReferencePin = (lat: number, lng: number, seedStr: string): [number, number] => {
+  let hash = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    hash = (hash * 31 + seedStr.charCodeAt(i)) | 0;
+  }
+  const dLat = (((Math.abs(hash) % 9) - 4) * 0.000025);
+  const dLng = (((Math.abs(hash >> 4) % 9) - 4) * 0.000025);
+  return [Number((lat + dLat).toFixed(6)), Number((lng + dLng).toFixed(6))];
+};
+
 const mergePackagesWithHouses = (
   prev: DeliveryPackage[],
   houses: SavedHousePoint[],
-  historyEntries: DailyHistoryEntry[] = []
+  historyEntries: DailyHistoryEntry[] = [],
+  dropLat: number = DEFAULT_SETTINGS.dropPointLat,
+  dropLng: number = DEFAULT_SETTINGS.dropPointLng,
+  strategy: RouteStrategy = 'cluster-sweep'
 ): DeliveryPackage[] => {
   let hasChange = false;
+  let coordChanged = false;
   const updated = prev.map((p) => {
     const match = findMatchingHouse(houses, p);
     const resolvedPhone = isMaskedPhone(p.recipientPhone)
@@ -110,13 +127,14 @@ const mergePackagesWithHouses = (
           ? match.recipientPhone
           : p.recipientPhone);
 
+      const didCoordMove = p.lat !== match.lat || p.lng !== match.lng;
       if (
-        p.lat !== match.lat ||
-        p.lng !== match.lng ||
+        didCoordMove ||
         p.proofPhotoUrl !== photo ||
         p.recipientPhone !== nextPhone
       ) {
         hasChange = true;
+        if (didCoordMove) coordChanged = true;
         const cleanMatchBench =
           match.benchmark && !match.benchmark.includes('Titik dikunci instan')
             ? match.benchmark
@@ -131,16 +149,48 @@ const mergePackagesWithHouses = (
           proofPhotoUrl: photo,
         };
       }
-    } else if (resolvedPhone && resolvedPhone !== p.recipientPhone) {
+      return p;
+    }
+
+    // Jika penerima baru belum pernah punya titik rumah pribadi, sejajarkan ke titik rumah referensi
+    // di jalan / gang / patokan yang sama agar ikut jalur antaran searah tanpa bolak-balik.
+    const nextPhone = resolvedPhone && resolvedPhone !== p.recipientPhone ? resolvedPhone : p.recipientPhone;
+    const phoneChanged = nextPhone !== p.recipientPhone;
+    if (p.status === 'pending' && !p.proofPhotoUrl) {
+      const refMatch = findReferenceHouseByAddress(houses, p);
+      if (refMatch) {
+        const distFromRefKm = calculateDistanceKm(p.lat, p.lng, refMatch.house.lat, refMatch.house.lng);
+        if (distFromRefKm > 0.12) {
+          const personSeed = `${p.recipientName.replace(/\(.*?\)/g, '').trim().toLowerCase()}:${p.recipientPhone.slice(-4)}`;
+          const [refLat, refLng] = jitterAroundReferencePin(
+            refMatch.house.lat,
+            refMatch.house.lng,
+            personSeed
+          );
+          hasChange = true;
+          coordChanged = true;
+          return {
+            ...p,
+            recipientPhone: nextPhone,
+            lat: refLat,
+            lng: refLng,
+          };
+        }
+      }
+    }
+
+    if (phoneChanged) {
       hasChange = true;
       return {
         ...p,
-        recipientPhone: resolvedPhone,
+        recipientPhone: nextPhone,
       };
     }
     return p;
   });
-  return applyAutoReturnRules(hasChange ? updated : prev);
+
+  const normalized = applyAutoReturnRules(hasChange ? updated : prev);
+  return coordChanged ? optimizePendingRouteOnly(normalized, dropLat, dropLng, strategy) : normalized;
 };
 
 export function App() {
@@ -685,8 +735,16 @@ export function App() {
   };
 
   const handleOptimizeRoute = () => {
-    const reordered = optimizeDeliveryRoute(
+    const aligned = mergePackagesWithHouses(
       packages,
+      savedHouses,
+      history,
+      settings.dropPointLat,
+      settings.dropPointLng,
+      strategy
+    );
+    const reordered = optimizePendingRouteOnly(
+      aligned,
       settings.dropPointLat,
       settings.dropPointLng,
       strategy

@@ -833,19 +833,35 @@ function optimizeClusterSweep(
     };
   });
 
-  // Urutkan cluster secara koridor (dari terdekat drop point menuju cluster terjauh)
-  clusters.sort((a, b) => a.distanceFromDropPoint - b.distanceFromDropPoint);
-
-  // Di dalam tiap cluster, susun paket menggunakan 2-Opt agar lancar tanpa bolak-balik
+  // Susun cluster secara berantai dari titik posisi kurir terdekat (bukan hanya jarak ke Drop Point jauh)
+  // sehingga kurir langsung menyapu area terdekat ke area berikutnya searah tanpa memotong rute!
   const result: DeliveryPackage[] = [];
+  const remainingClusters = [...clusters];
   let curLat = dropPointLat;
   let curLng = dropPointLng;
 
-  clusters.forEach((cluster) => {
+  while (remainingClusters.length > 0) {
+    let bestClusterIdx = 0;
+    let minCentroidDist = Infinity;
+
+    for (let i = 0; i < remainingClusters.length; i++) {
+      const dist = calculateDistanceKm(
+        curLat,
+        curLng,
+        remainingClusters[i].centroidLat,
+        remainingClusters[i].centroidLng
+      );
+      if (dist < minCentroidDist) {
+        minCentroidDist = dist;
+        bestClusterIdx = i;
+      }
+    }
+
+    const nextCluster = remainingClusters.splice(bestClusterIdx, 1)[0];
     const sortedClusterPkgs = solveOpenTour2Opt(
       curLat,
       curLng,
-      cluster.packages
+      nextCluster.packages
     );
     result.push(...sortedClusterPkgs);
 
@@ -854,7 +870,7 @@ function optimizeClusterSweep(
       curLat = lastPkg.lat;
       curLng = lastPkg.lng;
     }
-  });
+  }
 
   return result;
 }
@@ -968,6 +984,37 @@ export function optimizeDeliveryRoute(
 
   // Berikan nomor urut stop pengantaran (Stop #01, #02, dst)
   return ordered.map((pkg, idx) => ({
+    ...pkg,
+    orderIndex: idx + 1,
+  }));
+}
+
+/**
+ * Mengoptimalkan hanya paket yang masih pending/rescheduled agar mengikuti jalur koordinat rumah
+ * terbaru tanpa mengacak urutan paket yang sudah selesai dikirim atau diretur.
+ */
+export function optimizePendingRouteOnly(
+  packages: DeliveryPackage[],
+  dropPointLat: number,
+  dropPointLng: number,
+  strategy: RouteStrategy = 'cluster-sweep'
+): DeliveryPackage[] {
+  const completed = packages.filter((p) => p.status === 'delivered' || p.status === 'returned');
+  const activePending = packages.filter((p) => p.status !== 'delivered' && p.status !== 'returned');
+
+  if (activePending.length <= 1) {
+    return [...completed, ...activePending].map((pkg, idx) => ({
+      ...pkg,
+      orderIndex: idx + 1,
+    }));
+  }
+
+  const lastDelivered = [...completed].reverse().find((p) => p.status === 'delivered');
+  const anchorLat = lastDelivered?.lat || dropPointLat;
+  const anchorLng = lastDelivered?.lng || dropPointLng;
+
+  const optimizedPending = optimizeDeliveryRoute(activePending, anchorLat, anchorLng, strategy);
+  return [...completed, ...optimizedPending].map((pkg, idx) => ({
     ...pkg,
     orderIndex: idx + 1,
   }));

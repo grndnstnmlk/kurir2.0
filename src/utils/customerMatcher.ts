@@ -208,7 +208,7 @@ const ADDRESS_STOPWORDS = new Set([
   'utara', 'selatan', 'barat', 'kira', 'meter', 'sampai', 'sampe', 'ada',
   'yang', 'dan', 'atau', 'dari', 'ke', 'di', 'pas', 'hj', 'haji', 'toko',
   'warung', 'masjid', 'musholla', 'mushola', 'cell', 'rt', 'rw', 'no', 'id',
-  'kode', 'pos', '69371', 'rujak', 'kelang', 'area', 'lainnya',
+  'kode', 'pos', '69371', 'rujak', 'kelang', 'pelabuhan', 'area', 'lainnya',
 ]);
 
 /**
@@ -220,7 +220,7 @@ export function normalizeAddressText(addr?: string): string {
     .replace(/\bpasisir\b|\bpasusir\b|\bpasiser\b|\bpaseser\b/g, 'pesisir')
     .replace(/\bfurgon\b/g, 'furqon')
     .replace(/\bangrek\b/g, 'anggrek')
-    .replace(/\bmaco\b/g, 'macho')
+    .replace(/\bmaco\b|\bmahco\b/g, 'macho')
     .replace(/\bgigi\b/g, 'qiqi')
     .replace(/\bpartelon\b/g, 'pertelon')
     .replace(/[^a-z0-9\s]/g, ' ')
@@ -469,6 +469,45 @@ export function findHouseCandidates(
 
   candidates.sort((a, b) => b.score - a.score);
   return candidates.slice(0, limit);
+}
+
+/**
+ * Mencari titik rumah tersimpan di jalan / gang / patokan yang sama (meski beda penerima)
+ * agar paket baru ikut berbaris di jalur titik rumah yang sudah pernah dikunjungi kurir.
+ */
+export function findReferenceHouseByAddress(
+  houses: SavedHousePoint[],
+  pkg: Partial<DeliveryPackage>
+): { house: SavedHousePoint; score: number; overlapCount: number } | undefined {
+  if (!houses || houses.length === 0 || !pkg || !pkg.fullAddress) return undefined;
+
+  let best: { house: SavedHousePoint; score: number; overlapCount: number } | undefined;
+
+  for (const house of houses) {
+    if (!house.lat || !house.lng || Math.abs(house.lat) < 1 || Math.abs(house.lng) < 1) {
+      continue;
+    }
+    const addrCheck = addressesMatchForCustomer(house.fullAddress, pkg.fullAddress);
+    if (addrCheck.conflict || !addrCheck.matched || addrCheck.overlapCount < 1) {
+      continue;
+    }
+
+    const houseQuality =
+      (house.photoUrl ? 15 : 0) +
+      (house.accuracyMeters && house.accuracyMeters <= 25 ? 10 : 0) +
+      ((house.deliveryCount || 0) >= 1 ? 5 : 0);
+
+    const totalScore = addrCheck.score + houseQuality;
+    if (!best || totalScore > best.score) {
+      best = {
+        house,
+        score: totalScore,
+        overlapCount: addrCheck.overlapCount,
+      };
+    }
+  }
+
+  return best;
 }
 
 /**
