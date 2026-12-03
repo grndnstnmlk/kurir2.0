@@ -164,7 +164,12 @@ export function saveHousePoint(house: SavedHousePoint, sessionId?: string): Save
     saveHousesToLocalStorageSafely(updated);
 
     if (finalHouse.recipientPhone && !isMaskedPhone(finalHouse.recipientPhone)) {
-      savePhoneToPhonebook(finalHouse.recipientName, finalHouse.recipientPhone, finalHouse.areaOrStreet);
+      savePhoneToPhonebook(
+        finalHouse.recipientName,
+        finalHouse.recipientPhone,
+        finalHouse.areaOrStreet,
+        finalHouse.fullAddress
+      );
     }
 
     // Simpan foto ke IndexedDB agar tidak hilang saat kuota LocalStorage penuh

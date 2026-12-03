@@ -46,9 +46,8 @@ import {
 } from './utils/houseManager';
 import {
   autoResolveUnmaskedPhone,
-  getPhoneLast4,
   isMaskedPhone,
-  namesMatchStrict,
+  isSamePackageRecipient,
   savePhoneToPhonebook,
 } from './utils/customerMatcher';
 import {
@@ -738,11 +737,15 @@ export function App() {
     if (!baseTarget) return;
 
     const targetWithPhone: DeliveryPackage = { ...baseTarget, recipientPhone: newPhone };
-    const newLast4 = getPhoneLast4(newPhone);
 
     // 1. Simpan nomor asli ke phonebook lokal agar besok otomatis teringat
     if (!isMaskedPhone(newPhone)) {
-      savePhoneToPhonebook(baseTarget.recipientName, newPhone, baseTarget.areaOrStreet);
+      savePhoneToPhonebook(
+        baseTarget.recipientName,
+        newPhone,
+        baseTarget.areaOrStreet,
+        baseTarget.fullAddress
+      );
     }
 
     // 2. Jika ditautkan ke rumah yang ada atau ditemukan rumah cocok, perbarui nomor HP & alias di Buku Rumah + Supabase
@@ -768,11 +771,7 @@ export function App() {
         if (p.id === pkgId) {
           return targetWithPhone;
         }
-        const sameLast4AndName =
-          newLast4 &&
-          getPhoneLast4(p.recipientPhone) === newLast4 &&
-          namesMatchStrict(p.recipientName, baseTarget.recipientName);
-        if (isMaskedPhone(p.recipientPhone) && (sameLast4AndName || namesMatchStrict(p.recipientName, baseTarget.recipientName))) {
+        if (isMaskedPhone(p.recipientPhone) && isSamePackageRecipient(p, baseTarget)) {
           return { ...p, recipientPhone: newPhone };
         }
         return p;
@@ -816,7 +815,7 @@ export function App() {
     const resolvedHouse = updatedHouse || house;
     setPackages((prev) => {
       const next = prev.map((p) => {
-        if (p.id === pkg.id || namesMatchStrict(p.recipientName, pkg.recipientName)) {
+        if (p.id === pkg.id || isSamePackageRecipient(p, pkg)) {
           const nextPhone =
             isMaskedPhone(p.recipientPhone) && !isMaskedPhone(resolvedHouse.recipientPhone)
               ? resolvedHouse.recipientPhone

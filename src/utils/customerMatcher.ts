@@ -8,8 +8,17 @@ export interface PhonebookEntry {
   name: string;
   phone: string;
   last4: string;
+  fullAddress?: string;
   areaOrStreet?: string;
   updatedAt: string;
+}
+
+export interface AddressMatchResult {
+  comparable: boolean;
+  conflict: boolean;
+  matched: boolean;
+  overlapCount: number;
+  score: number;
 }
 
 export interface HouseCandidate {
@@ -189,9 +198,123 @@ function shareMeaningfulNameWord(nameA?: string, nameB?: string): boolean {
   return wordsA.some((wa) => wordsB.includes(wa));
 }
 
+const ADDRESS_STOPWORDS = new Set([
+  'tlanakan', 'pamekasan', 'branta', 'pesisir', 'pasisir', 'pasusir', 'pasiser', 'paseser', 'brenta',
+  'kabupaten', 'kab', 'kecamatan', 'kec', 'kelurahan', 'kel', 'indonesia',
+  'jawa', 'timur', 'madura', 'pulau', 'desa', 'dusun', 'dsn', 'jalan', 'jln',
+  'jl', 'jin', 'raya', 'rumah', 'depan', 'belakang', 'belang', 'samping',
+  'dekat', 'deket', 'sebelah', 'arah', 'masuk', 'gang', 'gank', 'gag', 'gg',
+  'pagar', 'warna', 'lurus', 'belok', 'kiri', 'kanan', 'pertigaan', 'perempatan',
+  'utara', 'selatan', 'barat', 'kira', 'meter', 'sampai', 'sampe', 'ada',
+  'yang', 'dan', 'atau', 'dari', 'ke', 'di', 'pas', 'hj', 'haji', 'toko',
+  'warung', 'masjid', 'musholla', 'mushola', 'cell', 'rt', 'rw', 'no', 'id',
+  'kode', 'pos', '69371', 'rujak', 'kelang', 'area', 'lainnya',
+]);
+
+/**
+ * Menormalkan teks alamat dan ejaan lokal untuk perbandingan lokasi
+ */
+export function normalizeAddressText(addr?: string): string {
+  return (addr || '')
+    .toLowerCase()
+    .replace(/\bpasisir\b|\bpasusir\b|\bpasiser\b|\bpaseser\b/g, 'pesisir')
+    .replace(/\bfurgon\b/g, 'furqon')
+    .replace(/\bangrek\b/g, 'anggrek')
+    .replace(/\bmaco\b/g, 'macho')
+    .replace(/\bgigi\b/g, 'qiqi')
+    .replace(/\bpartelon\b/g, 'pertelon')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractAddressFeatures(addr?: string): { dusuns: string[]; tokens: string[] } {
+  const norm = normalizeAddressText(addr);
+  if (!norm) return { dusuns: [], tokens: [] };
+
+  const dusunSet = new Set<string>();
+  const dusunMatches = norm.match(/\b(lunas|gilin|bandaran|tinjang|mayang)\b/g);
+  if (dusunMatches) dusunMatches.forEach((d) => dusunSet.add(d));
+  if (/\b(?:dusun|dsn)\s+tengah\b/.test(norm)) dusunSet.add('tengah');
+
+  const rawWords = norm.split(' ');
+  const tokenSet = new Set<string>(dusunSet);
+  for (const w of rawWords) {
+    if (w.length >= 3 && !ADDRESS_STOPWORDS.has(w) && !/^\d+$/.test(w)) {
+      tokenSet.add(w);
+    }
+  }
+
+  return { dusuns: Array.from(dusunSet), tokens: Array.from(tokenSet) };
+}
+
+/**
+ * Membandingkan dua alamat apakah merujuk lokasi yang sama / kompatibel
+ */
+export function addressesMatchForCustomer(addrA?: string, addrB?: string): AddressMatchResult {
+  const fA = extractAddressFeatures(addrA);
+  const fB = extractAddressFeatures(addrB);
+
+  if (fA.tokens.length === 0 || fB.tokens.length === 0) {
+    return { comparable: false, conflict: false, matched: false, overlapCount: 0, score: 0 };
+  }
+
+  // Konflik dusun eksplisit (misal Dusun Gilin vs Dusun Lunas, atau Bandaran vs Dusun Gilin)
+  if (fA.dusuns.length > 0 && fB.dusuns.length > 0) {
+    const sameDusun = fA.dusuns.some((d) => fB.dusuns.includes(d));
+    if (!sameDusun) {
+      return { comparable: true, conflict: true, matched: false, overlapCount: 0, score: -100 };
+    }
+  }
+
+  const overlap = fA.tokens.filter((t) => fB.tokens.includes(t));
+  if (overlap.length === 0) {
+    const bothSpecific = fA.tokens.length >= 2 && fB.tokens.length >= 2;
+    return {
+      comparable: true,
+      conflict: bothSpecific,
+      matched: false,
+      overlapCount: 0,
+      score: bothSpecific ? -50 : 0,
+    };
+  }
+
+  const hasDusunMatch = fA.dusuns.some((d) => fB.dusuns.includes(d));
+  return {
+    comparable: true,
+    conflict: false,
+    matched: true,
+    overlapCount: overlap.length,
+    score: overlap.length * 25 + (hasDusunMatch ? 30 : 0),
+  };
+}
+
+/**
+ * Mengecek kecocokan 2 paket berdasarkan kombinasi HP + nama + alamat (menghindari nama sama di alamat beda)
+ */
+export function isSamePackageRecipient(
+  pkgA: Partial<DeliveryPackage>,
+  pkgB: Partial<DeliveryPackage>
+): boolean {
+  if (!pkgA || !pkgB) return false;
+  if (phonesMatchExact(pkgA.recipientPhone, pkgB.recipientPhone)) return true;
+
+  if (!namesMatchStrict(pkgA.recipientName, pkgB.recipientName)) return false;
+
+  const l4A = getPhoneLast4(pkgA.recipientPhone);
+  const l4B = getPhoneLast4(pkgB.recipientPhone);
+  if (l4A && l4B && l4A !== l4B) return false;
+
+  const addrCheck = addressesMatchForCustomer(pkgA.fullAddress, pkgB.fullAddress);
+  if (addrCheck.conflict) return false;
+  if (addrCheck.comparable && !addrCheck.matched) return false;
+
+  return true;
+}
+
 /**
  * Memeriksa apakah titik rumah tersimpan milik pelanggan/keluarga yang sama
- * (cocok ID paket, no HP asli, nama/alias ketat, atau kombinasi 4 digit akhir HP + kesamaan kata nama)
+ * (cocok ID paket, no HP asli, atau nama/alias ketat + kesamaan alamat yang tidak bertabrakan)
  */
 export function isSameCustomerEnhanced(
   house: SavedHousePoint,
@@ -209,15 +332,28 @@ export function isSameCustomerEnhanced(
     return true;
   }
 
-  // 3. Cocokkan Nama Penerima atau Alias Keluarga secara ketat
+  const addrCheck = addressesMatchForCustomer(house.fullAddress, pkg.fullAddress);
+  if (addrCheck.conflict) {
+    return false;
+  }
+
+  const pkgLast4 = getPhoneLast4(pkg.recipientPhone);
+  const hLast4 = getPhoneLast4(house.recipientPhone);
+  const hasDistinctLast4Conflict = Boolean(pkgLast4 && hLast4 && pkgLast4 !== hLast4);
+
+  // 3. Cocokkan Nama Penerima atau Alias Keluarga secara ketat + alamat kompatibel
   const houseNames = getAllHouseNames(house);
   if (pkg.recipientName && houseNames.some((hn) => namesMatchStrict(hn, pkg.recipientName))) {
+    if (hasDistinctLast4Conflict) {
+      return addrCheck.overlapCount >= 2;
+    }
+    if (addrCheck.comparable && !addrCheck.matched) {
+      return false;
+    }
     return true;
   }
 
-  // 4. Cocokkan 4 digit akhir HP + minimal 1 kata nama/alias yang sama (misal "Rini" vs "Rini Pesisir")
-  const pkgLast4 = getPhoneLast4(pkg.recipientPhone);
-  const hLast4 = getPhoneLast4(house.recipientPhone);
+  // 4. Cocokkan 4 digit akhir HP + minimal 1 kata nama/alias yang sama + alamat cocok
   if (
     pkgLast4 &&
     hLast4 &&
@@ -225,6 +361,9 @@ export function isSameCustomerEnhanced(
     pkg.recipientName &&
     houseNames.some((hn) => shareMeaningfulNameWord(hn, pkg.recipientName))
   ) {
+    if (addrCheck.comparable && !addrCheck.matched) {
+      return false;
+    }
     return true;
   }
 
@@ -252,18 +391,20 @@ export function findMatchingHouseEnhanced(
     if (exactPhoneMatch) return exactPhoneMatch;
   }
 
-  // 3. Prioritas Ketiga: Nama/Alias cocok ketat (utamakan yang juga cocok 4 digit akhir HP atau punya foto)
+  // 3. Prioritas Ketiga: Nama/Alias + alamat cocok (utamakan yang juga cocok 4 digit akhir HP & skor alamat tertinggi)
   const pkgLast4 = getPhoneLast4(pkg.recipientPhone);
   const matchedList = houses.filter((h) => isSameCustomerEnhanced(h, pkg));
   if (matchedList.length > 0) {
     matchedList.sort((a, b) => {
-      const aLast4Score = pkgLast4 && getPhoneLast4(a.recipientPhone) === pkgLast4 ? 10 : 0;
-      const bLast4Score = pkgLast4 && getPhoneLast4(b.recipientPhone) === pkgLast4 ? 10 : 0;
+      const aAddr = addressesMatchForCustomer(a.fullAddress, pkg.fullAddress).score;
+      const bAddr = addressesMatchForCustomer(b.fullAddress, pkg.fullAddress).score;
+      const aLast4Score = pkgLast4 && getPhoneLast4(a.recipientPhone) === pkgLast4 ? 20 : 0;
+      const bLast4Score = pkgLast4 && getPhoneLast4(b.recipientPhone) === pkgLast4 ? 20 : 0;
       const aPhotoScore = a.photoUrl ? 5 : 0;
       const bPhotoScore = b.photoUrl ? 5 : 0;
       const aUnmasked = !isMaskedPhone(a.recipientPhone) ? 3 : 0;
       const bUnmasked = !isMaskedPhone(b.recipientPhone) ? 3 : 0;
-      return bLast4Score + bPhotoScore + bUnmasked - (aLast4Score + aPhotoScore + aUnmasked);
+      return bAddr + bLast4Score + bPhotoScore + bUnmasked - (aAddr + aLast4Score + aPhotoScore + aUnmasked);
     });
     return matchedList[0];
   }
@@ -273,7 +414,7 @@ export function findMatchingHouseEnhanced(
 
 /**
  * Mencari kandidat rumah keluarga/alias saat belum ada kecocokan langsung
- * (contoh: nama beda karena pakai akun suami/anak, tetapi 4 digit akhir HP sama persis!)
+ * (menghindari kandidat yang dusun/alamatnya jelas berbeda!)
  */
 export function findHouseCandidates(
   houses: SavedHousePoint[],
@@ -291,18 +432,21 @@ export function findHouseCandidates(
   for (const house of houses) {
     const hLast4 = getPhoneLast4(house.recipientPhone);
     const houseNames = getAllHouseNames(house);
+    const addrCheck = addressesMatchForCustomer(house.fullAddress, pkg.fullAddress);
 
-    if (pkgLast4 && hLast4 && pkgLast4 === hLast4) {
+    if (pkgLast4 && hLast4 && pkgLast4 === hLast4 && !addrCheck.conflict) {
       candidates.push({
         house,
         reason: 'phone_last4',
-        reasonLabel: `Sama 4 digit akhir HP (···${pkgLast4})`,
-        score: (house.photoUrl ? 10 : 0) + (!isMaskedPhone(house.recipientPhone) ? 5 : 0) + 100,
+        reasonLabel: addrCheck.matched
+          ? `Sama 4 digit akhir HP (···${pkgLast4}) & alamat cocok`
+          : `Sama 4 digit akhir HP (···${pkgLast4})`,
+        score: (house.photoUrl ? 10 : 0) + (!isMaskedPhone(house.recipientPhone) ? 5 : 0) + addrCheck.score + 100,
       });
       continue;
     }
 
-    if (pkgWords.length > 0) {
+    if (pkgWords.length > 0 && !addrCheck.conflict && (!addrCheck.comparable || addrCheck.matched)) {
       const hasPartialWord = houseNames.some((hn) => {
         const hWords = normalizePersonName(hn)
           .split(/\s+/)
@@ -314,8 +458,10 @@ export function findHouseCandidates(
         candidates.push({
           house,
           reason: 'partial_name',
-          reasonLabel: `Mirip nama/keluarga (${house.recipientName})`,
-          score: (house.photoUrl ? 10 : 0) + 50,
+          reasonLabel: addrCheck.matched
+            ? `Mirip nama & alamat (${house.recipientName})`
+            : `Mirip nama/keluarga (${house.recipientName})`,
+          score: (house.photoUrl ? 10 : 0) + addrCheck.score + 50,
         });
       }
     }
@@ -345,7 +491,8 @@ export function getPhonebookEntries(): PhonebookEntry[] {
 export function savePhoneToPhonebook(
   name: string,
   phone: string,
-  areaOrStreet?: string
+  areaOrStreet?: string,
+  fullAddress?: string
 ): void {
   if (!name || isMaskedPhone(phone)) return;
   try {
@@ -355,16 +502,18 @@ export function savePhoneToPhonebook(
 
     const current = getPhonebookEntries();
     const normTargetName = normalizePersonName(name);
-    const existingIdx = current.findIndex(
-      (e) =>
-        normalizePersonName(e.name) === normTargetName ||
-        phonesMatchExact(e.phone, cleanPhone)
-    );
+    const existingIdx = current.findIndex((e) => {
+      if (phonesMatchExact(e.phone, cleanPhone)) return true;
+      if (normalizePersonName(e.name) !== normTargetName) return false;
+      const addrCheck = addressesMatchForCustomer(e.fullAddress, fullAddress);
+      return !addrCheck.conflict && (!addrCheck.comparable || addrCheck.matched);
+    });
 
     const newEntry: PhonebookEntry = {
       name: name.replace(/\(.*?\)/g, '').trim() || name.trim(),
       phone: cleanPhone,
       last4,
+      fullAddress,
       areaOrStreet,
       updatedAt: new Date().toISOString(),
     };
@@ -383,6 +532,7 @@ export function savePhoneToPhonebook(
 /**
  * Mengumpulkan seluruh saran nomor HP asli yang cocok untuk satu paket
  * (mencari dari Buku Titik Rumah, Riwayat Pengiriman Sebelumnya, Paket Hari Ini, dan Phonebook Lokal)
+ * sekaligus memvalidasi kesamaan alamat agar nama sama di alamat berbeda tidak tertukar.
  */
 export function findPhoneSuggestions(
   pkg: Partial<DeliveryPackage>,
@@ -399,6 +549,7 @@ export function findPhoneSuggestions(
     rawPhone: string | undefined,
     ownerName: string,
     sourceLabel: string,
+    ownerAddress?: string,
     houseObj?: SavedHousePoint
   ) => {
     if (!rawPhone || isMaskedPhone(rawPhone)) return;
@@ -410,12 +561,18 @@ export function findPhoneSuggestions(
     const recordLast4 = getPhoneLast4(cleanPhone);
     const last4Match = Boolean(pkgLast4 && recordLast4 && pkgLast4 === recordLast4);
 
+    const addrCheck = addressesMatchForCustomer(ownerAddress, pkg.fullAddress);
+    if (addrCheck.conflict) return;
+
     const candidateNames = houseObj ? getAllHouseNames(houseObj) : [ownerName];
-    const exactNameMatch = Boolean(
+    const nameMatchedStrict = Boolean(
       pkg.recipientName && candidateNames.some((cn) => namesMatchStrict(cn, pkg.recipientName))
     );
+    const exactNameMatch = nameMatchedStrict && (!addrCheck.comparable || addrCheck.matched);
     const partialNameMatch = Boolean(
-      pkg.recipientName && candidateNames.some((cn) => shareMeaningfulNameWord(cn, pkg.recipientName))
+      pkg.recipientName &&
+        candidateNames.some((cn) => shareMeaningfulNameWord(cn, pkg.recipientName)) &&
+        (!addrCheck.comparable || addrCheck.matched)
     );
 
     if (!last4Match && !exactNameMatch) return;
@@ -426,6 +583,7 @@ export function findPhoneSuggestions(
     else if (last4Match) score = 90;
     else if (exactNameMatch) score = 70;
 
+    if (addrCheck.matched) score += 30;
     if (houseObj) score += 10;
 
     const existing = byPhoneMap.get(key);
@@ -444,25 +602,25 @@ export function findPhoneSuggestions(
 
   // 1. Dari Buku Titik Rumah
   for (const h of houses) {
-    considerRecord(h.recipientPhone, h.recipientName, 'Buku Titik Rumah', h);
+    considerRecord(h.recipientPhone, h.recipientName, 'Buku Titik Rumah', h.fullAddress, h);
   }
 
   // 2. Dari Buku Telepon Lokal (cache nomor yang pernah diisi manual)
   for (const entry of getPhonebookEntries()) {
-    considerRecord(entry.phone, entry.name, 'Riwayat Nomor Tersimpan');
+    considerRecord(entry.phone, entry.name, 'Riwayat Nomor Tersimpan', entry.fullAddress);
   }
 
   // 3. Dari Paket Aktif Hari Ini
   for (const p of currentPackages) {
     if (p.id !== pkg.id) {
-      considerRecord(p.recipientPhone, p.recipientName, 'Paket Hari Ini');
+      considerRecord(p.recipientPhone, p.recipientName, 'Paket Hari Ini', p.fullAddress);
     }
   }
 
   // 4. Dari Arsip Riwayat Pengiriman Harian
   for (const day of history) {
     for (const p of day.packages || []) {
-      considerRecord(p.recipientPhone, p.recipientName, `Riwayat ${day.displayDate}`);
+      considerRecord(p.recipientPhone, p.recipientName, `Riwayat ${day.displayDate}`, p.fullAddress);
     }
   }
 

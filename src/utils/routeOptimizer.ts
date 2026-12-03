@@ -1,5 +1,5 @@
 import type { DeliveryPackage, RouteStrategy } from '../types';
-import { phonesMatchExact } from './customerMatcher';
+import { isSamePackageRecipient } from './customerMatcher';
 
 /**
  * Format angka ke format mata uang Rupiah Indonesia (Rp xx.xxx)
@@ -32,48 +32,14 @@ export interface CodCalculation {
 }
 
 /**
- * Mencari semua paket milik penerima yang sama (nama penerima sama atau nomor HP sama)
+ * Mencari semua paket milik penerima yang sama (nama, no HP, & alamat cocok — menghindari nama sama alamat berbeda)
  */
 export function getSiblingPackages(
   targetPkg: DeliveryPackage | null | undefined,
   allPackages: DeliveryPackage[]
 ): DeliveryPackage[] {
   if (!targetPkg || !allPackages || allPackages.length === 0) return [];
-
-  const cleanTargetName = (targetPkg.recipientName || '')
-    .toLowerCase()
-    .replace(/\(.*?\)/g, '')
-    .replace(/[^a-z0-9]/g, ' ')
-    .trim();
-
-  return allPackages.filter((p) => {
-    // 1. Cocokkan No HP asli (non-sensor, minimal 8 digit)
-    if (phonesMatchExact(targetPkg.recipientPhone, p.recipientPhone)) {
-      return true;
-    }
-
-    // 2. Cocokkan Nama Penerima yang sudah dibersihkan
-    const cleanPName = (p.recipientName || '')
-      .toLowerCase()
-      .replace(/\(.*?\)/g, '')
-      .replace(/[^a-z0-9]/g, ' ')
-      .trim();
-
-    if (cleanTargetName.length >= 3 && cleanPName.length >= 3) {
-      if (cleanTargetName === cleanPName) return true;
-      const wTarget = cleanTargetName.split(/\s+/).filter((w) => w.length >= 3);
-      const wP = cleanPName.split(/\s+/).filter((w) => w.length >= 3);
-      if (wTarget.length >= 2 && wP.length >= 2) {
-        const matches = wTarget.filter((w) => wP.includes(w));
-        if (matches.length >= 2) return true;
-      }
-      if (wTarget.length === 1 && wP.length === 1 && wTarget[0] === wP[0]) {
-        return true;
-      }
-    }
-
-    return false;
-  });
+  return allPackages.filter((p) => isSamePackageRecipient(targetPkg, p));
 }
 
 /**
