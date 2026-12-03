@@ -138,7 +138,7 @@ export const MapView: React.FC<MapViewProps> = ({
             const codCalc = calculatePackageCodFee(pkg, packages);
             return `<div style="background: #f4f4f5; color: #080808; font-weight: 600; font-size: 11px; padding: 4px 8px; border-radius: 10px; margin: 6px 0; border: 1px solid #e4e4e7; line-height: 1.4;">
                   <div>COD: ${codCalc.formattedTotal}</div>
-                  <div style="color: ${codCalc.isCombinedWithSibling ? '#92400e' : '#047857'}; font-size: 10px; font-weight: 700;">${formatCourierFeeBadgeLabel(codCalc)}</div>
+                  <div style="color: ${codCalc.isCapReachedByPerson || codCalc.courierFee === 0 ? '#92400e' : '#047857'}; font-size: 10px; font-weight: 700;">${formatCourierFeeBadgeLabel(codCalc)}</div>
                 </div>`;
           })()}
           <div style="margin-top: 8px;">

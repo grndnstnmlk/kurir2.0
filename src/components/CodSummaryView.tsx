@@ -260,8 +260,8 @@ ${items}
 💰 *REKAP KASIR & ONGKIR KURIR:*
 • Total Paket COD Selesai: ${deliveredCod.length}/${activeCodPackages.length} paket
 • Setoran Kasir J&T (Harga Paket Asli): *${formatRupiah(totalCollected)}*
-• Pendapatan Biaya Kurir Masuk (+10% 1x/Orang): *${formatRupiah(totalDeliveredCourierFees)}*
-• Target Total 10% Hari Ini (${feeBreakdownRows.length} Penerima): *${formatRupiah(totalTargetCourierFees)}*
+• Pendapatan Biaya Kurir Masuk (+10%/Paket, Maks 9rb/Orang): *${formatRupiah(totalDeliveredCourierFees)}*
+• Target Total 10% Hari Ini (${feeBreakdownRows.length} Paket): *${formatRupiah(totalTargetCourierFees)}*
 👉 *Total Fisik Diterima Pembeli: ${formatRupiah(totalBilledDelivered)}*
 • Sisa COD Pending: ${formatRupiah(totalPending)} (Sisa 10% Kurir: ${formatRupiah(remainingCourierFees)})
 ${physicalBreakdown}
@@ -299,8 +299,8 @@ Terima kasih 🙏 (Laporan via Kurir 2.0)`;
               {formatRupiah(totalTargetCourierFees)}
             </div>
             <p className="text-[11px] text-emerald-800 mt-0.5 leading-snug">
-              Estimasi total biaya kurir 10% (1x/orang, maks {formatRupiah(MAX_COURIER_FEE_PER_PACKAGE)}) dari{' '}
-              <strong>{feeBreakdownRows.length} penerima</strong> ({activeCodPackages.length} paket COD aktif • target tagih {formatRupiah(totalBilledActiveTarget)}).
+              Estimasi total biaya kurir 10% per paket (maks {formatRupiah(MAX_COURIER_FEE_PER_PACKAGE)}/orang) dari{' '}
+              <strong>{feeBreakdownRows.length} paket bertarif</strong> ({activeCodPackages.length} paket COD aktif • target tagih {formatRupiah(totalBilledActiveTarget)}).
             </p>
           </div>
 
@@ -346,7 +346,7 @@ Terima kasih 🙏 (Laporan via Kurir 2.0)`;
               className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-[#080808] hover:bg-[#f4f4f5] transition cursor-pointer"
             >
               <span>
-                📋 Rincian Biaya Kurir 10% ({feeBreakdownRows.length} Penerima = {formatRupiah(totalTargetCourierFees)})
+                📋 Rincian Biaya Kurir 10% ({feeBreakdownRows.length} Paket = {formatRupiah(totalTargetCourierFees)})
               </span>
               {showFeeBreakdown ? (
                 <ChevronUp className="w-4 h-4 text-[#696969]" />
@@ -358,7 +358,6 @@ Terima kasih 🙏 (Laporan via Kurir 2.0)`;
             {showFeeBreakdown && (
               <div className="border-t border-[#e4e4e7] max-h-64 overflow-y-auto divide-y divide-[#f4f4f5] text-xs">
                 {feeBreakdownRows.map(({ pkg, calc }) => {
-                  const cleanName = pkg.recipientName.replace(/\(.*?\)/g, '').trim();
                   const isDone = pkg.status === 'delivered';
                   return (
                     <div
@@ -367,12 +366,7 @@ Terima kasih 🙏 (Laporan via Kurir 2.0)`;
                     >
                       <div className="min-w-0">
                         <div className="font-semibold text-[#080808] truncate flex items-center gap-1.5">
-                          <span>{cleanName}</span>
-                          {calc.combinedPackageCount && calc.combinedPackageCount > 1 && (
-                            <span className="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.2 rounded font-bold">
-                              {calc.combinedPackageCount} paket
-                            </span>
-                          )}
+                          <span>{pkg.recipientName}</span>
                           {isDone && (
                             <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-bold">
                               ✓

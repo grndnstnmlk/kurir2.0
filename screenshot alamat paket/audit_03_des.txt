@@ -1,0 +1,701 @@
+Sedang Delivery counts seen in OCR: [102]
+=== AUDIT LENGKAP 106 STOPS / 92 PAKET ===
+
+[Stop #1] Time: 2026-12-03 09:06:12 | Cards: 1 (totalItemsInCard: 1)
+  Names: MUTAMMIMAH | _PM 19,644 | nd MUTAMMIMAH | Delivery Sedang Delivery(102) Sudah B aD | iB ————— | '' MUTAMMIMAH
+  ListPhone: 08******9139 | RawPhoneCandidates: [9139, 0139]
+  Addresses (5): Masjid Al-Furgon Branta Pesisir, Bandaran, Branta Pesisir belakang masjid Al-Furqon TLANAKAN
+  [HOUSE MATCH] MUTAMMIMAH | 08******9139 | -7.21925667505074, 113.44966776328 | Bench: Rumah MUTAMMIMAH | Area: 4. Dusun Mayang, Jl. Pelabuhan & Masjid Al-Furqon
+    Card 1: JY2498544153 | Name: "La MUTAMMIMAH" | COD: 19644 (hasPay=true) | Bench: "" | File: frame_0002_sec_001.1.png
+
+[Stop #2] Time: 2026-12-03 09:06:01 | Cards: 1 (totalItemsInCard: 1)
+  Names: Rusmanto Manto | _PM 25,034 | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******549 | RawPhoneCandidates: [549, 7549]
+  Addresses (2): balai desa branta pesisir ketimur dusun lunas TLANAKAN
+  [PREV MATCH] Rusmanto Manto | 08******7549 | -7.2215, 113.4509 | Bench: Ke Timur Balai Desa, Dusun Lunas | Area: 2. Balai Desa & Dusun Lunas
+    Card 1: JY2428049972 | Name: "D A Rusmanto Manto" | COD: 25034 (hasPay=true) | Bench: "" | File: frame_0007_sec_003.4.png
+
+[Stop #3] Time: 2026-12-03 09:05:45 | Cards: 0 (totalItemsInCard: )
+  Names: J Ninis | Ninis | ap Ninis | M 24,896 | Co Ninis | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******730 | RawPhoneCandidates: [730, 10739, 2739, 7309, 739]
+  Addresses (4): ketimur (Konter Kiki Cell), Tinjang, Branta Pesisir TLANAKAN
+
+[Stop #4] Time: 2026-12-03 09:05:41 | Cards: 1 (totalItemsInCard: 1)
+  Names: aminatusya'diyah | _PM 31,815 | AE” aminatusya'diyah | Delivery Sedang Delivery(102) Sudah B aD | TP aminatusya'diyah | 2d aminatusya'diyah
+  ListPhone: 08******6197 | RawPhoneCandidates: [6197, 197, 5197]
+  Addresses (3): jawa timur kab.pamekasan, tlanakan branta pasisir di
+    Card 1: JY2479986542 | Name: "D MA  aminatusya'diyah" | COD: 31815 (hasPay=true) | Bench: "" | File: frame_0027_sec_012.1.png
+
+[Stop #5] Time: 2026-12-03 09:05:33 | Cards: 0 (totalItemsInCard: )
+  Names: alfiansyahada
+  ListPhone: 08******756 | RawPhoneCandidates: [756, 7756, 711]
+  Addresses (4): Branta pesisir perempatan gang bongkaran sebelum dermaga rumah lantai 2 warna hijau (om amir jl. pelabuhan Branta pesisir perempatan gang bongkaran sebelum dermaga rumah lantai 2 warna hijau (om amir TLANAKAN
+
+[Stop #6] Time: 2026-12-03 08:52:55 | Cards: 1 (totalItemsInCard: 1)
+  Names: SYAHDAN FEBRATA | El SYAHDAN FEBRATA | I SYAHDAN FEBRATA | _PM 28,290 | J SYAHDAN FEBRATA | “IT” SYAHDAN FEBRATA —
+  ListPhone: 08******5252 | RawPhoneCandidates: [5252, 45252, 252, 5262]
+  Addresses (3): Masjid Al Amin gigi cell TLANAKAN
+    Card 1: JY2410323121 | Name: "Dj La SYAHDAN FEBRATA" | COD: 28290 (hasPay=true) | Bench: "" | File: frame_0047_sec_020.4.png
+
+[Stop #7] Time: 2026-12-03 08:52:49 | Cards: 0 (totalItemsInCard: )
+  Names: ROLANDDA | _PM 593,606 | Delivery Sedang Delivery(102) Sudah B aD | FP ROLANDDA
+  ListPhone: 08******2396 | RawPhoneCandidates: [2396, 306, 22396]
+  Addresses (3): rumah sebelah rujak kelang bak fat di belang rumah besar haii taufik TLANAKAN
+
+[Stop #8] Time: 2026-12-03 08:52:43 | Cards: 1 (totalItemsInCard: 2)
+  Names: _PM 125,238
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (1): Belum Bayar 125,238 Pilih Semua 1 oO <
+    Card 1: JY2410121712 | Name: "BN 5" | COD: 125238 (hasPay=true) | Bench: "Ww TT Ww TTT" | File: frame_0062_sec_026.8.png
+
+[Stop #9] Time: 2026-12-03 08:52:34 | Cards: 1 (totalItemsInCard: 1)
+  Names: FP puput | puput | H puput | M 71,205 | ig puput | WI Ec Ky uu
+  ListPhone: 08******8198 | RawPhoneCandidates: [8198, 198]
+  Addresses (5): Belum Bayar 71,205 I 1G) <
+    Card 1: JY2419763842 | Name: "D A puput" | COD: 71205 (hasPay=true) | Bench: "" | File: frame_0065_sec_030.3.png
+
+[Stop #10] Time: 2026-12-03 08:52:16 | Cards: 1 (totalItemsInCard: 1)
+  Names: YAZID | Cd YAZID | CASH 0 | S] ———— | Delivery Sedang Delivery(102) Sudah B aD | E P YAZID
+  ListPhone: 08******954 | RawPhoneCandidates: [954, 8954]
+  Addresses (2): PELABUHAN PERIKANAN BRANTA PESISIR RUJAK LEK BIBEH TPI JLN DUSUN LUNAS RT 1 RW 1 BRANTA PASISIR TLANAKAN TLANAKAN
+    Card 1: JD0610191940 | Name: "YAZID" | COD: 0 (hasPay=true) | Bench: "" | File: frame_0083_sec_039.4.png
+
+[Stop #11] Time: 2026-12-03 08:51:13 | Cards: 1 (totalItemsInCard: 1)
+  Names: Tar Islah | “+P Tar Islah | Cd Tar Islah | _PM 14,140 | p Tar Islah | gp Tar Islah
+  ListPhone: 08******6966 | RawPhoneCandidates: [6966, 6066]
+  Addresses (5): Tlanakan, Jalan Raya Branta Gang pertana, Dsn. Gilin, Ds.
+  [HOUSE MATCH] Tar Islah | 08******6966 | -7.21874261062153, 113.449580493963 | Bench: Rumah Tar Islah | Area: 2. Dusun Gilin Utara & Gang Pertama
+    Card 1: JY2401117501 | Name: "D A Tarislah" | COD: 14140 (hasPay=true) | Bench: "" | File: frame_0085_sec_040.2.png
+
+[Stop #12] Time: 2026-12-03 08:51:06 | Cards: 1 (totalItemsInCard: 4)
+  Names: a P giran rud | giran rud | z P giran rud | e P giran rud | [2 P giran rud | [= r giran rud
+  ListPhone: 08******614 | RawPhoneCandidates: [614, 7614, 1674]
+  Addresses (11): Belum Bayar 16,805 JY2495361721 Oo Q Ez © cop + Tambah keterangan customer PP_PM 50,383
+  [HOUSE MATCH] giran rud | 08******5490 | -7.2195329149701, 113.449097282947 | Bench: Rumah giran rud | Area: 1. Jl. Raya Tlanakan, Tinjang & Bongkaran
+    Card 1: JY2432762372 | Name: "D A qgiranrud" | COD: 16805 (hasPay=true) | Bench: "" | File: frame_0108_sec_049.2.png
+
+[Stop #13] Time: 2026-12-03 08:50:56 | Cards: 1 (totalItemsInCard: 2)
+  Names: Desi zafran | t Desi zafran | lm Desi zafran | I Desi zafran | _PM 14,947 | p Desi zafran
+  ListPhone: 08******6266 | RawPhoneCandidates: [6266]
+  Addresses (6): Belum Bayar 14,947 JY2438949981 Oo Q Ez © cop + Tambah keterangan customer PP_PM 26,865
+    Card 1: JY2480076891 | Name: "D A Desizafran" | COD: 14947 (hasPay=true) | Bench: "" | File: frame_0131_sec_059.3.png
+
+[Stop #14] Time: 2026-12-03 08:50:39 | Cards: 1 (totalItemsInCard: 3)
+  Names: Anis Ruslan | I Anis Ruslan | 1 Anis Ruslan | _PM 100,874 | ) <> Total 3 item | eS] ——————
+  ListPhone: 08******0075 | RawPhoneCandidates: [0075, 007]
+  Addresses (4): Belum Bayar 100,874 JY2446664573 Oo Q Ez © cop + Tambah keterangan customer PP_PM 99,990
+  [HOUSE MATCH] Anis Ruslan | 081803210075 | -7.22117669955884, 113.451275641318 | Bench: Samping rumahnya Tar | Area: Jl. Raya Branta & Thania Cell
+    Card 1: JY2379647757 | Name: "p A AnisRuslan" | COD: 100874 (hasPay=true) | Bench: "" | File: frame_0140_sec_064.9.png
+
+[Stop #15] Time: 2026-12-03 08:50:32 | Cards: 1 (totalItemsInCard: 1)
+  Names: subairi monica salon | M 24,038 | B= subairi monica salon | 9S | ————— | "| Kode ke-4 Nama Lain Filter | Delivery Sedang Delivery(102) Sudah B >
+  ListPhone: 08******5033 | RawPhoneCandidates: [5033, 5933, 135033, 15033]
+  Addresses (5): Balai Desa Branta Pesisir, Jalan Nelayan TLANAKAN
+    Card 1: JY2474503633 | Name: "Ny #  subairi monica salon" | COD: 24038 (hasPay=true) | Bench: "" | File: frame_0157_sec_072.0.png
+
+[Stop #16] Time: 2026-12-03 08:50:07 | Cards: 1 (totalItemsInCard: 1)
+  Names: ummi barokah | i ummi barokah | M 11,413 | Delivery Sedang Delivery(102) Sudah B aD | 2 ummi barokah
+  ListPhone: 08******173 | RawPhoneCandidates: [173, 1173]
+  Addresses (8): Branta Pasisir Kel., Jalan Raya Branta duaun lunas rt2 rw1 ANAK AN [1 oO <
+  [PREV MATCH] Ummi Barokah | 08******1173 | -7.22109837593249, 113.450482535017 | Bench: Dusun Lunas RT 02/RW 01 (Nomor 1173) | Area: 2. Balai Desa & Dusun Lunas
+    Card 1: JY2444200213 | Name: "p A ummibarokah" | COD: 11413 (hasPay=true) | Bench: "" | File: frame_0165_sec_075.5.png
+
+[Stop #17] Time: 2026-12-03 08:49:30 | Cards: 1 (totalItemsInCard: 1)
+  Names: putri hosnan | B= putri hosnan | M 48,883 | _PM 48,883 | I putri hosnan | ' putri hosnan
+  ListPhone: 08******4109 | RawPhoneCandidates: [4109, 109]
+  Addresses (5): Belum Bayar 48,883 © Pilih Semua I 1G) <
+  [HOUSE MATCH] Putri Hosnan | 08******4109 | -7.2194385842492, 113.449361821298 | Bench: Rumah Putri Hosnan | Area: 3. Dusun Gilin, Toko Violet & TK Al-Amin
+    Card 1: JY2424507832 | Name: "by A  putri hosnan" | COD: 48883 (hasPay=true) | Bench: "" | File: frame_0172_sec_078.8.png
+
+[Stop #18] Time: 2026-12-03 08:49:14 | Cards: 1 (totalItemsInCard: 3)
+  Names: _PM 99,990
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (7): Belum Bayar 99,990 JY2498092391 © OQ Ez © cop + Tambah keterangan customer PP_PM 51,678
+    Card 1: JY2446664573 | Name: "p A AnisRuslan" | COD: 99990 (hasPay=true) | Bench: "+ Tambah keterangan customer" | File: frame_0140_sec_064.9.png
+
+[Stop #19] Time: 2026-12-03 08:48:51 | Cards: 1 (totalItemsInCard: 1)
+  Names: ummy shabal | FP ummy shabal | _PM 109,989 | 2 g ummy shabal | Delivery Sedang Delivery(102) Sudah B aD | ” IKodeke-4 Nama Lain Filter
+  ListPhone: 08******377 | RawPhoneCandidates: [377, 5327, 327, 307]
+  Addresses (2): Branta Pesisir, Jalan Raya Branta TLANAKAN
+    Card 1: JY2461362360 | Name: "p A ummyshabal" | COD: 109989 (hasPay=true) | Bench: "" | File: frame_0180_sec_085.3.png
+
+[Stop #20] Time: 2026-12-03 08:48:33 | Cards: 1 (totalItemsInCard: 1)
+  Names: MOH.RIDWAN | El MOH.RIDWAN | MOH.RIDWAN > | MOH.RIDWAN 0 | _PM 47,888 | MOH.RIDWAN 5
+  ListPhone: 08******222 | RawPhoneCandidates: [222, 1222]
+  Addresses (2): Jl.pelabuhan branta pesisir rujak kelang bak bibah rujak kelang lek bibeh TLANAKAN
+    Card 1: JY2465206742 | Name: "h La MOH.RIDWAN" | COD: 47888 (hasPay=true) | Bench: "" | File: frame_0188_sec_089.7.png
+
+[Stop #21] Time: 2026-12-03 08:48:26 | Cards: 1 (totalItemsInCard: 4)
+  Names: _PM 50,383
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (12): Belum Bayar 50,383 JY2488411492 Oo Q Ez © cop + Tambah keterangan customer PP_PM 23,735
+    Card 1: JY2495361721 | Name: "D A qgiranrud" | COD: 50383 (hasPay=true) | Bench: "+ Tambah keterangan customer" | File: frame_0104_sec_047.9.png
+
+[Stop #22] Time: 2026-12-03 08:48:20 | Cards: 1 (totalItemsInCard: 1)
+  Names: hayyanah | El hayyanah | _PM 70,699 | , hayyanah | Delivery Sedang Delivery(102) Sudah B aD | a hayyanah
+  ListPhone: 08******1839 | RawPhoneCandidates: [1839, 839]
+  Addresses (4): jalan belakang pasar branta pesisir, dusun gilin TLANAKAN
+    Card 1: JY2431777561 | Name: "by A  hayyanah" | COD: 70699 (hasPay=true) | Bench: "" | File: frame_0199_sec_094.4.png
+
+[Stop #23] Time: 2026-12-03 08:48:10 | Cards: 1 (totalItemsInCard: 3)
+  Names: Amalia | “+P Amalia | _PM 61,004 | M 0 1,uu4 | “Pp Amalia | E P Amalia
+  ListPhone: 08******0601 | RawPhoneCandidates: [0601]
+  Addresses (6): Belum Bayar 61,004 JY2479140312 Oo Q Ez © cop + Tambah keterangan customer PP_PM 119,138
+  [PREV MATCH] Amalia (Paket 1/4) | 08******0601 | -7.2177, 113.4503 | Bench: Jl. Pelabuhan Branta Paseser | Area: 5. Pelabuhan, Dermaga & Tinjang
+    Card 1: JY2477396192 | Name: "D A Amalia" | COD: 61004 (hasPay=true) | Bench: "" | File: frame_0202_sec_095.7.png
+
+[Stop #24] Time: 2026-12-03 08:47:21 | Cards: 1 (totalItemsInCard: 1)
+  Names: Febriandhika | I Febriandhika | a Febriandhika | M 61,206 | _PM 61,206 | FP Febriandhika
+  ListPhone: 08******0174 | RawPhoneCandidates: [70174, 7074, 074]
+  Addresses (5): Dsn. Gilin, Branta Pesisir, Tlanakan, Pamekasan, Gilin,
+    Card 1: JY2432599591 | Name: "p #A  Febriandhika" | COD: 61206 (hasPay=true) | Bench: "" | File: frame_0227_sec_106.6.png
+
+[Stop #25] Time: 2026-12-03 08:46:51 | Cards: 1 (totalItemsInCard: 3)
+  Names: _PM 119,138 | M 119,138
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (8): Belum Bayar 119,138 JY2432674012 Oo Q Ez © cop + Tambah keterangan customer PP_PM 131,805
+  [PREV MATCH] Amalia (Paket 1/4) | 08******0601 | -7.2177, 113.4503 | Bench: Jl. Pelabuhan Branta Paseser | Area: 5. Pelabuhan, Dermaga & Tinjang
+    Card 1: JY2479140312 | Name: "D A Amalia" | COD: 119138 (hasPay=true) | Bench: "+4 lambah keterangan customer" | File: frame_0202_sec_095.7.png
+
+[Stop #26] Time: 2026-12-03 08:46:39 | Cards: 1 (totalItemsInCard: 1)
+  Names: rini Nurul m | in P rini Nurul m | I rini Nurul m | _PM 21,209 | eS] ———— | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******2137 | RawPhoneCandidates: [2137, 137, 0137]
+  Addresses (3): Branta Pasisir Kel., Jalan Raya Branta gang pertama, belakang masjid al Furqon TLANAKAN
+  [PREV MATCH] Rini | 08******2622 | -7.2227, 113.45 | Bench: Gg. Bongkaran Timur Bowo Cell Pagar Hijau Toska | Area: 2. Balai Desa & Dusun Lunas
+    Card 1: JY2460897511 | Name: "A  rini Nurulm" | COD: 21209 (hasPay=true) | Bench: "" | File: frame_0232_sec_109.0.png
+
+[Stop #27] Time: 2026-12-03 08:46:28 | Cards: 1 (totalItemsInCard: 4)
+  Names: _PM 23,735
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (6): Belum Bayar 23,735 JY2488817072 Oo Of © cop + Tambah keterangan customer PP_PM 29,290
+    Card 1: JY2488411492 | Name: "p A qgiranrud" | COD: 23735 (hasPay=true) | Bench: "+ Tambah keterangan customer" | File: frame_0106_sec_048.7.png
+
+[Stop #28] Time: 2026-12-03 08:46:15 | Cards: 0 (totalItemsInCard: )
+  Names: [= P suto rahma | suto rahma | 2 ' suto rahma | Delivery Sedang Delivery(102) Sudah B aD | eo) ——— | WI suwranma
+  ListPhone: 08******6630 | RawPhoneCandidates: [6630, 1610, 110, 630]
+  Addresses (3): ketimur balai desa dusun lunas, branta pesisir ketimur balai desa dusun lunas TLANAKAN
+
+[Stop #29] Time: 2026-12-03 08:45:54 | Cards: 1 (totalItemsInCard: 1)
+  Names: 9 Sis | Sis | p Sis | -P Sis | CASH 0 | FP Sis
+  ListPhone: 08******0675 | RawPhoneCandidates: [0675, 5675, 675, 174]
+  Addresses (3): Dusun Gilin Branta Pesisir kec tlanakan kab Pamekasan
+  [HOUSE MATCH] Sis (Ibu Careg) | 08******5675 | -7.21920024890426, 113.44974852291 | Bench: Rumah Sis (Ibu Careg) | Area: 3. Dusun Gilin Tengah, Toko Violet & Gang Nyai Candi
+  [PREV MATCH] Sis (Ibu Careg) | 08******5675 | -7.2196, 113.4491 | Bench: TK & PAUD Aisyiyah Bustanul Athfal (Rumah Sis Ibu Careg) | Area: 3. Dusun Gilin Tengah, Toko Violet & Gang Nyai Candi
+    Card 1: JD0610362503 | Name: "D A Sis" | COD: 0 (hasPay=true) | Bench: "" | File: frame_0245_sec_115.8.png
+
+[Stop #30] Time: 2026-12-03 08:45:31 | Cards: 1 (totalItemsInCard: 1)
+  Names: ade endah | Ei ade endah | _PM 21,816 | “IT adeendah — | mm | JEL OJ vou
+  ListPhone: 08******625 | RawPhoneCandidates: [625, 7625, 71625, 1625]
+  Addresses (6): belakang Masjid Al-Furqon Branta Pesisir, dusun gilin, Branta Pesisir TLANAKAN
+  [HOUSE MATCH] Ade | 08******7625 | -7.2192755982611, 113.449667947509 | Bench: Rumah Ade | Area: 2. TK Al-Amin, Bengkel Sahwi & Dusun Bandaran
+    Card 1: JY2440615121 | Name: "p #A adeendah" | COD: 21816 (hasPay=true) | Bench: "" | File: frame_0265_sec_123.7.png
+
+[Stop #31] Time: 2026-12-03 08:45:19 | Cards: 1 (totalItemsInCard: 1)
+  Names: ainun | M 82,214 | WE Wc | Delivery Sedang Delivery(102) Sudah B aD | Z ainun | BE ainun
+  ListPhone: 08******235 | RawPhoneCandidates: [235, 2231, 4235, 2235, 0235]
+  Addresses (2): Pegadaian, Jalan Raya Tlanakan TK AL-AMIN TLANAKAN
+  [HOUSE MATCH] ainun | 081929752235 | -7.21963275029296, 113.447926756517 | Bench: Rumah ainun | Area: Jl. Raya Tlanakan, Pegadaian & Bongkaran
+    Card 1: JY2464958583 | Name: "Rh A ainun" | COD: 82214 (hasPay=true) | Bench: "" | File: frame_0269_sec_125.9.png
+
+[Stop #32] Time: 2026-12-03 08:45:07 | Cards: 1 (totalItemsInCard: 1)
+  Names: AHDI RUMAHNYA HAJI HASIN | Or | El AHDI RUMAHNYA HAJI HASIN | _PM 0 | “+P AHDI RUMAHNYA HAJI HASIN | p AHDI RUMAHNYA HAJI HASIN
+  ListPhone: 08******761 | RawPhoneCandidates: [761, 8761]
+  Addresses (6): Branta Pasisir, Desa Branta Pesisir, Pamekasan (Pamekasan) PAMEKASAN, KAB. PAMEKASAN, JAWA TIMUR dusun lunas dekat kelang mbak res rumah putih pagar putih rumah aba hasin TLANAKAN
+    Card 1: JY2427676032 | Name: "~" | COD: 0 (hasPay=true) | Bench: "" | File: frame_0287_sec_133.8.png
+
+[Stop #33] Time: 2026-12-03 08:44:49 | Cards: 1 (totalItemsInCard: 1)
+  Names: Fina Mawatiningsih | ] Fina Mawatiningsih | I Fina Mawatiningsih | _PM 15,453 | a Fina Mawatiningsih | M 15,453
+  ListPhone: 08******927 | RawPhoneCandidates: [927, 1927]
+  Addresses (7): jalan pelabuhan Branta pesisir, Gilin, k ab.pamekasan,kecitlanakan gang 1 ( ke barat jalan)
+  [HOUSE MATCH] Wati | 08******0463 | -7.22073980080121, 113.45044352754 | Bench: Rumah Wati | Area: 1. Jl. Raya Tlanakan, Tinjang & Bongkaran
+    Card 1: JY2477482161 | Name: "h @ Fina Mawatiningsih" | COD: 15453 (hasPay=true) | Bench: "" | File: frame_0297_sec_137.7.png
+
+[Stop #34] Time: 2026-12-03 08:44:02 | Cards: 1 (totalItemsInCard: 1)
+  Names: Aisyah | “+P Aisyah | _PM 106,252 | Cd Aisyah | ap Aisyah | p Aisyah
+  ListPhone: 08******3551 | RawPhoneCandidates: [3551, 355]
+  Addresses (6): Belum Bayar 106,252 © Pilih Semua I 6) <
+  [HOUSE MATCH] Aisyah Amini Syarif, Ani Rep | 08******2530 | -7.22092339234637, 113.450662251364 | Bench: Rumah Aisyah Amini Syarif, Ani Rep | Area: 6. Balai Desa, Dusun Lunas & Pelabuhan Selatan
+  [PREV MATCH] Aisyah Amini Syarif, Ani Rep | 08******2530 | -7.222, 113.4501 | Bench: Jalan Pelabuhan Dusun Lunas | Area: 6. Balai Desa, Dusun Lunas & Pelabuhan Selatan
+    Card 1: JY2476783263 | Name: "Ah A Aisyah" | COD: 106252 (hasPay=true) | Bench: "" | File: frame_0306_sec_141.8.png
+
+[Stop #35] Time: 2026-12-03 08:43:49 | Cards: 1 (totalItemsInCard: 1)
+  Names: Agustin nur ziyadatur rahmah | [= Agustin nur ziyadatur rahmah | _PM 21,209 | I |] Agustin nur ziyaaatur ranman | GTI SAMA SAY MM EMS nan | IKodeke-4 Nama Lain Filter
+  ListPhone: 08******6531 | RawPhoneCandidates: [6531, 6631, 46531]
+  Addresses (6): Branta pecicir balai deca branta pecici ANAKAN 1 1G) <
+  [HOUSE MATCH] Agustin nur ziyadatur rahmah (Paket 1/2) | 08******6531 | -7.22170957686482, 113.450384718156 | Bench: Foto rumah bukti serah terima paket | Area: Dusun Tinjang & Bandaran
+  [PREV MATCH] Agustin Nur Ziyadatur Rahmah (Paket 1/2) | 08******6531 | -7.22170957686482, 113.450384718156 | Bench: Balai Desa Branta Pesisir | Area: 2. Balai Desa & Dusun Lunas
+    Card 1: JY2433848992 | Name: "p # Agustin nur ziyadatur rahmah" | COD: 21209 (hasPay=true) | Bench: "" | File: frame_0322_sec_148.4.png
+
+[Stop #36] Time: 2026-12-03 08:43:39 | Cards: 1 (totalItemsInCard: 1)
+  Names: RIRIN.NURUL HAMDALAH | El RIRIN.NURUL HAMDALAH | a RIRIN.NURUL HAMDALAH | M 0 | “IY RIRIN.NURUL HAMDALAH — | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******594 | RawPhoneCandidates: [594, 9594, 0504]
+  Addresses (6): Dusun Lunas, Jalan Pelabuhan Branta Pesisir, RT.2/RW.1, Branta Pesisir, Tlanakan, KAB. PAMEKASAN, TLANAKAN,
+    Card 1: JY2416616723 | Name: "BD A  RIRIN.NURUL HAMDALAH" | COD: 0 (hasPay=true) | Bench: "" | File: frame_0327_sec_150.7.png
+
+[Stop #37] Time: 2026-12-03 08:43:33 | Cards: 1 (totalItemsInCard: 1)
+  Names: Revandro | M 26,866 | _PM 26,866 | 2 Pf Revandro | Delivery Sedang Delivery(102) Sudah B aD | we Ww vee
+  ListPhone: 08******5258 | RawPhoneCandidates: [5258, 125258, 25258]
+  Addresses (3): Dsn. Gilin, Branta Pesisir, Tlanakan, Pamekasan, Gilin,
+    Card 1: JY2477991482 | Name: "A A  Revandro" | COD: 26866 (hasPay=true) | Bench: "" | File: frame_0338_sec_155.5.png
+
+[Stop #38] Time: 2026-12-03 08:43:25 | Cards: 1 (totalItemsInCard: 1)
+  Names: WIDIYA TRI WAHYUNI | 1 WIDIYA TRI WAHYUNI | M 39,269 | _PM 39,269 | Fl WIDIYA TRI WAHYUNI | a WIDIYA TRI WAHYUNI
+  ListPhone: 08******4806 | RawPhoneCandidates: [4806]
+  Addresses (4): Dsn. Gilin, Branta Pesisir, Tlanakan, Pamekasan, Gilin,
+    Card 1: JY2405846381 | Name: "N La WIDIYA TRI WAHYUNI" | COD: 39269 (hasPay=true) | Bench: "" | File: frame_0344_sec_157.8.png
+
+[Stop #39] Time: 2026-12-03 08:43:17 | Cards: 0 (totalItemsInCard: )
+  Names: [= 9 Alzam Al | Alzam Al | FP Alzam Al | 2 r Alzam Al | 2] De —————— | WE vw wou
+  ListPhone: 08******4101 | RawPhoneCandidates: [4101, 101]
+  Addresses (1): Tk Al - Amin TLANAKAN
+
+[Stop #40] Time: 2026-12-03 08:42:07 | Cards: 1 (totalItemsInCard: 2)
+  Names: _PM 26,865
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (3): Belum Bayar 26,865 Pilih Semua Hl oO <
+    Card 1: JY2438949981 | Name: "D A Desizafran" | COD: 26865 (hasPay=true) | Bench: "Ww TT Ww TTT" | File: frame_0131_sec_059.3.png
+
+[Stop #41] Time: 2026-12-03 08:41:56 | Cards: 1 (totalItemsInCard: 3)
+  Names: _PM 51,678
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (3): Belum Bayar 51,678 AF" Pilih Semua Hl oO <
+    Card 1: JY2498092391 | Name: "p A AnisRuslan" | COD: 51678 (hasPay=true) | Bench: "2026-12-03 08:50:39 0" | File: frame_0142_sec_065.8.png
+
+[Stop #42] Time: 2026-12-03 08:41:25 | Cards: 1 (totalItemsInCard: 1)
+  Names: Andiniputri | _PM 330,977 | I Andiniputri | 2] De —————— | eo) —— | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******926 | RawPhoneCandidates: [926, 7926, 026, 37926]
+  Addresses (4): gang musholla Nurul ghomam Branta pasisir gang musholla Nurul ghomam plang NU TLANAKAN
+    Card 1: JY2260039991 | Name: "R A  Andiniputri" | COD: 330977 (hasPay=true) | Bench: "" | File: frame_0363_sec_165.7.png
+
+[Stop #43] Time: 2026-12-03 08:41:08 | Cards: 1 (totalItemsInCard: 1)
+  Names: sofi angel | Cd sofi angel | p sofi angel | _PM 152,886 | 9 sofi angel | So! ————
+  ListPhone: 08******7003 | RawPhoneCandidates: [7003, 003, 000297003]
+  Addresses (5): dusun gilin gang pertama dari partelon masuk trus ada perempatan pas ke selatan ngelangkahi rumah dua TLANAKAN
+  [HOUSE MATCH] Sofi Angel | 08******7003 | -7.2189718070028, 113.449843905711 | Bench: Rumah Sofi Angel | Area: 3. Dusun Gilin - Gang Pertama Masuk
+  [PREV MATCH] Sofi | 08******4653 | -7.2196, 113.4497 | Bench: Gang Kuburan / Gang Macho, Jl. Raya Branta | Area: 1. Pegadaian, Tinjang & Jalan Raya Branta
+    Card 1: JY2481875373 | Name: "N A  sofiangel" | COD: 152886 (hasPay=true) | Bench: "" | File: frame_0392_sec_177.1.png
+
+[Stop #44] Time: 2026-12-03 08:40:49 | Cards: 1 (totalItemsInCard: 2)
+  Names: intami | E cintami | I cintami | «+P cintami | E P cintami | BE FP cintami
+  ListPhone: 08******1173 | RawPhoneCandidates: [1173, 173]
+  Addresses (4): dusun lunas rt 02 rw 01 Branta pesisir Tlanakan
+  [HOUSE MATCH] Cintami (Paket 1/2) | 08******1173 | -7.22109837593249, 113.450482535017 | Bench: Rumah Cintami (Paket 1/2) | Area: 5. Dusun Lunas, Bowo Cell & Gg. Es Batu
+  [PREV MATCH] Cintami | 08******1173 | -7.22109837593249, 113.450482535017 | Bench: Dusun Lunas RT 02/RW 01 (Nomor 1173) | Area: 2. Balai Desa & Dusun Lunas
+    Card 1: JY2482414262 | Name: "R A  cintami" | COD: 101000 (hasPay=true) | Bench: "" | File: frame_0402_sec_181.1.png
+
+[Stop #45] Time: 2026-12-03 08:40:17 | Cards: 1 (totalItemsInCard: 1)
+  Names: azril | _PM 56,562 | Delivery Sedang Delivery(102) Sudah B aD | I azril | O z TG tov | } azril
+  ListPhone: 08******0671 | RawPhoneCandidates: [0671, 967, 671, 9671]
+  Addresses (3): Balai Desa Branta Pesisir,Branta Pesisir TLANAKAN
+    Card 1: JY2481864742 | Name: "e BY" | COD: 56562 (hasPay=true) | Bench: "" | File: frame_0416_sec_189.7.png
+
+[Stop #46] Time: 2026-12-03 08:40:04 | Cards: 1 (totalItemsInCard: 1)
+  Names: ledi fatika | e ledi fatika | ° ledi fatika | _PM 62,082 | M 62,082 | 1 IKodeke-4 Nama Lain Filter
+  ListPhone: 08******3044 | RawPhoneCandidates: [3044, 3944]
+  Addresses (6): Branta pasisir (jalan pelabuhan dusun lunas gang anggrek belakang balai desa ) TLANAKAN
+  [PREV MATCH] Ledi Fatika | 08******3944 | -7.2219, 113.4501 | Bench: Gg. Anggrek Belakang Balai Desa, Dsn. Lunas | Area: 2. Balai Desa & Dusun Lunas
+    Card 1: JY2440486573 | Name: "by A ledifatika" | COD: 62082 (hasPay=true) | Bench: "" | File: frame_0425_sec_193.3.png
+
+[Stop #47] Time: 2026-12-03 08:39:39 | Cards: 1 (totalItemsInCard: 1)
+  Names: aizah | F faizah | _PM 24,846 | Delivery Sedang Delivery(102) Sudah B aD | Sg faizah
+  ListPhone: 08******9235 | RawPhoneCandidates: [9235, 29235, 49235, 0235, 235]
+  Addresses (5): Belum Bayar 24,846 © Pilih Semua I 1G) <
+    Card 1: JY2403299971 | Name: "p A  faizah" | COD: 24846 (hasPay=true) | Bench: "" | File: frame_0437_sec_205.9.png
+
+[Stop #48] Time: 2026-12-03 08:39:27 | Cards: 1 (totalItemsInCard: 1)
+  Names: sulalah jar | _PM 15,554 | Delivery Sedang Delivery(102) Sudah B aD | : sulalah jar | I sulalah jar
+  ListPhone: 08******5552 | RawPhoneCandidates: [5552, 5562, 552]
+  Addresses (5): Branta Pesisir, Dusun Bandaran Rt11, Rwé, Branta Pesisir Tlanakan, Branta pesisir, dusun gilin belakang masjid Al
+  [HOUSE MATCH] Sulalah (Feby Gilin) | 08******5057 | -7.2192007929636, 113.44987118256 | Bench: Rumah Sulalah (Feby Gilin) | Area: 4. Dusun Gilin Tengah & Balai Desa / Lunas
+    Card 1: JY2470991861 | Name: ") A  sulalah jar" | COD: 15554 (hasPay=true) | Bench: "" | File: frame_0445_sec_209.6.png
+
+[Stop #49] Time: 2026-12-03 08:39:07 | Cards: 1 (totalItemsInCard: 1)
+  Names: Imron | I Imron | M 0 | eo] —— | Delivery Sedang Delivery(102) Sudah B aD | l= Imron
+  ListPhone: 08******3100 | RawPhoneCandidates: [3100, 100, 13100]
+  Addresses (4): Kantor Unit Penyelenggara Pelabuhan Kelas II Branta, Jalan Pelabuhan TLANAKAN
+  [HOUSE MATCH] Imronramadhani03 | 08******8300 | -7.21674944874107, 113.448691479575 | Bench: Rumah Imronramadhani03 | Area: 1. Pegadaian, Tinjang & Jalan Raya Branta
+  [PREV MATCH] Imronramadhani03 | 08******8300 | -7.2065, 113.4525 | Bench: Jl. Gugul Toko Mahfud ke Barat Tower | Area: 1. Pegadaian, Tinjang & Jalan Raya Branta
+    Card 1: JY2456824492 | Name: "A La Imron" | COD: 0 (hasPay=true) | Bench: "" | File: frame_0459_sec_215.3.png
+
+[Stop #50] Time: 2026-12-03 08:38:55 | Cards: 1 (totalItemsInCard: 1)
+  Names: rahmaniyah | en rahmaniyah | _PM 133,319 | Delivery Sedang Delivery(102) Sudah B aD | [py ranmaniyan
+  ListPhone: 08******793 | RawPhoneCandidates: [793, 0703, 0793]
+  Addresses (6): Branta Pesisir, Dusun Bandaran Rt11, Rw6, Branta Pesisir TLANAKAN
+    Card 1: JY2212308490 | Name: "h A  rahmaniyah" | COD: 133319 (hasPay=true) | Bench: "" | File: frame_0467_sec_218.5.png
+
+[Stop #51] Time: 2026-12-03 08:38:40 | Cards: 1 (totalItemsInCard: 1)
+  Names: kharisma DA | g P kharisma DA | Delivery Sedang Delivery(102) Sudah B aD | I kharisma DA | li kharisma DA | _PM 11,736
+  ListPhone: 08******6006 | RawPhoneCandidates: [6006, 16006]
+  Addresses (4): gang sebelah toko zainab, utara sdn branta 3 gang sebelah toko zainab, utara sdn branta 3 TLANAKAN
+  [HOUSE MATCH] Kharisma DA | 08******6006 | -7.21900359763645, 113.447749640574 | Bench: Rumah Kharisma DA | Area: 2. Dusun Gilin Utara & Gang Pertama
+  [PREV MATCH] Kharisma DA | 08******6006 | -7.21900359763645, 113.447749640574 | Bench: Gg. Sebelah Toko Zainab, Utara SDN Branta 3 (Kirim Ulang) | Area: 1. Pegadaian, Tinjang & Jalan Raya Branta
+    Card 1: JY2463527323 | Name: "N A kharisma DA" | COD: 11736 (hasPay=true) | Bench: "" | File: frame_0486_sec_225.7.png
+
+[Stop #52] Time: 2026-12-03 08:38:10 | Cards: 1 (totalItemsInCard: 1)
+  Names: MOH.ZAMRONI | [= MOH.ZAMRONI | El MOH.ZAMRONI | 2 MOH.ZAMRONI | J MOH.ZAMRONI a | M 294,100
+  ListPhone: 08******7090 | RawPhoneCandidates: [7090, 090]
+  Addresses (10): Toko RATNA SARI, JI. Dusun Tengah | RT.05/RW.010, Bandaran, Branta Pesisir jalan pelabuhan branta pesisir,RT1/RW1 dusun lunas(rumah pagar coklat dan kuning emas) TLANAKAN, KAB.PMEKASAN, JAWA TIMUR
+    Card 1: JY2424191892 | Name: "La MOH.ZAMRONI" | COD: 294100 (hasPay=true) | Bench: "" | File: frame_0490_sec_227.9.png
+
+[Stop #53] Time: 2026-12-03 08:37:59 | Cards: 1 (totalItemsInCard: 1)
+  Names: Bella jagad | M 0
+  ListPhone: 08******0526 | RawPhoneCandidates: [40526, 0526]
+  Addresses (4): Branta pesisir ketimur balai desa masuk gang rumah cosmetic alghani Rumah TLANAKAN
+  [PREV MATCH] Bella Jagad | 08******0526 | -7.2216, 113.4515 | Bench: Timur Balai Desa, Masuk Gang Rumah Cosmetic Alghani | Area: 2. Balai Desa & Dusun Lunas
+    Card 1: JY2315095596 | Name: "N A  Bellajagad" | COD: 0 (hasPay=true) | Bench: "" | File: frame_0510_sec_236.6.png
+
+[Stop #54] Time: 2026-12-03 08:37:48 | Cards: 1 (totalItemsInCard: 1)
+  Names: giesya | I giesya | _PM 51,813 | eo) —— | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******2411 | RawPhoneCandidates: [2411, 411]
+  Addresses (6): JI. Pelabuhan warung rujak kelang mbak fat tambak udang,rumah warna kuning dekat parkiran kelang TLANAKAN
+    Card 1: JY2494811603 | Name: "D A diesya" | COD: 51813 (hasPay=true) | Bench: "" | File: frame_0513_sec_238.3.png
+
+[Stop #55] Time: 2026-12-03 08:37:38 | Cards: 0 (totalItemsInCard: )
+  Names: Darussalam | El Darussalam | Delivery Sedang Delivery(102) Sudah B aD | I Darussalam | 2 Darussalam | E [ 4 Darussalam
+  ListPhone: 08******2820 | RawPhoneCandidates: [2820]
+  Addresses (1): Pamekasan, branta pesisir dusun lunas. TLANAKAN
+
+[Stop #56] Time: 2026-12-03 08:37:30 | Cards: 1 (totalItemsInCard: 1)
+  Names: ayu Linda ningsih | M 32,701 | Delivery Sedang Delivery(102) Sudah B aD | I ayu Linda ningsih
+  ListPhone: 08******8688 | RawPhoneCandidates: [8688, 48688, 688]
+  Addresses (3): dusun lunas Branta pesisir TLANAKAN
+  [HOUSE MATCH] Ayu Linda Ningsih | 087781068688 | -7.22153934285202, 113.45062013154 | Bench: Rumah Ayu Linda Ningsih | Area: 2. Balai Desa & Dusun Lunas
+  [PREV MATCH] Ayu Linda Ningsih | 08******8688 | -7.2223, 113.4509 | Bench: Dusun Lunas, Branta Pesisir | Area: 2. Balai Desa & Dusun Lunas
+    Card 1: JY2447593251 | Name: "D A ayuLinda ningsih" | COD: 32701 (hasPay=true) | Bench: "" | File: frame_0524_sec_245.7.png
+
+[Stop #57] Time: 2026-12-03 08:37:11 | Cards: 1 (totalItemsInCard: 1)
+  Names: Ruslannaniss | [a Ruslannaniss | Delivery Sedang Delivery(102) Sudah B aD | _PM 91,738 | IT Ruslannaniss | Cg nueennanmes
+  ListPhone: 08******686 | RawPhoneCandidates: [686, 4686]
+  Addresses (4): Jalan Pelabuhan Branta Ke timur balai mentok ketimur sampai tikungan ke kiri,pas ada jlan kecil, deretan rumah RIA FIRDA TLANAKAN
+  [HOUSE MATCH] Ruslannaniss | 08******4686 | -7.22120933686175, 113.451289409775 | Bench: Rumah Ruslannaniss | Area: 4. Bandaran Timur, Balai Desa & Gg. Anggrek
+    Card 1: JY2209302530 | Name: "R A  Ruslannaniss" | COD: 91738 (hasPay=true) | Bench: "" | File: frame_0537_sec_251.2.png
+
+[Stop #58] Time: 2026-12-03 08:36:47 | Cards: 1 (totalItemsInCard: 1)
+  Names: athah | Cd fathah | nd fathah a | J fathah | _PM 67,063 | FP fathah
+  ListPhone: 08******843 | RawPhoneCandidates: [843, 2843]
+  Addresses (3): Tinjang blok hijau TLANAKAN
+  [HOUSE MATCH] Fathah (Paket 2/2) | 08******2843 | -7.22041618231718, 113.451291641885 | Bench: Rumah Fathah (Paket 2/2) | Area: 1. Pegadaian, Tinjang & Jalan Raya Branta
+  [PREV MATCH] Fathah (Paket 1/2) | 08******2843 | -7.2181, 113.4502 | Bench: Tinjang Blok Hijau | Area: 1. Pegadaian, Tinjang & Jalan Raya Branta
+    Card 1: JY2353131554 | Name: "D A  fathah" | COD: 67063 (hasPay=true) | Bench: "" | File: frame_0542_sec_255.9.png
+
+[Stop #59] Time: 2026-12-03 08:36:37 | Cards: 1 (totalItemsInCard: 1)
+  Names: hapsiyah | J hapsiyah | _PM 13,816 | p hapsiyah | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******472 | RawPhoneCandidates: [472]
+  Addresses (5): belakang masjid al furqon hap sahid TLANAKAN
+    Card 1: JY2406420083 | Name: "D A hapsiyah" | COD: 13816 (hasPay=true) | Bench: "" | File: frame_0556_sec_261.8.png
+
+[Stop #60] Time: 2026-12-03 08:36:28 | Cards: 1 (totalItemsInCard: 1)
+  Names: lidia | licia | _PM 26,865 | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******3476 | RawPhoneCandidates: [3476]
+  Addresses (4): belakang masjid al-furqan jalan pelabuhan Branta pesisir, branta pesisir Tlanakan (belakang masjid) masjid Al
+  [HOUSE MATCH] Shinta Maulidia | 08******3970 | -7.22118579870825, 113.450653678496 | Bench: Rumah Shinta Maulidia | Area: 2. Balai Desa, Dusun Lunas & Gang Anggrek
+  [PREV MATCH] Shinta Maulidia | 08******3970 | -7.221, 113.4509 | Bench: Gang Melati, Dusun Lunas | Area: 2. Balai Desa, Dusun Lunas & Gang Anggrek
+    Card 1: JY2459019541 | Name: "~" | COD: 26865 (hasPay=true) | Bench: "" | File: frame_0562_sec_264.2.png
+
+[Stop #61] Time: 2026-12-03 08:36:17 | Cards: 0 (totalItemsInCard: )
+  Names: nuriyah | “+P nuriyah | 1 nuriyah | Delivery Sedang Delivery(102) Sudah B aD | p nuriyah | BE 9 nuriyah
+  ListPhone: 08******5612 | RawPhoneCandidates: [5612, 612]
+  Addresses (2): jalan paping depan toko apotek ke selatan rumah TLANAKAN
+
+[Stop #62] Time: 2026-12-03 08:36:08 | Cards: 1 (totalItemsInCard: 1)
+  Names: : JULIANTI NAFELA PUTRI | E r JULIANTI NAFELA PUTRI | JULIANTI NAFELA PUTRI | _PM 77,528 | Delivery Sedang Delivery(102) Sudah B aD | [= JULIANTI NAFELA PUTRI
+  ListPhone: 08******3755 | RawPhoneCandidates: [3755, 755]
+  Addresses (8): Dusun gilin. Jalan pelabuhan Branta pesisir. (Masuk gang pertama\Belakang masjid al-furqon) Masuk gang pertama( lurus ada perempatan kedua ke kiri. TLANAKAN
+    Card 1: JY2436154223 | Name: "A La JULIANTI NAFELA PUTRI" | COD: 77528 (hasPay=true) | Bench: "" | File: frame_0574_sec_269.3.png
+
+[Stop #63] Time: 2026-12-03 08:35:56 | Cards: 0 (totalItemsInCard: )
+  Names: Diana | F Diana | : Diana | Delivery Sedang Delivery(102) Sudah B BD | Cd Diana
+  ListPhone: 08******249 | RawPhoneCandidates: [249]
+  Addresses (4): Sebelah toko jamu hj miski jalan dusun tengah II branta pasisir tlanakan KAB pamekasan jawa timur TLANAKAN
+  [HOUSE MATCH] Diana Arika | 08******6655 | -7.21998849384657, 113.448137799378 | Bench: Rumah Diana Arika | Area: 3. Dusun Gilin - Plang NU & Masjid Al-Furqon
+  [PREV MATCH] Dian (Paket 1/2) | 08******2919 | -7.2194, 113.4499 | Bench: Kampung Tinjang, Rujak Kelang Fat Tambak Udang | Area: 1. Pegadaian, Tinjang & Jalan Raya Branta
+
+[Stop #64] Time: 2026-12-03 08:35:46 | Cards: 1 (totalItemsInCard: 1)
+  Names: BE muharromah | muharromah | I muharromah | _PM 37,471 | B= muharromah | Delivery Sedang Delivery(102) Sudah B BD
+  ListPhone: 08******636 | RawPhoneCandidates: [636, 1636]
+  Addresses (5): Jalan Pelabuhan Brantapesisir jin pelabuhan Brantapesisir kampung tinjang sebelah tambak udang TLANAKAN
+    Card 1: JY2467589652 | Name: "A muharromah" | COD: 37471 (hasPay=true) | Bench: "" | File: frame_0594_sec_277.6.png
+
+[Stop #65] Time: 2026-12-03 08:35:31 | Cards: 1 (totalItemsInCard: 1)
+  Names: Zahira | Cd Zahira | £ 9 Zahira | “+P Zahira | _PM 35,855 | FP Zahira
+  ListPhone: 08******3627 | RawPhoneCandidates: [3627, 627]
+  Addresses (3): Branta Pasisir Kel., Jalan Raya Branta samping rumah nya tar TLANAKAN
+  [HOUSE MATCH] Zahira | 085923753627 | -7.21879757873291, 113.449600850663 | Bench: Samping rumahnya Tar | Area: Jl. Raya Branta & Thania Cell
+    Card 1: JY2452485963 | Name: "h A  Zahira" | COD: 35855 (hasPay=true) | Bench: "" | File: frame_0613_sec_285.2.png
+
+[Stop #66] Time: 2026-12-03 08:34:53 | Cards: 1 (totalItemsInCard: 1)
+  Names: nadiyaulfiana | J nadiyaulfiana | I nadiyaulfiana | F nadiyaulfiana | _PM 21,815 | M 21,815
+  ListPhone: 08******147 | RawPhoneCandidates: [147, 6147, 0147]
+  Addresses (7): dusun lunas pintu dermaga ke timur tempat rujak kelang lek bibeh TLANAKAN
+  [HOUSE MATCH] Ulfi | 08******1701 | -7.21825889940773, 113.449116694861 | Bench: Rumah Ulfi | Area: 2. Dusun Gilin - Gang Pertama Masuk
+  [PREV MATCH] Ulfi | 08******0012 | -7.21825889940773, 113.449116694861 | Bench: Gang Pertama dari Pertelon | Area: 2. Dusun Gilin Utara & Gang Pertama
+    Card 1: JY2461962123 | Name: "D A nadiyaulfiana" | COD: 21815 (hasPay=true) | Bench: "" | File: frame_0617_sec_287.4.png
+
+[Stop #67] Time: 2026-12-03 08:34:38 | Cards: 1 (totalItemsInCard: 1)
+  Names: imrotu A | 9 imrotu A | xi P imrotu A | i 9 imrotu A | I imrotu A | _PM 136,033
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (2): branta paseser,dusun gilin,rt/rw 003/006kec tlanakan,kab
+    Card 1: JY2410472543 | Name: "D A imrotuA" | COD: 136033 (hasPay=true) | Bench: "" | File: frame_0645_sec_300.8.png
+
+[Stop #68] Time: 2026-12-03 08:34:11 | Cards: 1 (totalItemsInCard: 1)
+  Names: 9 imell | FP imell | imell | dd imell | _PM 51,912 | r imell
+  ListPhone: 08******0044 | RawPhoneCandidates: [0044, 001, 101]
+  Addresses (7): branta pesisir, dusun lunas ketimur balai desa ketimur balai desa dusun lunas TLANAKAN
+  [HOUSE MATCH] Imell | 08******0044 | -7.22157971121654, 113.450416728249 | Bench: Rumah Imell | Area: 5. Dusun Lunas, Bowo Cell & Gg. Es Batu
+  [PREV MATCH] Imell | 08******0044 | -7.22157971121654, 113.450416728249 | Bench: Dusun Lunas ke Timur Balai Desa | Area: 2. Balai Desa & Dusun Lunas
+    Card 1: JY2409067050 | Name: "Dj AS imell" | COD: 51912 (hasPay=true) | Bench: "" | File: frame_0647_sec_302.4.png
+
+[Stop #69] Time: 2026-12-03 08:34:01 | Cards: 0 (totalItemsInCard: )
+  Names: tobri, putra | la tobri, putra | ] tobri, putra | Ed tobri, putra | Delivery Sedang Delivery(102) Sudah B aD | E P tobri, putra
+  ListPhone: 08******6289 | RawPhoneCandidates: [6289, 289, 46289]
+  Addresses (1): pelabuhan brenta Pasisir Dusun lunas, ketimur balai TLANAKAN
+
+[Stop #70] Time: 2026-12-03 08:33:55 | Cards: 1 (totalItemsInCard: 2)
+  Names: _PM 24,250
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (4): Belum Bayar 24,250 Arora Pilih Semua 1 1G) <
+  [HOUSE MATCH] Cintami (Paket 1/2) | 08******1173 | -7.22109837593249, 113.450482535017 | Bench: Rumah Cintami (Paket 1/2) | Area: 5. Dusun Lunas, Bowo Cell & Gg. Es Batu
+  [PREV MATCH] Cintami | 08******1173 | -7.22109837593249, 113.450482535017 | Bench: Dusun Lunas RT 02/RW 01 (Nomor 1173) | Area: 2. Balai Desa & Dusun Lunas
+    Card 1: JY2426176512 | Name: "R A  cintami" | COD: 24250 (hasPay=true) | Bench: "Ww TT Ww TTT" | File: frame_0402_sec_181.1.png
+
+[Stop #71] Time: 2026-12-03 08:33:32 | Cards: 1 (totalItemsInCard: 1)
+  Names: Rafli punya | FE Rafli punya | Fi Rafli punya | M 95,950 | _PM 95,950 | BA Rafli punya
+  ListPhone: 08******454 | RawPhoneCandidates: [454, 727]
+  Addresses (5): Branta pasusir Dusun gilin, Gg pertama TLANAKAN
+    Card 1: JY2480735612 | Name: "Ah A  Raflipunya" | COD: 95950 (hasPay=true) | Bench: "" | File: frame_0662_sec_309.1.png
+
+[Stop #72] Time: 2026-12-03 08:33:23 | Cards: 1 (totalItemsInCard: 1)
+  Names: H doni. Fia | 9 H doni. Fia | i 9 H doni. Fia | 2 P H doni. Fia | 2 FP H doni. Fia | F H doni. Fia
+  ListPhone: 08******778 | RawPhoneCandidates: [778, 718]
+  Addresses (8): Sebelum masjid Al-Furqon Branta Pesisir, Bandaran, Branta Pesisir Rumahnya Pagar putih TLANAKAN
+    Card 1: JY2484648820 | Name: "by A  Hdoni. Fia" | COD: 111504 (hasPay=true) | Bench: "" | File: frame_0692_sec_323.3.png
+
+[Stop #73] Time: 2026-12-03 08:33:10 | Cards: 1 (totalItemsInCard: 1)
+  Names: Rolanda | ae Rolanda | F Rolanda | _PM 60,891 | Rolanda - | eo) ——
+  ListPhone: 08******2396 | RawPhoneCandidates: [2396, 306, 112396]
+  Addresses (9): Branta Pasisir Kel., Jalan Raya Branta di sebelah Rujak kelang mbak fat Di sebelah rujak kelang mbak fattt TLANAKAN
+    Card 1: JY2413317922 | Name: "D A Rolanda" | COD: 60891 (hasPay=true) | Bench: "" | File: frame_0700_sec_328.4.png
+
+[Stop #74] Time: 2026-12-03 08:32:58 | Cards: 1 (totalItemsInCard: 1)
+  Names: Mohnabil Afkar | , Mohnabil Afkar | N Mohnabil Afkar | M 46,459 | _PM 46,459 | I Mohnabil Afkar
+  ListPhone: 08******0649 | RawPhoneCandidates: [0649, 649]
+  Addresses (6): Masjid Al-Amin Branta Pesisir, Tinjang, Branta Pesisir TLANAKAN
+  [HOUSE MATCH] AFKAR | 088212062934 | -7.22049424321353, 113.451237234118 | Bench: Rumah AFKAR | Area: 3. Bandaran, Musholla Al-Kautsar & TPI Dermaga
+  [PREV MATCH] AFKAR | 08******2934 | -7.223, 113.4498 | Bench: Jl. Pelabuhan ke Timur Masjid Al-Amien | Area: 3. Bandaran, Musholla Al-Kautsar & TPI Dermaga
+    Card 1: JY2421618530 | Name: "Ny A  Mohnabil Afkar" | COD: 46459 (hasPay=true) | Bench: "" | File: frame_0710_sec_334.4.png
+
+[Stop #75] Time: 2026-12-03 08:32:47 | Cards: 1 (totalItemsInCard: 1)
+  Names: sofyan ali | 9 sofyan ali | I sofyan ali | [= FP sofyan ali | [= r sofyan ali | M 0
+  ListPhone: 08******8033 | RawPhoneCandidates: [8033, 033, 48033]
+  Addresses (3): Tinjang gigi cell TLANAKAN
+    Card 1: JY2420006052 | Name: "by A  sofyanali" | COD: 0 (hasPay=true) | Bench: "" | File: frame_0765_sec_364.4.png
+
+[Stop #76] Time: 2026-12-03 08:32:37 | Cards: 1 (totalItemsInCard: 4)
+  Names: _PM 29,290
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (3): Belum Bayar 29,290 Pilih Semua Hl 6) <
+    Card 1: JY2488817072 | Name: "D A qgiranrud" | COD: 29290 (hasPay=true) | Bench: "EZ (5) cop" | File: frame_0120_sec_054.6.png
+
+[Stop #77] Time: 2026-12-03 08:32:22 | Cards: 1 (totalItemsInCard: 1)
+  Names: denispiping | , denispiping | J denispiping | _PM 18,316 | j denispiping | I denispiping
+  ListPhone: 08******7710 | RawPhoneCandidates: [017710, 0985]
+  Addresses (6): ke timur balai desa branta pesisir dusun lunas rt 01 rw01 desa branta pesisir tlanakan pamekasan balai desa
+  [HOUSE MATCH] Denispiping | 08******0985 | -7.22158135297356, 113.450205388549 | Bench: Rumah Denispiping | Area: 5. Dusun Lunas, Bowo Cell & Gg. Es Batu
+    Card 1: JY2418825693 | Name: "h A denispiping" | COD: 18316 (hasPay=true) | Bench: "" | File: frame_0770_sec_367.0.png
+
+[Stop #78] Time: 2026-12-03 08:32:08 | Cards: 1 (totalItemsInCard: 1)
+  Names: Maghfira Izzani | _PM 132,441 | BE Maghfira Izzani | Delivery Sedang Delivery(102) Sudah B aD | "| Kode ke-4 Nama Lain Filter | Hi Maghfira Izzani
+  ListPhone: 08******305 | RawPhoneCandidates: [305, 1305]
+  Addresses (2): Jalan Pelabuhan Branta Toko sumber rezeki TLANAKAN
+  [HOUSE MATCH] Izza | 08******0953 | -7.22054055992922, 113.448515508794 | Bench: Rumah Izza | Area: 2. Dusun Tengah & Masjid At-Taqwa
+  [PREV MATCH] Maghfira Izzani | 08******1305 | -7.21963309582527, 113.450268072667 | Bench: Toko Sumber Rezeki, Jl. Pelabuhan Branta | Area: 4. Dusun Mayang, Jl. Pelabuhan & Masjid Al-Furqon
+    Card 1: JY2484608013 | Name: "R MA  Maghfira Izzani" | COD: 132441 (hasPay=true) | Bench: "" | File: frame_0777_sec_371.3.png
+
+[Stop #79] Time: 2026-12-03 08:31:51 | Cards: 1 (totalItemsInCard: 1)
+  Names: viola amalia | r viola amalia | M 75,144 | _PM 75,144 | Delivery Sedang Delivery(102) Sudah B aD | "| Kode ke-4 Nama Lain Filter
+  ListPhone: 08******9308 | RawPhoneCandidates: [9308, 40308, 0308, 308]
+  Addresses (4): TOKO VIOLET, QCHX+WCF, Unnamed Road, Bandaran, Branta Pesisir TLANAKAN
+  [PREV MATCH] Amalia (Paket 1/4) | 08******0601 | -7.2177, 113.4503 | Bench: Jl. Pelabuhan Branta Paseser | Area: 5. Pelabuhan, Dermaga & Tinjang
+    Card 1: JY2421697321 | Name: "by #A viola amalia" | COD: 75144 (hasPay=true) | Bench: "" | File: frame_0785_sec_374.9.png
+
+[Stop #80] Time: 2026-12-03 08:31:46 | Cards: 1 (totalItemsInCard: 1)
+  Names: i FP deck fia | ni FP deck fia | ri r deck fia | deck fia | 2 FP deck fia | FP deck fia
+  ListPhone: 08******4387 | RawPhoneCandidates: [4387, 387, 438, 307]
+  Addresses (7): branta pasisir dusun gilin belakang toko tegarrr belakang aka tons ANAKAN [1 Oo <
+  [PREV MATCH] Deck Fia | 08******4387 | -7.2188, 113.4493 | Bench: Belakang Toko Tegarrr, Dusun Gilin | Area: 2. Dusun Gilin Utara & Gang Pertama
+    Card 1: JY2452218542 | Name: "by A deckfia" | COD: 8888 (hasPay=true) | Bench: "" | File: frame_0795_sec_379.2.png
+
+[Stop #81] Time: 2026-12-03 08:31:28 | Cards: 1 (totalItemsInCard: 1)
+  Names: Bambang Sutrisno RISKA | _PM 29,895 | C 8 Bambang Sutrisno RISKA | ™ yr Bambang Sutrisno RISKA
+  ListPhone: 08******3021 | RawPhoneCandidates: [3021, 302]
+  Addresses (5): Jalan Pelabuhan Branta pesisir dusun lunas ke timur balai TLANAKAN
+    Card 1: JY2422306632 | Name: "D @ Bambang Sutrisno RISKA" | COD: 29895 (hasPay=true) | Bench: "" | File: frame_0802_sec_382.4.png
+
+[Stop #82] Time: 2026-12-03 08:31:12 | Cards: 1 (totalItemsInCard: 3)
+  Names: _PM 131,805
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (6): Reliim Ravar 131 805 Pilih Semua 1 1G) <
+  [PREV MATCH] Amalia (Paket 1/4) | 08******0601 | -7.2177, 113.4503 | Bench: Jl. Pelabuhan Branta Paseser | Area: 5. Pelabuhan, Dermaga & Tinjang
+    Card 1: JY2432674012 | Name: "p A Amalia" | COD: 131805 (hasPay=true) | Bench: "+4 lambah keterangan customer" | File: frame_0204_sec_096.8.png
+
+[Stop #83] Time: 2026-12-03 08:31:03 | Cards: 1 (totalItemsInCard: 1)
+  Names: i Safiatuljannah Efiee | Safiatuljannah Efiee | _PM 164,125 | 3 Safiatuljannah Efiee | [= Safiatuljannah Efiee | "Safiatuljannah’Efiee
+  ListPhone: 08******8421 | RawPhoneCandidates: [8421]
+  Addresses (4): Jamu Tradisional H Miski, Gang Masjid Taqwa jamu hj miski TLANAKAN
+    Card 1: JY2496011323 | Name: "by #A  Safiatuljannah Efiee" | COD: 164125 (hasPay=true) | Bench: "" | File: frame_0808_sec_386.3.png
+
+[Stop #84] Time: 2026-12-03 08:30:56 | Cards: 1 (totalItemsInCard: 1)
+  Names: ulfia nur afifa | _PM 29,795 | si 9 ulfia nur afifa | r ulfia nur afifa | Delivery Sedang Delivery(102) Sudah B EB
+  ListPhone: 08******0012 | RawPhoneCandidates: [0012, 40012]
+  Addresses (2): Brenta pesisir gang pertama dari pertelon TLANAKAN
+  [HOUSE MATCH] Ulfi | 08******1701 | -7.21825889940773, 113.449116694861 | Bench: Rumah Ulfi | Area: 2. Dusun Gilin - Gang Pertama Masuk
+  [PREV MATCH] Ulfi | 08******0012 | -7.21825889940773, 113.449116694861 | Bench: Gang Pertama dari Pertelon | Area: 2. Dusun Gilin Utara & Gang Pertama
+    Card 1: JY2473054063 | Name: "ph A ulfia nur afifa" | COD: 29795 (hasPay=true) | Bench: "" | File: frame_0815_sec_390.6.png
+
+[Stop #85] Time: 2026-12-03 08:30:48 | Cards: 1 (totalItemsInCard: 1)
+  Names: Siska Wantini | _PM 83,224 | Delivery Sedang Delivery(102) Sudah B aD | Kode ke-4 Nama Lain Filter | Delivery Sedang Delivery(102) Sudah B D | E Siska Wantini
+  ListPhone: 08******1872 | RawPhoneCandidates: [1872, 182, 4182]
+  Addresses (3): jl bongkaran dusun lunas branta pesisir tlanakan
+  [HOUSE MATCH] Sis (Ibu Careg) | 08******5675 | -7.21920024890426, 113.44974852291 | Bench: Rumah Sis (Ibu Careg) | Area: 3. Dusun Gilin Tengah, Toko Violet & Gang Nyai Candi
+  [PREV MATCH] Sis (Ibu Careg) | 08******5675 | -7.2196, 113.4491 | Bench: TK & PAUD Aisyiyah Bustanul Athfal (Rumah Sis Ibu Careg) | Area: 3. Dusun Gilin Tengah, Toko Violet & Gang Nyai Candi
+    Card 1: JY2437918162 | Name: "D #A “Siska Wantini" | COD: 83224 (hasPay=true) | Bench: "" | File: frame_0820_sec_393.4.png
+
+[Stop #86] Time: 2026-12-03 08:30:14 | Cards: 1 (totalItemsInCard: 1)
+  Names: e FP nur sugik | FP nur sugik | nur sugik | _PM 33,936 | a FP nur sugik | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******2591 | RawPhoneCandidates: [2591]
+  Addresses (3): Pulau Madura jin pelabuhan BRANTA pasisir,dsn lunas,Bowo cell mentok belok kanan dikit TLANAKAN
+  [HOUSE MATCH] Nur Sugik | 08******2591 | -7.22130233562473, 113.451440308481 | Bench: Rumah Nur Sugik | Area: 5. Dusun Lunas, Bowo Cell & Gg. Es Batu
+    Card 1: JY2472510273 | Name: "D A nursugik" | COD: 33936 (hasPay=true) | Bench: "" | File: frame_0828_sec_396.5.png
+
+[Stop #87] Time: 2026-12-03 08:30:08 | Cards: 1 (totalItemsInCard: 1)
+  Names: tobri,putra | _PM 24,745 | M 24,745 | I tobri,putra | “KT tobri,putra — | WE vw wou
+  ListPhone: 08******6289 | RawPhoneCandidates: [6289, 6280]
+  Addresses (6): Pasar Branta, Jalan Raya Branta jalan raja brenta pasisir, dusun lunas ke timur balai TLANAKAN
+    Card 1: JY2492046461 | Name: "A A  tobriputra" | COD: 24745 (hasPay=true) | Bench: "" | File: frame_0836_sec_400.5.png
+
+[Stop #88] Time: 2026-12-03 08:30:00 | Cards: 1 (totalItemsInCard: 1)
+  Names: Nizar | “Pf Nizar | [_ 9 Nizar | _PM 68,918 | ] Nizar | mo ea
+  ListPhone: 08******9010 | RawPhoneCandidates: [9010, 29010, 40010]
+  Addresses (4): RT rw dusun lunas branta pesisir tlanakan kab Pamekasan
+    Card 1: JY2416302752 | Name: "By &" | COD: 68918 (hasPay=true) | Bench: "" | File: frame_0845_sec_404.0.png
+
+[Stop #89] Time: 2026-12-03 08:29:33 | Cards: 1 (totalItemsInCard: 1)
+  Names: icicantik | Cd cicicantik | M 14,544 | B P cicicantik | [_ 9 cicicantik | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******335 | RawPhoneCandidates: [335, 1335, 1385]
+  Addresses (5): Belum Bayar 14,544 © Pilih Semua I 1G) <
+    Card 1: JY2410835823 | Name: "p A  Cicicantik" | COD: 14544 (hasPay=true) | Bench: "" | File: frame_0863_sec_412.3.png
+
+[Stop #90] Time: 2026-12-03 08:28:21 | Cards: 1 (totalItemsInCard: 1)
+  Names: Bintan kumailah Pratama | I Bintan kumailah Pratama | _PM 49,221 | 1 Bintan kumailah Pratama | gy Cran Awana riaana | Dune numanan riasama
+  ListPhone: 08******3665 | RawPhoneCandidates: [3665, 33665]
+  Addresses (4): Pasar Branta lurus sampai ada gudang ikan TLANAKAN
+  [HOUSE MATCH] Aan | 08******1010 | -7.22180911613175, 113.448767695992 | Bench: Rumah Aan | Area: 5. Pelabuhan, Dermaga, Syahbandar & Hj. Muhalli
+  [PREV MATCH] Aan | 08******8600 | -7.22180911613175, 113.448767695992 | Bench: Hj. Muhalli Pintu Gerbang Dermaga ke Barat | Area: 3. Bandaran, Musholla Al-Kautsar & TPI Dermaga
+    Card 1: JY2472501043 | Name: "p # Bintan kumailah Pratama" | COD: 49221 (hasPay=true) | Bench: "" | File: frame_0871_sec_415.6.png
+
+[Stop #91] Time: 2026-12-03 08:27:41 | Cards: 1 (totalItemsInCard: 1)
+  Names: Nanda Salsabila | a 9 Nanda Salsabila | _PM 39,198 | 19 Nanda Salsabila | df Nanda Salsabila | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******8031 | RawPhoneCandidates: [8031, 803, 031]
+  Addresses (5): JI. Pelabuhan Branta pesisir Gg. Angrek Dusun Lunas RT RW 001 001, ke timur Balai TLANAKAN
+    Card 1: JY2423707602 | Name: "D MA Nanda Salsabila" | COD: 39198 (hasPay=true) | Bench: "" | File: frame_0896_sec_428.8.png
+
+[Stop #92] Time: 2026-12-03 08:27:28 | Cards: 1 (totalItemsInCard: 1)
+  Names: Nadifatun kanza nabila | _PM 89,789 | I Nadifatun kanza nabila | n ' Nadifatun kanza nabila | 17 Naditatun kanza nabila | Wi (=) cov
+  ListPhone: 08******177 | RawPhoneCandidates: [177, 777]
+  Addresses (2): Dusun Gilin, Gang Mushalla Nurul Ghamam, Desa Branta Pesisir, Tlanakan, KAB. PAMEKASAN, TLANAKAN, JAWA
+    Card 1: JY2463917553 | Name: "D A  Nadifatun kanza nabila" | COD: 89789 (hasPay=true) | Bench: "" | File: frame_0904_sec_434.3.png
+
+[Stop #93] Time: 2026-12-03 08:27:07 | Cards: 1 (totalItemsInCard: 1)
+  Names: darul | - FP darul | F darul | Delivery Sedang Delivery(102) Sudah B aD | Cd darul
+  ListPhone: 08******6339 | RawPhoneCandidates: [6339, 339]
+  Addresses (5): Branta Pesisir dusun lunas gg es batu TLANAKAN
+  [HOUSE MATCH] Darul (Paket 1/2) | 08******6339 | -7.22127702834404, 113.450440952958 | Bench: Rumah Darul (Paket 1/2) | Area: 5. Dusun Lunas, Bowo Cell & Gg. Es Batu
+  [PREV MATCH] Darul | 08******6339 | -7.22127702834404, 113.450440952958 | Bench: Dusun Lunas, Gg. Es Batu | Area: 2. Balai Desa, Dusun Lunas & Gang Anggrek
+    Card 1: JY2492359351 | Name: "~" | COD: 30805 (hasPay=true) | Bench: "" | File: frame_0920_sec_440.6.png
+
+[Stop #94] Time: 2026-12-03 08:26:54 | Cards: 1 (totalItemsInCard: 1)
+  Names: abell | FP abell | “+P abell | _PM 26,647 | M 26,647 | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******6523 | RawPhoneCandidates: [6523]
+  Addresses (4): branta pesisir dusun gilin, gang pertama dari pertelon TLANAKAN
+    Card 1: JY2488934111 | Name: "D A abell" | COD: 26647 (hasPay=true) | Bench: "" | File: frame_0923_sec_442.6.png
+
+[Stop #95] Time: 2026-12-03 08:26:47 | Cards: 1 (totalItemsInCard: 1)
+  Names: A Wilda Yuliani Sucipto | Wilda Yuliani Sucipto | _PM 91,809 | i Wilda Yuliani Sucipto | I Wilda Yuliani Sucipto | F Wilda Yuliani Sucipto
+  ListPhone: 08******9605 | RawPhoneCandidates: [9605, 0605]
+  Addresses (4): Pegadaian, JI. Raya Tlanakan, Bandaran, Branta Pesisir,
+  [HOUSE MATCH] Wilda Yuliani Sucipto (Paket 1/2) | 08******9605 | -7.21936028627221, 113.448525581874 | Bench: Rumah Wilda Yuliani Sucipto (Paket 1/2) | Area: 1. Jl. Raya Tlanakan, Pegadaian & Pasar Branta
+  [PREV MATCH] Wilda Yuliani Sucipto | 08******9605 | -7.21936028627221, 113.448525581874 | Bench: Belakang Pasar Timur Pegadaian (Gudang Ikan) | Area: 1. Pegadaian, Tinjang & Jalan Raya Branta
+    Card 1: JY2329628630 | Name: "h A Wilda Yuliani Sucipto" | COD: 91809 (hasPay=true) | Bench: "" | File: frame_0937_sec_448.9.png
+
+[Stop #96] Time: 2026-12-03 08:26:36 | Cards: 1 (totalItemsInCard: 1)
+  Names: Neza aulia bilgis | Bi Neza aulia bilgis | M 36,926 | _PM 36,926 | “+P Neza aulia bilgis | 2 Neza aulia bilgis
+  ListPhone: 08******8200 | RawPhoneCandidates: [8200, 28200]
+  Addresses (4): Belum Bayar 36,926 © Pilih Semua I 6) <
+    Card 1: JY2433960263 | Name: "D A Nezaaulia bilgis" | COD: 36926 (hasPay=true) | Bench: "" | File: frame_0943_sec_451.7.png
+
+[Stop #97] Time: 2026-12-03 08:25:48 | Cards: 1 (totalItemsInCard: 1)
+  Names: irmansyah romadhani | : firmansyah romadhani | , firmansyah romadhani | la firmansyah romadhani | _PM 95,828 | 1 firmansyah romadhani
+  ListPhone: 08******1516 | RawPhoneCandidates: [1516, 516]
+  Addresses (4): Masjid Al-Furgon Branta Pesisir, Branta Pesisir dusun gilin TLANAKAN
+    Card 1: JY2441940382 | Name: "A “firmansyah romadhani" | COD: 95828 (hasPay=true) | Bench: "" | File: frame_0953_sec_456.0.png
+
+[Stop #98] Time: 2026-12-03 08:25:36 | Cards: 0 (totalItemsInCard: )
+  Names: J Erna Megawati | Erna Megawati | E NN Erna Megawati | “IT Erna Megawati — | "Il Erna Megawati | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******475 | RawPhoneCandidates: [475]
+  Addresses (3): Desa Branta Pesisir, dusun gilin gag pertama pagar putih TLANAKAN
+  [HOUSE MATCH] Wati | 08******0463 | -7.22073980080121, 113.45044352754 | Bench: Rumah Wati | Area: 1. Jl. Raya Tlanakan, Tinjang & Bongkaran
+
+[Stop #99] Time: 2026-12-03 08:25:23 | Cards: 1 (totalItemsInCard: 1)
+  Names: Moh, irfan | Moh,irfan | Mobh,irfan | M 157,843 | _PM 157,843 | WE EA
+  ListPhone: 08******106 | RawPhoneCandidates: [106, 7106]
+  Addresses (6): Branta Pesisir, Jalan Dusun Gilin, RT.6/RW.3, Branta Pasisir, Tlanakan,dibelakang madjid TLANAKAN
+    Card 1: JY2461957923 | Name: "p La Moh,irfan" | COD: 157843 (hasPay=true) | Bench: "" | File: frame_0966_sec_461.5.png
+
+[Stop #100] Time: 2026-12-03 08:25:03 | Cards: 1 (totalItemsInCard: 1)
+  Names: dwiki darmawan | _PM 143,016 | Delivery Sedang Delivery(102) Sudah B aD
+  ListPhone: 08******593 | RawPhoneCandidates: [593, 2593, 22593, 2693, 503, 0693]
+  Addresses (2): ketimur balai desa branta pesisir dusun lunas TLANAKAN
+    Card 1: JY2423855153 | Name: "b A  dwiki darmawan" | COD: 143016 (hasPay=true) | Bench: "" | File: frame_0981_sec_467.4.png
+
+[Stop #101] Time: 2026-12-03 08:24:48 | Cards: 1 (totalItemsInCard: 1)
+  Names: Arofah | E P Arofah | _PM 265,831 | Ed Arofah | -P Arofah | Cd Arofah
+  ListPhone: 08******6264 | RawPhoneCandidates: [6264]
+  Addresses (6): branta pesisir,Gang pertama,dusun gilin rumah berwarna kuning& orang dengan banyak tanaman di depan dan di dalam TLANAKAN
+  [HOUSE MATCH] Arofah (Paket 1/2) | 08******6264 | -7.21819068369104, 113.449766589808 | Bench: Rumah Arofah (Paket 1/2) | Area: 3. Dusun Gilin - Gang Pertama Masuk
+  [PREV MATCH] Arofah (Paket 1/2) | 08******6264 | -7.21819068369104, 113.449766589808 | Bench: Gg. Pertama Dusun Gilin, Rumah Kuning Banyak Tanaman | Area: 2. Dusun Gilin Utara & Gang Pertama
+    Card 1: JY2131750229 | Name: "D A Arofah" | COD: 265831 (hasPay=true) | Bench: "" | File: frame_0992_sec_472.2.png
+
+[Stop #102] Time: 2026-12-03 08:24:09 | Cards: 1 (totalItemsInCard: 1)
+  Names: siska.mas'ud | B= siska.mas'ud | _PM 81,976 | la siska.mas'ud | I siska.mas'ud
+  ListPhone: 08******4182 | RawPhoneCandidates: [4182, 182]
+  Addresses (6): Branta Pesisir, Dusun lunas Rt11, Rwé, Branta Pesisir gang kecil Utara grobak molen jin terus ketimur rumah warna ungu abuabu TLANAKAN
+  [HOUSE MATCH] Sis (Ibu Careg) | 08******5675 | -7.21920024890426, 113.44974852291 | Bench: Rumah Sis (Ibu Careg) | Area: 3. Dusun Gilin Tengah, Toko Violet & Gang Nyai Candi
+  [PREV MATCH] Sis (Ibu Careg) | 08******5675 | -7.2196, 113.4491 | Bench: TK & PAUD Aisyiyah Bustanul Athfal (Rumah Sis Ibu Careg) | Area: 3. Dusun Gilin Tengah, Toko Violet & Gang Nyai Candi
+    Card 1: JY2444619892 | Name: "Bh A  siskamas'ud" | COD: 81976 (hasPay=true) | Bench: "" | File: frame_1002_sec_476.5.png
+
+[Stop #103] Time: 0226-12-03 08:41:08 | Cards: 0 (totalItemsInCard: )
+  Names: sofi angel
+  ListPhone: 08******003 | RawPhoneCandidates: [003]
+  Addresses (1): usun gilin gang pertama dari partelon masuk trus ada erempatan pas ke selatan ngelangkahi rumah dua _ANAKAN cintami Yez © cop
+  [HOUSE MATCH] Sofi Angel | 08******7003 | -7.2189718070028, 113.449843905711 | Bench: Rumah Sofi Angel | Area: 3. Dusun Gilin - Gang Pertama Masuk
+  [PREV MATCH] Sofi | 08******4653 | -7.2196, 113.4497 | Bench: Gang Kuburan / Gang Macho, Jl. Raya Branta | Area: 1. Pegadaian, Tinjang & Jalan Raya Branta
+
+[Stop #104] Time: 0204-12-03 08:43:40 | Cards: 0 (totalItemsInCard: )
+  Names: Agustin nur ziyadatur rahmah
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (1): [1 8) <
+  [HOUSE MATCH] Agustin nur ziyadatur rahmah (Paket 1/2) | 08******6531 | -7.22170957686482, 113.450384718156 | Bench: Foto rumah bukti serah terima paket | Area: Dusun Tinjang & Bandaran
+  [PREV MATCH] Agustin Nur Ziyadatur Rahmah (Paket 1/2) | 08******6531 | -7.22170957686482, 113.450384718156 | Bench: Balai Desa Branta Pesisir | Area: 2. Balai Desa & Dusun Lunas
+
+[Stop #105] Time: 0126-12-03 08:40:49 | Cards: 0 (totalItemsInCard: )
+  Names: intami
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (1): usun lunas rt 02 rw 01 Branta pesisir Tlanakan
+  [HOUSE MATCH] Cintami (Paket 1/2) | 08******1173 | -7.22109837593249, 113.450482535017 | Bench: Rumah Cintami (Paket 1/2) | Area: 5. Dusun Lunas, Bowo Cell & Gg. Es Batu
+  [PREV MATCH] Cintami | 08******1173 | -7.22109837593249, 113.450482535017 | Bench: Dusun Lunas RT 02/RW 01 (Nomor 1173) | Area: 2. Balai Desa & Dusun Lunas
+
+[Stop #106] Time: 0024-12-03 08:34:38 | Cards: 0 (totalItemsInCard: )
+  Names: imrotuA
+  ListPhone: 08******0000 | RawPhoneCandidates: []
+  Addresses (0): 
+

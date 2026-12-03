@@ -9,7 +9,7 @@ interface CourierFeeBadgeProps {
 }
 
 /**
- * Pill ringkas untuk menampilkan biaya kurir (atau status gabungan) pada setiap paket.
+ * Pill ringkas untuk menampilkan biaya kurir per paket (maksimal Rp 9.000 per penerima).
  */
 export const CourierFeeBadge: React.FC<CourierFeeBadgeProps> = ({
   calc,
@@ -23,17 +23,18 @@ export const CourierFeeBadge: React.FC<CourierFeeBadgeProps> = ({
       ? 'text-[10px] px-2 py-0.5 rounded-md'
       : 'text-[11px] px-2.5 py-0.5 rounded-full';
 
-  const toneClass = calc.isCombinedWithSibling
-    ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60'
-    : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60';
+  const toneClass =
+    calc.isCapReachedByPerson || calc.courierFee === 0
+      ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60'
+      : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60';
 
   return (
     <span
       className={`inline-flex items-center font-bold border whitespace-nowrap ${sizeClass} ${toneClass} ${className}`}
       title={
-        calc.isCombinedWithSibling
-          ? 'Biaya kurir digabung pada paket utama penerima ini (1 orang = 1 biaya)'
-          : `Biaya kurir untuk paket ini: ${calc.formattedFee}`
+        calc.isCapReachedByPerson || calc.courierFee === 0
+          ? 'Batas maksimal biaya kurir Rp 9.000 per orang sudah terpenuhi di paket lain'
+          : `Biaya kurir paket ini: ${calc.formattedFee} (maks Rp 9.000/orang)`
       }
     >
       {formatCourierFeeBadgeLabel(calc)}

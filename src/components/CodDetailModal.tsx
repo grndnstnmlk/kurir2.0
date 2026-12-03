@@ -266,15 +266,11 @@ export const CodDetailModal: React.FC<CodDetailModalProps> = ({
                     <div className="text-[11px] text-zinc-400">Biaya Kurir</div>
                     <div className="text-sm font-semibold text-zinc-900 font-mono mt-0.5 flex items-center gap-1.5 flex-wrap">
                       <span>{isCodPkg ? formatJntNumber(calc.courierFee) : '0'}</span>
-                      {isCodPkg && calc.isCombinedWithSibling ? (
-                        <span className="text-[10px] font-sans font-semibold px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          Digabung
-                        </span>
-                      ) : isCodPkg && calc.combinedPackageCount && calc.combinedPackageCount > 1 ? (
+                      {isCodPkg && calc.isCapReachedByPerson && (
                         <span className="text-[10px] font-sans font-semibold px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                          10% dari {calc.combinedPackageCount} paket
+                          Maks Rp 9rb/orang
                         </span>
-                      ) : null}
+                      )}
                     </div>
                   </div>
 

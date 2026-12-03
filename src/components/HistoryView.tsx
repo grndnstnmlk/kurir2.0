@@ -258,7 +258,7 @@ ${entry.notes ? `📝 Catatan: ${entry.notes}` : ''}
                           {pkg.isCod && pkg.codAmount > 0 && (() => {
                             const codCalc = calculatePackageCodFee(pkg, entry.packages);
                             return (
-                              <span className={`text-[10px] font-semibold block ${codCalc.isCombinedWithSibling ? 'text-amber-700' : 'text-emerald-700'}`}>
+                              <span className={`text-[10px] font-semibold block ${codCalc.isCapReachedByPerson || codCalc.courierFee === 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
                                 {formatCourierFeeBadgeLabel(codCalc)}
                               </span>
                             );
