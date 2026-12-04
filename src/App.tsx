@@ -127,11 +127,14 @@ const mergePackagesWithHouses = (
           ? match.recipientPhone
           : p.recipientPhone);
 
+      const nextKnownCount = match.deliveryCount || 1;
       const didCoordMove = p.lat !== match.lat || p.lng !== match.lng;
       if (
         didCoordMove ||
         p.proofPhotoUrl !== photo ||
-        p.recipientPhone !== nextPhone
+        p.recipientPhone !== nextPhone ||
+        p.matchedHouseId !== match.id ||
+        p.knownDeliveryCount !== nextKnownCount
       ) {
         hasChange = true;
         if (didCoordMove) coordChanged = true;
@@ -147,6 +150,8 @@ const mergePackagesWithHouses = (
           areaOrStreet: p.areaOrStreet || match.areaOrStreet,
           benchmark: p.benchmark || cleanMatchBench,
           proofPhotoUrl: photo,
+          matchedHouseId: match.id,
+          knownDeliveryCount: nextKnownCount,
         };
       }
       return p;

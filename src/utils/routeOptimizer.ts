@@ -814,16 +814,27 @@ function optimizeClusterSweep(
     clusterMap[key].push(pkg);
   });
 
-  // Hitung titik tengah (centroid) tiap cluster
+  const hasKnownHouseHistory = (pkg: DeliveryPackage): boolean =>
+    Boolean(
+      pkg.matchedHouseId ||
+        pkg.proofPhotoUrl ||
+        (pkg.knownDeliveryCount !== undefined && pkg.knownDeliveryCount > 0)
+    );
+
+  // Hitung titik tengah (centroid) dan riwayat pengantaran tiap cluster
   const clusters = Object.keys(clusterMap).map((key) => {
     const pkgs = clusterMap[key];
     const avgLat = pkgs.reduce((sum, p) => sum + p.lat, 0) / pkgs.length;
     const avgLng = pkgs.reduce((sum, p) => sum + p.lng, 0) / pkgs.length;
+    const knownPackagesCount = pkgs.filter(hasKnownHouseHistory).length;
+    const knownRatio = knownPackagesCount / Math.max(1, pkgs.length);
     return {
       key,
       packages: pkgs,
       centroidLat: avgLat,
       centroidLng: avgLng,
+      knownPackagesCount,
+      knownRatio,
       distanceFromDropPoint: calculateDistanceKm(
         dropPointLat,
         dropPointLng,
@@ -833,26 +844,43 @@ function optimizeClusterSweep(
     };
   });
 
-  // Susun cluster secara berantai dari titik posisi kurir terdekat (bukan hanya jarak ke Drop Point jauh)
-  // sehingga kurir langsung menyapu area terdekat ke area berikutnya searah tanpa memotong rute!
+  // Mulai dari area yang sudah pernah dikirim (banyak rumah tersimpan), lalu susun cluster
+  // secara berantai ke centroid terdekat tanpa bolak-balik lintas kampung.
   const result: DeliveryPackage[] = [];
   const remainingClusters = [...clusters];
   let curLat = dropPointLat;
   let curLng = dropPointLng;
+  let isFirstCluster = true;
 
   while (remainingClusters.length > 0) {
+    const anyKnownRemaining = remainingClusters.some((c) => c.knownPackagesCount > 0);
     let bestClusterIdx = 0;
-    let minCentroidDist = Infinity;
+    let bestScore = Infinity;
 
     for (let i = 0; i < remainingClusters.length; i++) {
+      const cluster = remainingClusters[i];
       const dist = calculateDistanceKm(
         curLat,
         curLng,
-        remainingClusters[i].centroidLat,
-        remainingClusters[i].centroidLng
+        cluster.centroidLat,
+        cluster.centroidLng
       );
-      if (dist < minCentroidDist) {
-        minCentroidDist = dist;
+
+      if (isFirstCluster && anyKnownRemaining && cluster.knownPackagesCount === 0) {
+        continue;
+      }
+
+      // Pada area pembuka, utamakan cluster yang sudah dikenal (punya riwayat rumah tersimpan)
+      // dengan menjaga kedekatan jarak agar rute tetap efisien.
+      const familiarityBonus = isFirstCluster
+        ? cluster.knownRatio * 1.2 + Math.min(cluster.knownPackagesCount, 12) * 0.08
+        : cluster.knownPackagesCount > 0
+        ? 0.25 + cluster.knownRatio * 0.35
+        : 0;
+
+      const score = dist - familiarityBonus;
+      if (score < bestScore) {
+        bestScore = score;
         bestClusterIdx = i;
       }
     }
@@ -870,6 +898,7 @@ function optimizeClusterSweep(
       curLat = lastPkg.lat;
       curLng = lastPkg.lng;
     }
+    isFirstCluster = false;
   }
 
   return result;

@@ -28,6 +28,8 @@ export interface DeliveryPackage {
   returnReason?: string; // Misal: "Permintaan Pembeli (Retur Saja)" | "Ditolak / Batal Pesan" | "Tidak Merespon (3x Percobaan)"
   autoReturnBypassed?: boolean; // Jika kurir membatalkan status otomatis retur secara manual
   deliveryAttempts?: number; // 1, 2, 3 (percobaan antaran)
+  matchedHouseId?: string; // ID rumah tersimpan jika penerima pernah dikirim sebelumnya
+  knownDeliveryCount?: number; // Riwayat jumlah antaran ke titik rumah tersimpan
 }
 
 export interface CourierSettings {
