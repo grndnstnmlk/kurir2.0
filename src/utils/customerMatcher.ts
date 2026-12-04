@@ -483,14 +483,25 @@ export function findReferenceHouseByAddress(
 ): { house: SavedHousePoint; score: number; overlapCount: number } | undefined {
   if (!houses || houses.length === 0 || !pkg || !pkg.fullAddress) return undefined;
 
+  const pkgFeatures = extractAddressFeatures(pkg.fullAddress);
   let best: { house: SavedHousePoint; score: number; overlapCount: number } | undefined;
 
   for (const house of houses) {
     if (!house.lat || !house.lng || Math.abs(house.lat) < 1 || Math.abs(house.lng) < 1) {
       continue;
     }
+    const houseFeatures = extractAddressFeatures(house.fullAddress);
     const addrCheck = addressesMatchForCustomer(house.fullAddress, pkg.fullAddress);
-    if (addrCheck.conflict || !addrCheck.matched || addrCheck.overlapCount < 1) {
+    if (addrCheck.conflict || !addrCheck.matched) {
+      continue;
+    }
+
+    // Jika paket menyebutkan dusun secara jelas, rumah referensi WAJIB di dusun yang sama
+    if (pkgFeatures.dusuns.length > 0) {
+      const sameDusun = pkgFeatures.dusuns.some((d) => houseFeatures.dusuns.includes(d));
+      if (!sameDusun) continue;
+    } else if (addrCheck.overlapCount < 2) {
+      // Tanpa kecocokan dusun eksplisit, butuh minimal 2 token jalan/patokan yang sama agar tidak meleset
       continue;
     }
 
@@ -510,6 +521,84 @@ export function findReferenceHouseByAddress(
   }
 
   return best;
+}
+
+/**
+ * Mengelompokkan paket ke nama daerah/dusun nyata berdasarkan teks alamat asli
+ * (memisahkan Dusun Lunas, Dusun Gilin, Masjid Al-Furqon, Dusun Tinjang,
+ * Dusun Bandaran & Dermaga, Dusun Mayang, dan Jalan Raya Branta & Pasar).
+ */
+export function classifyDeliveryArea(
+  pkg: Pick<DeliveryPackage, 'fullAddress' | 'benchmark'>,
+  matchedHouse?: SavedHousePoint
+): string {
+  const classifyText = (rawText?: string): string | null => {
+    const s = (rawText || '').toLowerCase();
+    if (!s.trim()) return null;
+
+    // 1. Dusun Lunas (disatukan semua area Balai Desa, Gg. Anggrek, Es Batu, Bowo Cell, Bongkaran, Rujak Kelang Lek Bibeh)
+    if (
+      /\b(lunas|lusan|balai\s*desa|ketimur\s*balai|timur\s*balai|gg\.?\s*ang+rek|gang\s*ang+rek|gg\.?\s*melati|gang\s*melati|es\s*batu|es\s*balok|bowo\s*cell|bongkaran|lek\s*bibeh|bibah|ria\s*firda|alghani|branta\s*diesel|pom\s*mini|grobak\s*molen|aba\s*hasin)\b/i.test(
+        s
+      )
+    ) {
+      return 'Dusun Lunas';
+    }
+
+    // 2. Masjid Al-Furqon (terpisah dari Dusun Gilin & Jalan Raya Branta)
+    if (/\b(al[- ]?furq[oa]n|alfurq[oa]n)\b/i.test(s)) {
+      return 'Masjid Al-Furqon';
+    }
+
+    // 3. Dusun Tinjang (terpisah dari Dusun Lunas & Jalan Raya Branta)
+    if (/\b(tinjang|tk\.?\s*al[- ]?am[ie]+n|masjid\s*al[- ]?amin|sdn\s*branta)\b/i.test(s)) {
+      return 'Dusun Tinjang';
+    }
+
+    // 4. Dusun Gilin (terpisah dari Masjid Al-Furqon & Jalan Raya Branta)
+    if (/\b(gilin|giling|nurul\s*gh[ao]mam|pertelon|nyai?\s*candi|nyah\s*candih|jamalia|kampung\s*kb|hasil\s*murni)\b/i.test(s)) {
+      return 'Dusun Gilin';
+    }
+
+    // 5. Jalan Raya Branta & Pasar (terpisah dari Gilin, Al-Furqon, dan Dusun Mayang)
+    if (
+      /\b(jalan\s*raya|jl\.?\s*raya|jln\.?\s*raya|pasar\s*branta|pegadaian|toko\s*apotek|branta\s*p[ae]s[iu]sir\s*no\.?\s*1)\b/i.test(
+        s
+      )
+    ) {
+      return 'Jalan Raya Branta & Pasar';
+    }
+
+    // 6. Dusun Mayang
+    if (/\b(mayang|shafira)\b/i.test(s)) {
+      return 'Dusun Mayang';
+    }
+
+    // 7. Dusun Bandaran & Dermaga (Bandaran, Dusun Tengah, Dermaga, Muhalli, Pos Portal, Violet, Miski, Gang Macho)
+    if (
+      /\b(bandaran|dusun\s*tengah|dsn\.?\s*tengah|al[- ]?kautsar|miski|violet|macho|mahco|muhalli|dermaga|pos\s*portal|pelabuhan|sinol|ratna)\b/i.test(
+        s
+      )
+    ) {
+      return 'Dusun Bandaran & Dermaga';
+    }
+
+    return null;
+  };
+
+  const directMatch =
+    classifyText(pkg.fullAddress) || classifyText(pkg.benchmark);
+  if (directMatch) return directMatch;
+
+  if (matchedHouse) {
+    const houseMatch =
+      classifyText(matchedHouse.fullAddress) ||
+      classifyText(matchedHouse.benchmark) ||
+      classifyText(matchedHouse.areaOrStreet);
+    if (houseMatch) return houseMatch;
+  }
+
+  return 'Branta Pesisir (Umum)';
 }
 
 /**

@@ -49,6 +49,7 @@ import {
 } from './utils/houseManager';
 import {
   autoResolveUnmaskedPhone,
+  classifyDeliveryArea,
   findReferenceHouseByAddress,
   isMaskedPhone,
   isSamePackageRecipient,
@@ -129,13 +130,18 @@ const mergePackagesWithHouses = (
           : p.recipientPhone);
 
       const nextKnownCount = match.deliveryCount || 1;
+      const resolvedArea = classifyDeliveryArea(p, match);
+      const isLegacyMergedZone = /^\d+\.\s+/.test(p.areaOrStreet || '');
+      const nextArea =
+        !p.areaOrStreet || isLegacyMergedZone ? resolvedArea : p.areaOrStreet;
       const didCoordMove = p.lat !== match.lat || p.lng !== match.lng;
       if (
         didCoordMove ||
         p.proofPhotoUrl !== photo ||
         p.recipientPhone !== nextPhone ||
         p.matchedHouseId !== match.id ||
-        p.knownDeliveryCount !== nextKnownCount
+        p.knownDeliveryCount !== nextKnownCount ||
+        p.areaOrStreet !== nextArea
       ) {
         hasChange = true;
         if (didCoordMove) coordChanged = true;
@@ -148,7 +154,7 @@ const mergePackagesWithHouses = (
           recipientPhone: nextPhone,
           lat: match.lat,
           lng: match.lng,
-          areaOrStreet: p.areaOrStreet || match.areaOrStreet,
+          areaOrStreet: nextArea,
           benchmark: p.benchmark || cleanMatchBench,
           proofPhotoUrl: photo,
           matchedHouseId: match.id,
@@ -162,34 +168,38 @@ const mergePackagesWithHouses = (
     // di jalan / gang / patokan yang sama agar ikut jalur antaran searah tanpa bolak-balik.
     const nextPhone = resolvedPhone && resolvedPhone !== p.recipientPhone ? resolvedPhone : p.recipientPhone;
     const phoneChanged = nextPhone !== p.recipientPhone;
-    if (p.status === 'pending' && !p.proofPhotoUrl) {
-      const refMatch = findReferenceHouseByAddress(houses, p);
-      if (refMatch) {
-        const distFromRefKm = calculateDistanceKm(p.lat, p.lng, refMatch.house.lat, refMatch.house.lng);
-        if (distFromRefKm > 0.12) {
-          const personSeed = `${p.recipientName.replace(/\(.*?\)/g, '').trim().toLowerCase()}:${p.recipientPhone.slice(-4)}`;
-          const [refLat, refLng] = jitterAroundReferencePin(
-            refMatch.house.lat,
-            refMatch.house.lng,
-            personSeed
-          );
-          hasChange = true;
-          coordChanged = true;
-          return {
-            ...p,
-            recipientPhone: nextPhone,
-            lat: refLat,
-            lng: refLng,
-          };
-        }
+    const isLegacyMergedZone = /^\d+\.\s+/.test(p.areaOrStreet || '');
+    const refMatch = p.status === 'pending' && !p.proofPhotoUrl ? findReferenceHouseByAddress(houses, p) : undefined;
+    const nextArea = !p.areaOrStreet || isLegacyMergedZone ? classifyDeliveryArea(p, refMatch?.house) : p.areaOrStreet;
+    const areaChanged = nextArea !== p.areaOrStreet;
+
+    if (refMatch) {
+      const distFromRefKm = calculateDistanceKm(p.lat, p.lng, refMatch.house.lat, refMatch.house.lng);
+      if (distFromRefKm > 0.12) {
+        const personSeed = `${p.recipientName.replace(/\(.*?\)/g, '').trim().toLowerCase()}:${p.recipientPhone.slice(-4)}`;
+        const [refLat, refLng] = jitterAroundReferencePin(
+          refMatch.house.lat,
+          refMatch.house.lng,
+          personSeed
+        );
+        hasChange = true;
+        coordChanged = true;
+        return {
+          ...p,
+          recipientPhone: nextPhone,
+          areaOrStreet: nextArea,
+          lat: refLat,
+          lng: refLng,
+        };
       }
     }
 
-    if (phoneChanged) {
+    if (phoneChanged || areaChanged) {
       hasChange = true;
       return {
         ...p,
         recipientPhone: nextPhone,
+        areaOrStreet: nextArea,
       };
     }
     return p;

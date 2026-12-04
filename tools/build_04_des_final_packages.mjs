@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
+  classifyDeliveryArea,
   findMatchingHouseEnhanced,
   findReferenceHouseByAddress,
   isMaskedPhone,
@@ -241,31 +242,27 @@ function jitter(lat, lng, seedStr) {
   return [Number((lat + dLat).toFixed(6)), Number((lng + dLng).toFixed(6))];
 }
 
-function assignGeographicZone(lat, lng) {
-  if (lng >= 113.4500 && lat <= -7.2202) {
-    return '3. Tinjang, Balai Desa, Dusun Lunas & TPI';
-  }
-  if (lng < 113.4500 && lat <= -7.2198) {
-    return '2. Bandaran, Violet, Miski, Gang Macho & Muhalli';
-  }
-  if (lat > -7.2194 && lng < 113.4497) {
-    return '1. Pegadaian, Pasar, TK Al-Amin & Gilin Barat';
-  }
-  return '4. Dusun Gilin, Al-Furqon & Jalan Raya Branta';
-}
-
 function fallbackCenterByAddress(addr, name) {
   const s = `${addr} ${name}`.toLowerCase();
-  if (/lunas|balai desa|bongkaran|es batu|anggrek|rujak kelang|tpi|dermaga|muhalli|ratna sari|shafira|bibeh/.test(s)) {
-    return /dermaga|muhalli|bandaran|tpi|ratna|bibeh|shafira/.test(s) ? [-7.2220, 113.4494] : [-7.2214, 113.4506];
+  if (/lunas|lusan|balai desa|bongkaran|es batu|anggrek|es balok|bowo cell|bibeh|ria firda|alghani/.test(s)) {
+    return [-7.2214, 113.4506];
   }
-  if (/gilin|furqon|tk\.?\s*al|al[- ]?amin|ghomam/.test(s)) {
-    return [-7.2192, 113.4496];
+  if (/bandaran|dermaga|muhalli|tpi|ratna sari|miski|violet|macho/.test(s)) {
+    return [-7.2220, 113.4492];
   }
-  if (/tinjang|sdn branta|winarsih|bidan/.test(s)) {
+  if (/furq[oa]n/.test(s)) {
+    return [-7.2195, 113.4503];
+  }
+  if (/gilin|giling|ghomam|pertelon|hasil murni/.test(s)) {
+    return [-7.2188, 113.4498];
+  }
+  if (/tinjang|tk\.?\s*al|al[- ]?amin|sdn branta|winarsih|bidan/.test(s)) {
     return [-7.2188, 113.4500];
   }
-  return [-7.2202, 113.4498];
+  if (/mayang|shafira/.test(s)) {
+    return [-7.2175, 113.4504];
+  }
+  return [-7.2194, 113.4494];
 }
 
 let exactHouseCount = 0;
@@ -336,6 +333,7 @@ const packages = stops.map((stop) => {
   const personSeed = `${recipientName.replace(/\(.*?\)/g, '').trim().toLowerCase()}:${recipientPhone.slice(-4)}`;
   const exactMatch = findMatchingHouseEnhanced(houses, pkg);
 
+  let refHouseUsed;
   if (exactMatch) {
     exactHouseCount++;
     pkg.lat = exactMatch.lat;
@@ -349,6 +347,7 @@ const packages = stops.map((stop) => {
     const refMatch = findReferenceHouseByAddress(houses, pkg);
     if (refMatch) {
       refHouseCount++;
+      refHouseUsed = refMatch.house;
       const [jLat, jLng] = jitter(refMatch.house.lat, refMatch.house.lng, personSeed);
       pkg.lat = jLat;
       pkg.lng = jLng;
@@ -365,7 +364,7 @@ const packages = stops.map((stop) => {
     }
   }
 
-  pkg.areaOrStreet = assignGeographicZone(pkg.lat, pkg.lng);
+  pkg.areaOrStreet = classifyDeliveryArea(pkg, exactMatch || refHouseUsed);
   return pkg;
 });
 

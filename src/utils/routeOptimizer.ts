@@ -899,11 +899,21 @@ function sweepClustersByArea(
     }
 
     const nextCluster = remainingClusters.splice(bestClusterIdx, 1)[0];
-    const sortedClusterPkgs = solveOpenTour2Opt(
-      curLat,
-      curLng,
-      nextCluster.packages
-    );
+    const clusterKnown = nextCluster.packages.filter(hasPackageDeliveryData);
+    const clusterNew = nextCluster.packages.filter((p) => !hasPackageDeliveryData(p));
+
+    // Di DALAM setiap daerah, utamakan paket yang sudah ada datanya dulu, lalu langsung tuntaskan
+    // sisa paket di daerah yang sama sebelum pindah ke daerah lain (1 daerah disatukan tuntas).
+    let sortedClusterPkgs: DeliveryPackage[];
+    if (clusterKnown.length > 0 && clusterNew.length > 0) {
+      const orderedKnown = solveOpenTour2Opt(curLat, curLng, clusterKnown);
+      const lastKnown = orderedKnown[orderedKnown.length - 1];
+      const orderedNew = solveOpenTour2Opt(lastKnown.lat, lastKnown.lng, clusterNew);
+      sortedClusterPkgs = [...orderedKnown, ...orderedNew];
+    } else {
+      sortedClusterPkgs = solveOpenTour2Opt(curLat, curLng, nextCluster.packages);
+    }
+
     result.push(...sortedClusterPkgs);
 
     if (sortedClusterPkgs.length > 0) {
@@ -918,42 +928,17 @@ function sweepClustersByArea(
 }
 
 /**
- * 2. Algoritma Cluster Sweep (Prioritas Data Tersimpan + Tersusun per Area Searah):
- * Tahap 1: Mengantar semua paket yang SUDAH ADA DATANYA (rumah tersimpan/foto/HP) per area searah.
- * Tahap 2: Melanjutkan ke paket baru yang belum ada datanya dari titik akhir tahap 1 tanpa bolak-balik.
+ * 2. Algoritma Cluster Sweep (Satu Daerah Disatukan Tuntas + Prioritas Data Tersimpan):
+ * Menyatukan seluruh paket dalam 1 dusun/daerah (misal Dusun Lunas disatukan penuh),
+ * mendahulukan paket yang sudah punya data rumah/HP di dalam daerah tersebut,
+ * lalu berpindah ke daerah terdekat secara searah tanpa bolak-balik.
  */
 function optimizeClusterSweep(
   packages: DeliveryPackage[],
   dropPointLat: number,
   dropPointLng: number
 ): DeliveryPackage[] {
-  const withData = packages.filter(hasPackageDeliveryData);
-  const withoutData = packages.filter((p) => !hasPackageDeliveryData(p));
-
-  if (withData.length === 0 || withoutData.length === 0) {
-    return sweepClustersByArea(
-      packages,
-      dropPointLat,
-      dropPointLng,
-      withData.length > 0
-    );
-  }
-
-  const orderedKnown = sweepClustersByArea(
-    withData,
-    dropPointLat,
-    dropPointLng,
-    true
-  );
-  const lastKnown = orderedKnown[orderedKnown.length - 1];
-  const orderedNew = sweepClustersByArea(
-    withoutData,
-    lastKnown.lat,
-    lastKnown.lng,
-    false
-  );
-
-  return [...orderedKnown, ...orderedNew];
+  return sweepClustersByArea(packages, dropPointLat, dropPointLng, true);
 }
 
 /**
