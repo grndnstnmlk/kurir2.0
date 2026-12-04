@@ -4,9 +4,10 @@ import { fileURLToPath } from 'url';
 import {
   findMatchingHouseEnhanced,
   findReferenceHouseByAddress,
+  isMaskedPhone,
 } from '../src/utils/customerMatcher.ts';
 import {
-  optimizeDeliveryRoute,
+  optimizePendingRouteOnly,
   calculateTotalRouteDistanceKm,
   countRouteIntersections,
 } from '../src/utils/routeOptimizer.ts';
@@ -334,6 +335,9 @@ const packages = stops.map((stop) => {
     pkg.lng = exactMatch.lng;
     pkg.matchedHouseId = exactMatch.id;
     pkg.knownDeliveryCount = exactMatch.deliveryCount || 1;
+    if (isMaskedPhone(pkg.recipientPhone) && !isMaskedPhone(exactMatch.recipientPhone)) {
+      pkg.recipientPhone = exactMatch.recipientPhone;
+    }
   } else {
     const refMatch = findReferenceHouseByAddress(houses, pkg);
     if (refMatch) {
@@ -364,7 +368,7 @@ const dropLng = 113.4819;
 const beforeDist = calculateTotalRouteDistanceKm(dropLat, dropLng, packages);
 const beforeCross = countRouteIntersections(dropLat, dropLng, packages);
 
-const optimized = optimizeDeliveryRoute(packages, dropLat, dropLng, 'cluster-sweep');
+const optimized = optimizePendingRouteOnly(packages, dropLat, dropLng, 'cluster-sweep');
 
 const afterDist = calculateTotalRouteDistanceKm(dropLat, dropLng, optimized);
 const afterCross = countRouteIntersections(dropLat, dropLng, optimized);

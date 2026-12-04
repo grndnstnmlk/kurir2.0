@@ -201,7 +201,7 @@ function shareMeaningfulNameWord(nameA?: string, nameB?: string): boolean {
 const ADDRESS_STOPWORDS = new Set([
   'tlanakan', 'pamekasan', 'branta', 'pesisir', 'pasisir', 'pasusir', 'pasiser', 'paseser', 'brenta',
   'kabupaten', 'kab', 'kecamatan', 'kec', 'kelurahan', 'kel', 'indonesia',
-  'jawa', 'timur', 'madura', 'pulau', 'desa', 'dusun', 'dsn', 'jalan', 'jln',
+  'jawa', 'timur', 'madura', 'pulau', 'desa', 'dusun', 'dsn', 'kampung', 'jalan', 'jln',
   'jl', 'jin', 'raya', 'rumah', 'depan', 'belakang', 'belang', 'samping',
   'dekat', 'deket', 'sebelah', 'arah', 'masuk', 'gang', 'gank', 'gag', 'gg',
   'pagar', 'warna', 'lurus', 'belok', 'kiri', 'kanan', 'pertigaan', 'perempatan',
@@ -218,6 +218,8 @@ export function normalizeAddressText(addr?: string): string {
   return (addr || '')
     .toLowerCase()
     .replace(/\bpasisir\b|\bpasusir\b|\bpasiser\b|\bpaseser\b/g, 'pesisir')
+    .replace(/\bpemekasan\b|\bpmekasan\b/g, 'pamekasan')
+    .replace(/\bgiling\b/g, 'gilin')
     .replace(/\bfurgon\b/g, 'furqon')
     .replace(/\bangrek\b/g, 'anggrek')
     .replace(/\bmaco\b|\bmahco\b/g, 'macho')

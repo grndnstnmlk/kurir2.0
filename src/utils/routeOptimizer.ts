@@ -1,5 +1,5 @@
 import type { DeliveryPackage, RouteStrategy } from '../types';
-import { isSamePackageRecipient } from './customerMatcher';
+import { isMaskedPhone, isSamePackageRecipient } from './customerMatcher';
 
 /**
  * Format angka ke format mata uang Rupiah Indonesia (Rp xx.xxx)
@@ -707,21 +707,32 @@ function solveOpenTour2Opt(
 }
 
 /**
- * 1. Algoritma Optimal TSP (Hemat Waktu & Anti Bolak-Balik) - Rekomendasi Utama:
- * Menggabungkan Nearest Insertion + 2-Opt Local Search untuk menghasilkan rute
- * dengan jarak tempuh paling minim dan ZERO self-intersections.
+ * Menentukan apakah paket sudah memiliki data pendukung pengiriman
+ * (titik rumah tersimpan, foto rumah, riwayat pengantaran, atau nomor HP asli terbuka).
  */
-function optimizeTspNoBacktrack(
+export function hasPackageDeliveryData(pkg: DeliveryPackage): boolean {
+  return Boolean(
+    pkg.matchedHouseId ||
+      pkg.proofPhotoUrl ||
+      (pkg.knownDeliveryCount !== undefined && pkg.knownDeliveryCount > 0) ||
+      (pkg.recipientPhone && !isMaskedPhone(pkg.recipientPhone))
+  );
+}
+
+/**
+ * Mengurutkan satu sub-kumpulan paket dengan Nearest Insertion + 2-Opt dari titik awal tertentu.
+ */
+function solveNearestTspOpenTour(
   packages: DeliveryPackage[],
-  dropPointLat: number,
-  dropPointLng: number
+  startLat: number,
+  startLng: number
 ): DeliveryPackage[] {
+  if (packages.length <= 1) return [...packages];
   const remaining = [...packages];
   const tour: DeliveryPackage[] = [];
 
-  // Langkah 1: Greedy Nearest Insertion awal
-  let curLat = dropPointLat;
-  let curLng = dropPointLng;
+  let curLat = startLat;
+  let curLng = startLng;
 
   while (remaining.length > 0) {
     let bestIdx = 0;
@@ -744,8 +755,34 @@ function optimizeTspNoBacktrack(
     curLng = nextPkg.lng;
   }
 
-  // Langkah 2: 2-Opt Swap untuk menghilangkan semua jalur silang
-  return solveOpenTour2Opt(dropPointLat, dropPointLng, tour);
+  return solveOpenTour2Opt(startLat, startLng, tour);
+}
+
+/**
+ * 1. Algoritma Optimal TSP (Hemat Waktu & Anti Bolak-Balik):
+ * Mendahulukan paket yang sudah punya data rumah/HP agar cepat selesai,
+ * lalu melanjutkan ke paket baru dengan Nearest Insertion + 2-Opt.
+ */
+function optimizeTspNoBacktrack(
+  packages: DeliveryPackage[],
+  dropPointLat: number,
+  dropPointLng: number
+): DeliveryPackage[] {
+  const withData = packages.filter(hasPackageDeliveryData);
+  const withoutData = packages.filter((p) => !hasPackageDeliveryData(p));
+
+  if (withData.length === 0 || withoutData.length === 0) {
+    return solveNearestTspOpenTour(packages, dropPointLat, dropPointLng);
+  }
+
+  const orderedKnown = solveNearestTspOpenTour(withData, dropPointLat, dropPointLng);
+  const lastKnown = orderedKnown[orderedKnown.length - 1];
+  const orderedNew = solveNearestTspOpenTour(
+    withoutData,
+    lastKnown.lat,
+    lastKnown.lng
+  );
+  return [...orderedKnown, ...orderedNew];
 }
 
 export interface AreaClusterGroup {
@@ -789,71 +826,47 @@ export function groupPackagesByArea(packages: DeliveryPackage[]): AreaClusterGro
 }
 
 /**
- * 2. Algoritma Cluster Sweep (Tersusun per Dusun / Blok - Satu Arah):
- * Mengelompokkan paket berdasarkan Dusun / Area jalan utama.
- * Kurir menyelesaikan SEMUA paket dalam 1 dusun sampai tuntas sebelum pindah
- * ke dusun berikutnya dalam koridor satu arah yang berurutan.
+ * Menyapu sub-kumpulan paket per cluster/area secara berantai searah dari titik awal.
  */
-function optimizeClusterSweep(
+function sweepClustersByArea(
   packages: DeliveryPackage[],
-  dropPointLat: number,
-  dropPointLng: number
+  startLat: number,
+  startLng: number,
+  preferMostKnownFirst: boolean
 ): DeliveryPackage[] {
-  // Kelompokkan paket berdasarkan area/dusun
-  const clusterMap: Record<string, DeliveryPackage[]> = {};
+  if (packages.length <= 1) return [...packages];
 
+  const clusterMap: Record<string, DeliveryPackage[]> = {};
   packages.forEach((pkg) => {
-    // Normalisasi nama dusun / jalan
-    let key = pkg.areaOrStreet.trim();
-    if (!key) {
-      key = 'Lainnya';
-    }
+    const key = pkg.areaOrStreet.trim() || 'Lainnya';
     if (!clusterMap[key]) {
       clusterMap[key] = [];
     }
     clusterMap[key].push(pkg);
   });
 
-  const hasKnownHouseHistory = (pkg: DeliveryPackage): boolean =>
-    Boolean(
-      pkg.matchedHouseId ||
-        pkg.proofPhotoUrl ||
-        (pkg.knownDeliveryCount !== undefined && pkg.knownDeliveryCount > 0)
-    );
-
-  // Hitung titik tengah (centroid) dan riwayat pengantaran tiap cluster
   const clusters = Object.keys(clusterMap).map((key) => {
     const pkgs = clusterMap[key];
     const avgLat = pkgs.reduce((sum, p) => sum + p.lat, 0) / pkgs.length;
     const avgLng = pkgs.reduce((sum, p) => sum + p.lng, 0) / pkgs.length;
-    const knownPackagesCount = pkgs.filter(hasKnownHouseHistory).length;
-    const knownRatio = knownPackagesCount / Math.max(1, pkgs.length);
+    const knownCount = pkgs.filter(hasPackageDeliveryData).length;
     return {
       key,
       packages: pkgs,
       centroidLat: avgLat,
       centroidLng: avgLng,
-      knownPackagesCount,
-      knownRatio,
-      distanceFromDropPoint: calculateDistanceKm(
-        dropPointLat,
-        dropPointLng,
-        avgLat,
-        avgLng
-      ),
+      knownCount,
+      knownRatio: knownCount / Math.max(1, pkgs.length),
     };
   });
 
-  // Mulai dari area yang sudah pernah dikirim (banyak rumah tersimpan), lalu susun cluster
-  // secara berantai ke centroid terdekat tanpa bolak-balik lintas kampung.
   const result: DeliveryPackage[] = [];
   const remainingClusters = [...clusters];
-  let curLat = dropPointLat;
-  let curLng = dropPointLng;
+  let curLat = startLat;
+  let curLng = startLng;
   let isFirstCluster = true;
 
   while (remainingClusters.length > 0) {
-    const anyKnownRemaining = remainingClusters.some((c) => c.knownPackagesCount > 0);
     let bestClusterIdx = 0;
     let bestScore = Infinity;
 
@@ -866,19 +879,13 @@ function optimizeClusterSweep(
         cluster.centroidLng
       );
 
-      if (isFirstCluster && anyKnownRemaining && cluster.knownPackagesCount === 0) {
-        continue;
-      }
+      // Pada area pembuka yang punya data, pilih koridor utama (banyak rumah tersimpan)
+      const knownBonus =
+        preferMostKnownFirst && isFirstCluster
+          ? Math.min(cluster.knownCount, 20) * 0.25 + cluster.knownRatio * 1.2
+          : 0;
 
-      // Pada area pembuka, utamakan cluster yang sudah dikenal (punya riwayat rumah tersimpan)
-      // dengan menjaga kedekatan jarak agar rute tetap efisien.
-      const familiarityBonus = isFirstCluster
-        ? cluster.knownRatio * 1.2 + Math.min(cluster.knownPackagesCount, 12) * 0.08
-        : cluster.knownPackagesCount > 0
-        ? 0.25 + cluster.knownRatio * 0.35
-        : 0;
-
-      const score = dist - familiarityBonus;
+      const score = dist - knownBonus;
       if (score < bestScore) {
         bestScore = score;
         bestClusterIdx = i;
@@ -902,6 +909,45 @@ function optimizeClusterSweep(
   }
 
   return result;
+}
+
+/**
+ * 2. Algoritma Cluster Sweep (Prioritas Data Tersimpan + Tersusun per Area Searah):
+ * Tahap 1: Mengantar semua paket yang SUDAH ADA DATANYA (rumah tersimpan/foto/HP) per area searah.
+ * Tahap 2: Melanjutkan ke paket baru yang belum ada datanya dari titik akhir tahap 1 tanpa bolak-balik.
+ */
+function optimizeClusterSweep(
+  packages: DeliveryPackage[],
+  dropPointLat: number,
+  dropPointLng: number
+): DeliveryPackage[] {
+  const withData = packages.filter(hasPackageDeliveryData);
+  const withoutData = packages.filter((p) => !hasPackageDeliveryData(p));
+
+  if (withData.length === 0 || withoutData.length === 0) {
+    return sweepClustersByArea(
+      packages,
+      dropPointLat,
+      dropPointLng,
+      withData.length > 0
+    );
+  }
+
+  const orderedKnown = sweepClustersByArea(
+    withData,
+    dropPointLat,
+    dropPointLng,
+    true
+  );
+  const lastKnown = orderedKnown[orderedKnown.length - 1];
+  const orderedNew = sweepClustersByArea(
+    withoutData,
+    lastKnown.lat,
+    lastKnown.lng,
+    false
+  );
+
+  return [...orderedKnown, ...orderedNew];
 }
 
 /**
@@ -1028,22 +1074,23 @@ export function optimizePendingRouteOnly(
   dropPointLng: number,
   strategy: RouteStrategy = 'cluster-sweep'
 ): DeliveryPackage[] {
-  const completed = packages.filter((p) => p.status === 'delivered' || p.status === 'returned');
+  const delivered = packages.filter((p) => p.status === 'delivered');
+  const returned = packages.filter((p) => p.status === 'returned');
   const activePending = packages.filter((p) => p.status !== 'delivered' && p.status !== 'returned');
 
   if (activePending.length <= 1) {
-    return [...completed, ...activePending].map((pkg, idx) => ({
+    return [...delivered, ...activePending, ...returned].map((pkg, idx) => ({
       ...pkg,
       orderIndex: idx + 1,
     }));
   }
 
-  const lastDelivered = [...completed].reverse().find((p) => p.status === 'delivered');
+  const lastDelivered = delivered.length > 0 ? delivered[delivered.length - 1] : undefined;
   const anchorLat = lastDelivered?.lat || dropPointLat;
   const anchorLng = lastDelivered?.lng || dropPointLng;
 
   const optimizedPending = optimizeDeliveryRoute(activePending, anchorLat, anchorLng, strategy);
-  return [...completed, ...optimizedPending].map((pkg, idx) => ({
+  return [...delivered, ...optimizedPending, ...returned].map((pkg, idx) => ({
     ...pkg,
     orderIndex: idx + 1,
   }));
