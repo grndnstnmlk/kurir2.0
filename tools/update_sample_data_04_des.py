@@ -125,6 +125,8 @@ for zone_name, pkgs in zones.items():
         lines.append(f"    status: {j(p['status'])},")
         if p.get('statusNotes'):
             lines.append(f"    statusNotes: {j(p['statusNotes'])},")
+        if p.get('deliveredAt'):
+            lines.append(f"    deliveredAt: {j(p['deliveredAt'])},")
         if p.get('returnedAt'):
             lines.append(f"    returnedAt: {j(p['returnedAt'])},")
         if p.get('returnReason'):

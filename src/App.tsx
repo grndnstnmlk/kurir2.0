@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS,
   INITIAL_SAMPLE_PACKAGES,
   INITIAL_SAMPLE_HISTORY,
+  ACTIVE_DELIVERY_DATE,
   ACTIVE_DELIVERY_LABEL,
 } from './utils/sampleData';
 import {
@@ -397,11 +398,18 @@ export function App() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Jika masih sampel lama (<= 6 paket atau data dummy), perbarui ke batch terbaru
+          const activeDateCompact = ACTIVE_DELIVERY_DATE.replace(/-/g, '');
+          const hasCurrentBatchPackage = parsed.some(
+            (p) =>
+              (typeof p?.id === 'string' && p.id.includes(activeDateCompact)) ||
+              (typeof p?.createdAt === 'string' && p.createdAt.slice(0, 10) >= ACTIVE_DELIVERY_DATE)
+          );
+          // Jika masih sampel lama atau cache dari tanggal sebelum hari ini, perbarui ke batch terbaru
           if (
             parsed[0]?.fullAddress?.includes('Menteng') ||
             parsed[0]?.id?.startsWith('pkg-branta-') ||
-            parsed.length <= 6
+            parsed.length <= 6 ||
+            !hasCurrentBatchPackage
           ) {
             return applyAutoReturnRules(
               optimizeDeliveryRoute(

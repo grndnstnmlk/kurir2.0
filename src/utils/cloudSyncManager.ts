@@ -85,9 +85,17 @@ export async function pushSessionToCloud(
   settings?: CourierSettings
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    // Strip base64 proofPhotoUrl data URIs agar payload realtime ringan (<50 KB)
+    // dan tidak gagal/timeout di jaringan seluler HP (foto sudah tersimpan di saved_houses).
+    const compactPackages = packages.map((pkg) =>
+      pkg.proofPhotoUrl && pkg.proofPhotoUrl.startsWith('data:')
+        ? { ...pkg, proofPhotoUrl: undefined }
+        : pkg
+    );
+
     const payload = {
       session_id: sessionId,
-      packages: packages as any,
+      packages: compactPackages as any,
       settings: (settings || {}) as any,
       last_device: `${getDeviceTypeLabel()} [${CLIENT_ID}]`,
       updated_at: new Date().toISOString(),
