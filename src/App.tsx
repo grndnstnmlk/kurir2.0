@@ -131,9 +131,14 @@ const mergePackagesWithHouses = (
 
       const nextKnownCount = match.deliveryCount || 1;
       const resolvedArea = classifyDeliveryArea(p, match);
-      const isLegacyMergedZone = /^\d+\.\s+/.test(p.areaOrStreet || '');
-      const nextArea =
-        !p.areaOrStreet || isLegacyMergedZone ? resolvedArea : p.areaOrStreet;
+      const isGenericOrMergedZone =
+        !p.areaOrStreet ||
+        /^\d+\.\s+/.test(p.areaOrStreet) ||
+        p.areaOrStreet.includes('&') ||
+        ['Dusun Lunas', 'Dusun Tinjang', 'Dusun Gilin', 'Branta Pesisir', 'Branta Pesisir (Umum)'].includes(
+          p.areaOrStreet
+        );
+      const nextArea = isGenericOrMergedZone ? resolvedArea : p.areaOrStreet;
       const didCoordMove = p.lat !== match.lat || p.lng !== match.lng;
       if (
         didCoordMove ||
@@ -168,9 +173,15 @@ const mergePackagesWithHouses = (
     // di jalan / gang / patokan yang sama agar ikut jalur antaran searah tanpa bolak-balik.
     const nextPhone = resolvedPhone && resolvedPhone !== p.recipientPhone ? resolvedPhone : p.recipientPhone;
     const phoneChanged = nextPhone !== p.recipientPhone;
-    const isLegacyMergedZone = /^\d+\.\s+/.test(p.areaOrStreet || '');
+    const isGenericOrMergedZone =
+      !p.areaOrStreet ||
+      /^\d+\.\s+/.test(p.areaOrStreet) ||
+      p.areaOrStreet.includes('&') ||
+      ['Dusun Lunas', 'Dusun Tinjang', 'Dusun Gilin', 'Branta Pesisir', 'Branta Pesisir (Umum)'].includes(
+        p.areaOrStreet
+      );
     const refMatch = p.status === 'pending' && !p.proofPhotoUrl ? findReferenceHouseByAddress(houses, p) : undefined;
-    const nextArea = !p.areaOrStreet || isLegacyMergedZone ? classifyDeliveryArea(p, refMatch?.house) : p.areaOrStreet;
+    const nextArea = isGenericOrMergedZone ? classifyDeliveryArea(p, refMatch?.house) : p.areaOrStreet;
     const areaChanged = nextArea !== p.areaOrStreet;
 
     if (refMatch) {

@@ -524,9 +524,8 @@ export function findReferenceHouseByAddress(
 }
 
 /**
- * Mengelompokkan paket ke nama daerah/dusun nyata berdasarkan teks alamat asli
- * (memisahkan Dusun Lunas, Dusun Gilin, Masjid Al-Furqon, Dusun Tinjang,
- * Dusun Bandaran & Dermaga, Dusun Mayang, dan Jalan Raya Branta & Pasar).
+ * Mengelompokkan paket ke nama daerah/gang/patokan spesifik sesuai teks alamat asli
+ * tanpa menggabungkan alamat yang berbeda-beda (tidak ada gabungan dengan '&').
  */
 export function classifyDeliveryArea(
   pkg: Pick<DeliveryPackage, 'fullAddress' | 'benchmark'>,
@@ -536,52 +535,36 @@ export function classifyDeliveryArea(
     const s = (rawText || '').toLowerCase();
     if (!s.trim()) return null;
 
-    // 1. Dusun Lunas (disatukan semua area Balai Desa, Gg. Anggrek, Es Batu, Bowo Cell, Bongkaran, Rujak Kelang Lek Bibeh)
-    if (
-      /\b(lunas|lusan|balai\s*desa|ketimur\s*balai|timur\s*balai|gg\.?\s*ang+rek|gang\s*ang+rek|gg\.?\s*melati|gang\s*melati|es\s*batu|es\s*balok|bowo\s*cell|bongkaran|lek\s*bibeh|bibah|ria\s*firda|alghani|branta\s*diesel|pom\s*mini|grobak\s*molen|aba\s*hasin)\b/i.test(
-        s
-      )
-    ) {
-      return 'Dusun Lunas';
-    }
+    // Cek patokan/gang/jalan spesifik terlebih dahulu sebelum dusun umum agar tidak digabung
+    if (/\bbongkaran\b/i.test(s)) return 'Jalan Bongkaran';
+    if (/\b(?:gg|gang)\.?\s*ang+rek\b/i.test(s)) return 'Gang Anggrek';
+    if (/\b(?:gg|gang)\.?\s*melati\b/i.test(s)) return 'Gang Melati';
+    if (/\bes\s*(?:batu|balok)\b/i.test(s)) return 'Gang Es Batu';
+    if (/\bbowo\s*cell\b/i.test(s)) return 'Bowo Cell';
+    if (/\b(?:lek\s*bibeh|bak\s*bibah)\b/i.test(s)) return 'Rujak Kelang Lek Bibeh';
+    if (/\bpom\s*mini\b/i.test(s)) return 'Pom Mini';
+    if (/\btk\.?\s*al[- ]?am[ie]+n\b/i.test(s)) return 'TK Al-Amin';
+    if (/\bsdn\s*branta\b/i.test(s)) return 'SDN Branta Pesisir 3';
+    if (/\bnurul\s*gh[ao]mam\b/i.test(s)) return 'Musholla Nurul Ghomam';
+    if (/\b(?:al[- ]?furq[oa]n|alfurq[oa]n)\b/i.test(s)) return 'Masjid Al-Furqon';
+    if (/\bwarung\s*hareudang\b/i.test(s)) return 'Warung Hareudang';
+    if (/\bpos\s*portal\b/i.test(s)) return 'Pos Portal Pelabuhan';
+    if (/\bdermaga\b|\bmuhalli\b/i.test(s)) return 'Dermaga Branta';
+    if (/\btoko\s*apotek\b/i.test(s)) return 'Depan Toko Apotek';
+    if (/\bbranta\s*p[ae]s[iu]sir\s*no\.?\s*1\b/i.test(s)) return 'Jl. Branta Pesisir No. 1';
 
-    // 2. Masjid Al-Furqon (terpisah dari Dusun Gilin & Jalan Raya Branta)
-    if (/\b(al[- ]?furq[oa]n|alfurq[oa]n)\b/i.test(s)) {
-      return 'Masjid Al-Furqon';
-    }
-
-    // 3. Dusun Tinjang (terpisah dari Dusun Lunas & Jalan Raya Branta)
-    if (/\b(tinjang|tk\.?\s*al[- ]?am[ie]+n|masjid\s*al[- ]?amin|sdn\s*branta)\b/i.test(s)) {
-      return 'Dusun Tinjang';
-    }
-
-    // 4. Dusun Gilin (terpisah dari Masjid Al-Furqon & Jalan Raya Branta)
-    if (/\b(gilin|giling|nurul\s*gh[ao]mam|pertelon|nyai?\s*candi|nyah\s*candih|jamalia|kampung\s*kb|hasil\s*murni)\b/i.test(s)) {
-      return 'Dusun Gilin';
-    }
-
-    // 5. Jalan Raya Branta & Pasar (terpisah dari Gilin, Al-Furqon, dan Dusun Mayang)
-    if (
-      /\b(jalan\s*raya|jl\.?\s*raya|jln\.?\s*raya|pasar\s*branta|pegadaian|toko\s*apotek|branta\s*p[ae]s[iu]sir\s*no\.?\s*1)\b/i.test(
-        s
-      )
-    ) {
-      return 'Jalan Raya Branta & Pasar';
-    }
-
-    // 6. Dusun Mayang
-    if (/\b(mayang|shafira)\b/i.test(s)) {
-      return 'Dusun Mayang';
-    }
-
-    // 7. Dusun Bandaran & Dermaga (Bandaran, Dusun Tengah, Dermaga, Muhalli, Pos Portal, Violet, Miski, Gang Macho)
-    if (
-      /\b(bandaran|dusun\s*tengah|dsn\.?\s*tengah|al[- ]?kautsar|miski|violet|macho|mahco|muhalli|dermaga|pos\s*portal|pelabuhan|sinol|ratna)\b/i.test(
-        s
-      )
-    ) {
-      return 'Dusun Bandaran & Dermaga';
-    }
+    // Dusun & jalan utama (masing-masing berdiri sendiri)
+    if (/\b(lunas|lusan)\b/i.test(s)) return 'Dusun Lunas';
+    if (/\bbalai\s*desa\b/i.test(s)) return 'Balai Desa';
+    if (/\btinjang\b/i.test(s)) return 'Dusun Tinjang';
+    if (/\b(gilin|giling)\b/i.test(s)) return 'Dusun Gilin';
+    if (/\bmayang\b/i.test(s)) return 'Dusun Mayang';
+    if (/\b(?:jalan|jl|jln)\.?\s*raya\s*branta\b/i.test(s)) return 'Jalan Raya Branta';
+    if (/\bpasar\s*branta\b/i.test(s)) return 'Pasar Branta';
+    if (/\bpegadaian\b/i.test(s)) return 'Pegadaian';
+    if (/\bbandaran\b/i.test(s)) return 'Dusun Bandaran';
+    if (/\b(?:dusun|dsn)\.?\s*tengah\b/i.test(s)) return 'Dusun Tengah';
+    if (/\bpelabuhan\b/i.test(s)) return 'Jalan Pelabuhan';
 
     return null;
   };
@@ -598,7 +581,7 @@ export function classifyDeliveryArea(
     if (houseMatch) return houseMatch;
   }
 
-  return 'Branta Pesisir (Umum)';
+  return 'Branta Pesisir (Alamat Umum)';
 }
 
 /**
