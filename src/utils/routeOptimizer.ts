@@ -160,6 +160,12 @@ export const AUTO_RETURN_RULES: AutoReturnRule[] = [
     recipientKeywords: ['ledi'],
     reason: 'Otomatis Retur (Daftar Otomatis Retur: Ledi / Ledi Fatika)',
   },
+  {
+    id: 'yolanda',
+    label: 'Yolanda / Yolanda Irfania',
+    recipientKeywords: ['yolanda'],
+    reason: 'Otomatis Retur (Daftar Otomatis Retur: Yolanda / Yolanda Irfania)',
+  },
 ];
 
 const normalizeRuleRecipientName = (name?: string): string =>

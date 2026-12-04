@@ -7,6 +7,7 @@ import {
   isMaskedPhone,
 } from '../src/utils/customerMatcher.ts';
 import {
+  findAutoReturnRule,
   optimizePendingRouteOnly,
   calculateTotalRouteDistanceKm,
   countRouteIntersections,
@@ -295,8 +296,11 @@ const packages = stops.map((stop) => {
     (prevPkg && prevPkg.benchmark && !prevPkg.benchmark.includes('Titik dikunci') ? prevPkg.benchmark : '') ||
     fullAddress.replace(/\s*TLANAKAN.*$/i, '').replace(/^Branta Pesisir,?\s*/i, '').slice(0, 70).trim();
 
-  const lowerName = recipientName.toLowerCase();
-  const isAutoReturn = (ov && ov.status === 'returned') || lowerName.includes('ledi fatika') || lowerName.includes('wilda yuliani');
+  const autoReturnRule = findAutoReturnRule({ recipientName });
+  const isAutoReturn =
+    (ov && ov.status === 'returned') ||
+    Boolean(autoReturnRule) ||
+    recipientName.toLowerCase().includes('wilda yuliani');
 
   const pkg = {
     id: `pkg-20261204-${t.slice(11).replace(/:/g, '')}`,
@@ -316,9 +320,12 @@ const packages = stops.map((stop) => {
   };
 
   if (isAutoReturn) {
+    const returnMsg =
+      autoReturnRule?.reason ||
+      'Otomatis Retur (Daftar Otomatis Retur)';
     pkg.returnedAt = '2026-12-04T08:15:00.000Z';
-    pkg.returnReason = 'Otomatis Retur (Daftar Otomatis Retur: Ledi / Ledi Fatika)';
-    pkg.statusNotes = 'Otomatis Retur (Daftar Otomatis Retur: Ledi / Ledi Fatika)';
+    pkg.returnReason = returnMsg;
+    pkg.statusNotes = returnMsg;
   } else if (ov && ov.statusNotes) {
     pkg.statusNotes = ov.statusNotes;
   } else if (prevPkg) {
