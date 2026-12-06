@@ -1,0 +1,141 @@
+001. 2026-12-06 08:06:58 | 08******467 | JY2405075907   | COD=  64033 | Maura                    | card=A Maura                | Dermaga Branta dermaga Branta pasisirt hj muhalli TLANAKAN
+002. 2026-12-06 07:56:44 | 08******7909 | JY2465308696   | COD=      0 | Dayat H. Hasin           | card=@ Dayat H. Hasin       | JL. Pelabuhan Branta Pesisir, Dsn Lunas,RT.01/RW.01 Gangnya rumah Ria Firda/ Ria Amoorea / atau bisa tanya rumah Dayat Anak H.Hasin TLANAKAN
+003. 2026-12-06 07:56:38 | 08******162 | JY2470945576   | COD=  33734 | Sasa Saleh               | card=A Sasa Saleh           | jin. pelabuhan, dsn.lunas, Branta pesisir, tlanakan,
+004. 2026-12-06 07:56:24 | 08******510 | JY2424488236   | COD=  20402 | lusi yana                | card=A lusiyana             | dusun lunas belakang balai desa branta pasisir dusun lunas belakang balai desa branta pasisir TLANAKAN
+005. 2026-12-06 07:55:32 | 08******0580 | JY2488076897   | COD=  77163 | aulia dawiya             | card=A aulia dawiya         | Jalan Pelabuhan baratnya h. muhalli TLANAKAN
+006. 2026-12-06 07:55:28 | 08******0580 | JY2173356754   | COD= 181800 | aulia dawiya             | card=A aulia dawiya         | Jalan Pelabuhan baratnya h. muhalli TLANAKAN
+007. 2026-12-06 07:55:24 | 08******0414 | JY2428529676   | COD=  35773 | E P Uun Imam             | card=A  Uunlimam            | Jalan Branta Pasisir, Dusun Tengah 1, Gang Macho Jalan Branta Pasisir, Dusun Tengah 1 , Gang Macho TLANAKAN
+008. 2026-12-06 07:55:21 | 08******242 | JY2442150526   | COD=  11413 | RAHMAH                   | card=La RAHMAH              | Branta Pesisir, Dusun mayang Branta Pesisir, kuburan. ROHAH NASEK ke dejh msok long longan TLANAKAN
+009. 2026-12-06 07:55:16 | 08******319 | JY2438459007   | COD=  37792 | Novia Amrina rosada      | card=MA Novia Amrina rosada | Jawa timur, Pamekasan,Tlanakan,branta pasisir timurnya
+010. 2026-12-06 07:55:13 | 08******945 | JY2426514245   | COD=  14414 | arid bak sil             | card=A  farid,bak sil       | Branta Pesisir, Dusun Bandaran Rt11, Rwé, Branta Pesisir sebelum gerbang dermaga belok kanan ada toko besi zainollah ada gang disampingnya TLANAKAN
+011. 2026-12-06 07:55:10 | 08******8187 | JY2412153127   | COD=  34340 | Abdul Gofar              | card=A Abdul Gofar          | Branta Pesisir, Dusun Bandaran Rt11, Rwé, Branta Pesisir TLANAKAN
+012. 2026-12-06 07:55:06 | 08******3229 | JY2428737837   | COD=  25957 | “+P nurinda              | card=A  nurinda             | Dermaga Branta Pesisir, Branta Pesisir Gg pertama belok ke kanan rumah warna abu abu (belakangnya tower) TLANAKAN
+013. 2026-12-06 07:54:59 | 08******049 | JY2404711542   | COD=  62276 | Mita ummi                | card=A Mita ummi            | jalan dermaga hj muhali, branta pasisir, Tlanakan,ke utara
+014. 2026-12-06 07:54:56 | 08******5955 | JY2470698866   | COD=  32219 | [= P Nuva Lidia          | card=A Nuva Lidia           | Bandaran, Branta Pesisir, Kec. Tlanakan, Kabupaten
+015. 2026-12-06 07:54:52 | 08******904 | JY2481105746   | COD=  42385 | mala                     | card=A mala                 | Masjid At Tagwa, Gang Masjid Tagwa TLANAKAN
+016. 2026-12-06 07:54:46 | 08******0793 | JY2314323439   | COD=  84234 | rahmaniyah               | card=A  rahmaniyah          | Branta Pesisir, Dusun Bandaran Rt11, Rwé, Branta Pesisir TLANAKAN
+017. 2026-12-06 07:54:41 | 08******249 | JY2452998686   | COD=  19997 | Cd cindy                 | card=A cindy                | pamekasan tlanakan branta Pasisir dusun mayang jalan gg
+018. 2026-12-06 07:54:34 | 08******0013 | JY2437501247   | COD=  27874 | Arif                     | card=Aa Arif                | Branta Pesisir, Kabupaten Pamekasan dusun lunas TLANAKAN
+019. 2026-12-06 07:54:28 | 08******2107 | JY2477523945   | COD=  47300 | Anisa Dian Nahrowi       | card=Anisa Dian Nahrowi     | Jalan Macho Gang Macho, Branta Pasisir, Dusun Mayang, Tlanakan TLANAKAN
+020. 2026-12-06 07:54:21 | 08******2209 | JY2495166516   | COD=      0 | lana                     | card=A lana                 | branta pesisir dusun bandaran di sekitar hj. muhalli. rumahnya lana TLANAKAN
+021. 2026-12-06 07:54:16 | 08******352 | JY2459584218   | COD=  48480 | F1 riya bawelz06         | card=A riya bawelz06        | jl.perabuhan no.15,branta pasisir tlanakan pamekasan
+022. 2026-12-06 07:54:13 | 08******1933 | JY2432708446   | COD=  24240 | zen.macho                | card=A  zen.macho           | branta pesisir dusun mayang gang macho branta pesisir dusun mayang gang macho TLANAKAN
+023. 2026-12-06 07:54:08 | 08******0713 | JY2472822636   | COD= 166650 | suadah                   | card=A  suadah              | gang macho pegadaian gang macho TLANAKAN
+024. 2026-12-06 07:54:05 | 08******940 | JY2492705886   | COD=  28886 | rohim mandala            | card=A  rohim mandala       | gang macho, Branta Pesisir, Kec. Tlanakan, Kabupaten
+025. 2026-12-06 07:54:01 | 08******0000 | JY2410584928   | COD=  42218 | A riya bawelz06          | card=A riya bawelz06        | 
+026. 2026-12-06 07:33:33 | 08******9575 | JY2481029285   | COD=  10403 | Cd Kiran Haza            | card=A Kiran Haza           | Jalan Branta Pasisir, Dusun Tengah 1, gang macho kecematan Tlanakan, Kabupaten Pamekasan, jawa Timur,
+027. 2026-12-06 07:32:44 | 08******4300 | JY2404819005   | COD=  53082 | Athony Sanjaya           | card=A  Athony Sanjaya      | Branta Pesisir, Jalan Raya Branta gang kuburan TLANAKAN
+028. 2026-12-06 07:30:44 | 08******7754 | JY2482344067   | COD=  14139 | mas dafit                | card=A mas dafit            | jalan branta Pesisir pelabuhan dermaga hj muhalli TLANAKAN
+029. 2026-12-06 07:30:25 | 08******8703 | JY2402964877   | COD= 111504 | zahwa is                 | card=A zahwais              | dusun lunas pamekasan,branta pesisir, dusun lunas,gang ria firda TLANAKAN
+030. 2026-12-06 07:28:39 | 08******0736 | JY2448496755   | COD=      0 | sufi sultan              | card=A  sufisultan          | Musholla Al-Kautsar, Bandaran, Branta Pesisir jalan pelabuhan dermaga TLANAKAN
+031. 2026-12-06 07:28:33 | 08******9578 | JY2114342017   | COD= 156550 | Ulfi                     | card=A Uli                  | Bandaran Branta Pesisir Ke anakan, Kabupaten 1 Oo <
+032. 2026-12-06 07:24:30 | 08******173 | JY2464247776   | COD=  22620 | ummi barokah             | card=A  ummibarokah         | Branta Pasisir Kel., Jalan Raya Branta duaun lunas rt2 rw1 TLANAKAN
+033. 2026-12-06 07:22:04 | 08******4031 | JY2482994596   | COD=  23836 | Lukmanul Hakim           | card=A  Lukmanul Hakim      | Bandaran, Branta Pesisir, Kec. Tlanakan, Kabupaten
+034. 2026-12-06 07:20:09 | 08******3070 | JY2424884397   | COD=  36966 | Shinta maulidia          | card=A Shinta maulidia      | Branta Pesisir, Jalan Raya Branta dusun lunas, gang melati TLANAKAN
+035. 2026-12-06 07:19:29 | 08******516 | JY2404302715   | COD=  92165 | I Riz,Ataka              | card=Riz,Ataka              | Pelabuhan Branta, Jalan Pelabuhan Branta dusun bandaran,(Depan Toko Hjtamah) TLANAKAN
+036. 2026-12-06 07:19:22 | 08******700 | JY2462434587   | COD=  10079 | 2 FP Wirda JJ            | card=A  WirdaJJ             | Branta Pesisir, Dusun Bandaran Rt11, Rwé, Branta Pesisir pegadaian Ada Toko Zainab trus lurus,Dusun Mayang oooh ANAKAN 1 Oo <
+037. 2026-12-06 07:19:13 | 08******173 | JY2400125426   | COD=  13937 | ummi barokah             | card=A  ummibarokah         | Branta Pasisir Kel., Jalan Raya Branta duaun lunas rt2 rw1 TLANAKAN
+038. 2026-12-06 07:19:09 | 08******514 | JY2496390086   | COD=  13433 | muafi                    | card=A muafi                | JI. Pelabuhan No.15 gang.macho TLANAKAN
+039. 2026-12-06 07:19:03 | 08******8607 | JY-SKIP-071903 | COD=  36965 | shofi                    | card=shofi                  | branta pasisir dusun mayang jalan gang macho( ) TLANAKAN
+040. 2026-12-06 07:18:54 | 08******259 | JY2442133195   | COD= 160289 | wulan septa salsabila    | card=A  wulan septa salsabila | Pelabuhan Branta, Jalan Pelabuhan Branta branta pesisir (satu rumah sama etiya) TLANAKAN
+041. 2026-12-06 07:18:48 | 08******4936 | JY2007821556   | COD= 318809 | Subaida                  | card=A  Subaida             | jalan kuburan Branta pesisir dusun mayang sebelah barat masjid Al-hikmah TLANAKAN
+042. 2026-12-06 07:06:50 | 08******447 | JY2473562905   | COD=  71104 | era nurjannah            | card=A  feranurjannah       | kec. tlanakan . kab. Pamekasan . desa. branta pesisir. d
+043. 2026-12-06 07:06:38 | 08******8219 | JY2491795937   | COD=  20624 | dayu                     | card=A dayu                 | Dermaga branta pesisir Deket rumah h.muhalli, gang ke Utara depan rumah Tus TLANAKAN
+044. 2026-12-06 07:06:20 | 08******7914 | JY2476442097   | COD=  14947 | Laily Rahmati            | card=A  Laily Rahmati       | dusun gilin sebelah utara plang NU desa branta pesisir TLANAKAN
+045. 2026-12-06 07:06:10 | 08******447 | JY2468542616   | COD=  13433 | era nurjannah            | card=A  feranurjannah       | kec. tlanakan . kab. Pamekasan . desa. branta pesisir. d
+046. 2026-12-06 07:05:11 | 08******897 | JY2439789826   | COD=      0 | Or                       | card=A lin                  | Branta pesisir , Dusun tengah 2 , Gang macho TLANAKAN
+047. 2026-12-06 07:04:35 | 08******945 | JY2403852107   | COD=  29486 | arid bak sil             | card=A  farid,bak sil       | Branta Pesisir, Dusun Bandaran Rt11, Rwé, Branta Pesisir sebelum gerbang dermaga belok kanan ada toko besi zainollah ada gang disampingnya TLANAKAN
+048. 2026-12-06 07:04:28 | 08******0000 | JY2485159166   | COD= 120262 | A Nuva Lidia             | card=A Nuva Lidia           | 
+049. 2026-12-06 07:04:20 | 08******6246 | JY2431708685   | COD=  13432 | FP lely om an            | card=A lelyoman             | dusun majeng, gang maco, kuburan ke barat, branta pasisir TLANAKAN
+050. 2026-12-06 07:04:11 | 08******0000 | JY2421697164   | COD=  47369 | A cindy                  | card=A cindy                | 
+051. 2026-12-06 07:04:01 | 08******1780 | JY2415777146   | COD=  19796 | 3 FP Jjumailah           | card=A  jumailah            | gang kuburan dusun mayang desa branta pesisir kecamatan Tlanakan kabupaten Pamekasan Jawa Timur
+052. 2026-12-06 07:03:43 | 08******4939 | JY2445371397   | COD=  36738 | lantika putri            | card=A  flantika putri      | pelabuhan branta pesisir dusun bandaran hj muhalli Tlanakan pamekasan Jawa Timur TLANAKAN
+053. 2026-12-06 07:03:37 | 08******510 | JY2468661607   | COD=  16542 | lusi yana                | card=A  lusiyana            | dusun lunas belakang balai desa branta pasisir dusun lunas belakang balai desa branta pasisir TLANAKAN
+054. 2026-12-06 07:03:18 | 08******604 | NO-RESI        | COD=      0 | lusi.buro                | card=lusi.buro              | Branta Pasisir Kel., Jalan Raya Branta gang macho TLANAKAN
+055. 2026-12-06 07:02:01 | 08******5087 | JY2481185225   | COD=      0 | wulan                    | card=A wulan                | JI. pelabuhan desa branta pesisir dusun lunas perempatan pom minimal timur jalan masuk gang ketimur setelah pom mini TLANAKAN
+056. 2026-12-06 07:01:43 | 08******412 | JY2452534885   | COD=      0 | diva Aulia Yasmin        | card=[ diva Aulia Yasmin    | Pulau Madura jin.pelabuhan, dsn.lunas, branta pesisir TLANAKAN
+057. 2026-12-06 07:01:15 | 08******4317 | JY2419294025   | COD=  27169 | putri Nabila ananta      | card=A putri Nabila ananta  | Jawa timur , Pamekasan , tlanakan, Branta pasisir Jl.
+058. 2026-12-06 07:00:46 | 08******807 | JY2432712905   | COD=   4039 | iona bilgis              | card=A fiona bilqgis        | branta paseser dusun Mayang TLANAKAN
+059. 2026-12-06 07:00:41 | 08******1135 | JY2442500736   | COD=  39796 | Hamidi Asa               | card=A HamidiAsa            | branta pesisir jin raya branta pesisir GG macho TLANAKAN
+060. 2026-12-06 07:00:34 | 08******4300 | JY2400630167   | COD=  16967 | Athony Sanjaya           | card=A  Athony Sanjaya      | Branta Pesisir, Jalan Raya Branta gang kuburan TLANAKAN
+061. 2026-12-06 07:00:12 | 08******0740 | JY2468890657   | COD= 113756 | stecuuu                  | card=stecuuu                | branta paseser;toko besi hj sinol rujak kelang bak ratna TLANAKAN
+062. 2026-12-06 06:58:29 | 08******440 | JY2493478405   | COD= 121068 | adeliasalsabila          | card=A  adeliasalsabila     | Tlanakan, Jalan Raya Branta Gang Balai Desa (Ada plang
+063. 2026-12-06 06:58:04 | 08******759 | JY2409192596   | COD=  21311 | Mama fely                | card=A Mama fely            | Branta Pesisir, Dusun Bandaran Rt11, Rwé, Branta Pesisir TLANAKAN
+064. 2026-12-06 06:57:55 | 08******0424 | JY2491174970   | COD=  67549 | Riyatus sholihah         | card=A  Riyatus sholihah    | gang macho dusun Mayang TLANAKAN
+065. 2026-12-06 06:57:48 | 08******4623 | JY2477289925   | COD=  38783 | 9 Lia risi               | card=A Liarisi              | Dermaga Branta Gerbang dermaga ke kanan, pagar garasi hitam TLANAKAN
+066. 2026-12-06 06:57:31 | 08******103 | JY2443615666   | COD=  48177 | intan barera             | card=A  intan barera        | Branta Pesisir gang macho branta pesisir TLANAKAN
+067. 2026-12-06 06:57:13 | 08******596 | JY2415013235   | COD=   8686 | unzila safari Ramadhan   | card=A  unzila safari Ramadhan | Branta Pesisir, Dusun Bandaran Rt11, Rw6, Branta Pesisir TLANAKAN
+068. 2026-12-06 06:56:54 | 08******8334 | JY2415852636   | COD=  91304 | junaidi                  | card=A junaidi              | Gang Pegadaian Dusun Mayang, Branta Pesisir, Kabupaten Pamekasan TLANAKAN
+069. 2026-12-06 06:52:01 | 08******664 | JY2454757256   | COD=  23786 | mahmudah                 | card=A  mahmudah            | Pasar Branta TLANAKAN
+070. 2026-12-06 06:50:02 | 08******0736 | JY2495988376   | COD=      0 | sufi sultan              | card=A  sufisultan          | Musholla Al-Kautsar, Bandaran, Branta Pesisir jalan pelabuhan dermaga TLANAKAN
+071. 2026-12-06 06:49:02 | 08******007 | JY2463670586   | COD=  91910 | Anis Ruslan              | card=A Anis Ruslan          | jalan raya branta pesisir rw1 rt1 perempatan ke timur pom mini TLANAKAN
+072. 2026-12-06 06:48:26 | 08******6091 | JY2418063787   | COD=  71548 | El Tasya Ramadhani       | card=@ Tasya Ramadhani      | ketimur balai desa branta pesisir dusun lunas branta pesisir tlanakan TLANAKAN
+073. 2026-12-06 06:48:05 | 08******4025 | JY2458613566   | COD=  51409 | adelia                   | card=A adelia               | Pelabuhan Branta, Jalan Pelabuhan Branta Pelabuhan Branta, Jalan Pelabuhan Branta H.muhalli TLANAKAN
+074. 2026-12-06 06:47:56 | 08******4011 | JY2409589315   | COD=      0 | Shellynovelianti         | card=A  Shellynovelianti    | Jalan Pelabuhan, Bandaran, Branta Pesisir, Kebarat pintu gerbang pelabuhan dekat rumah besar pojok barat TLANAKAN
+075. 2026-12-06 06:46:46 | 08******1135 | JY2475339815   | COD= 115134 | Hamidi Asa               | card=A HamidiAsa            | branta pesisir jin raya branta pesisir GG macho TLANAKAN
+076. 2026-12-06 06:46:40 | 08******0587 | JY2415216965   | COD= 107145 | a,en kakeh               | card=A  caen kakeh          | Branta Pesisir, Jalan Raya Branta TLANAKAN
+077. 2026-12-06 06:45:47 | 08******4031 | JY2418352736   | COD=  40804 | Lukmanul Hakim           | card=A  Lukmanul Hakim      | Bandaran, Branta Pesisir, Kec. Tlanakan, Kabupaten
+078. 2026-12-06 06:45:28 | 08******440 | JY2494856584   | COD=  93304 | adeliasalsabila          | card=A  adeliasalsabila     | Tlanakan, Jalan Raya Branta Gang Balai Desa (Ada plang
+079. 2026-12-06 06:45:21 | 08******8607 | JY2469164617   | COD=      0 | shofi                    | card=A shofi                | branta pasisir dusun mayang jalan gang macho( ) TLANAKAN
+080. 2026-12-06 06:45:08 | 08******2580 | JY2406070467   | COD=  38077 | 7 r Atan jaya            | card=A Atanjaya             | Balai Desa Branta Pesisir TLANAKAN
+081. 2026-12-06 06:44:53 | 08******0000 | JY2401997806   | COD=  22321 | A  Atanjaya              | card=A  Atanjaya            | 
+082. 2026-12-06 06:44:12 | 08******0000 | JY2497947245   | COD= 149480 |                          | card=                       | 
+083. 2026-12-06 06:44:06 | 08******0041 | JY2444991167   | COD=  11868 | Adelia Syafarina         | card=$A Adelia Syafarina    | jalan pelabuhan Branta paseser,ke barat pom mini abang lukman PAMEKASAN Nur aprilyanto hidayat Qe + Tambah keterangan customer
+084. 2026-12-06 06:44:00 | 08******4025 | JY2464766596   | COD=  44137 | adelia                   | card=$A Adelia Syafarina    | Pelabuhan Branta, Jalan Pelabuhan Branta Pelabuhan Branta, Jalan Pelabuhan Branta H.muhalli TLANAKAN
+085. 2026-12-06 06:42:54 | 08******266 | JY2424902806   | COD=      0 | Nur aprilyanto hidayat   | card=MA Nur aprilyanto hidayat | jalan dusun tengah 2 masjid taqwa branta pesisir tlanakan
+086. 2026-12-06 06:42:29 | 08******6339 | JY2418921848   | COD=  47949 | darul                    | card=A darul                | Branta Pesisir dusun lunas gg es batu TLANAKAN
+087. 2026-12-06 06:42:14 | 08******6533 | JY2276141050   | COD= 104717 | lissaadah                | card=A  lissaadah           | alamat brentapesisir kecamatantlanakan kabupaten
+088. 2026-12-06 06:41:56 | 08******6533 | JY2442667016   | COD=  96960 | lissaadah                | card=A  lissaadah           | alamat brentapesisir kecamatantlanakan kabupaten
+089. 2026-12-06 06:41:00 | 08******6519 | JY2464156365   | COD=  31360 | deva                     | card=A deva                 | branta Pasisir, dusun mayang, jalan gang macho TLANAKAN
+090. 2026-12-06 06:40:47 | 08******5613 | JY2400379946   | COD=  37353 | RIFKI ARDANI             | card=La RIFKI ARDANI        | Bandaran, Branta Pesisir, Kec. Tlanakan, Kabupaten
+091. 2026-12-06 06:40:32 | 08******960 | JY2431416104   | COD=  69084 | Finda                    | card=A Finda                | Pelabuhan Branta, Jalan Pelabuhan Branta Branta pesisir, masjid tagwa TLANAKAN
+092. 2026-12-06 06:40:22 | 08******1928 | JY2439952796   | COD=  10100 | Septia2                  | card=A  Septia2             | Masjid Al-Hikmah, Mayang, Branta Pesisir Masjid Al- Hikmah mayang Branta pesisir TLANAKAN
+093. 2026-12-06 06:40:11 | 08******2517 | JY2419007765   | COD=  28624 | lana                     | card=A lana                 | branta pesisir dusun bandaran rumahnya LANA TLANAKAN
+094. 2026-12-06 06:39:55 | 08******413 | NO-RESI        | COD=      0 | aurelia09                | card=aurelia09              | ketimur balai desa branta pesisir, dusun lunas TLANAKAN
+095. 2026-12-06 06:39:35 | 08******1531 | JY2414584967   | COD=  17978 | ramadhani                | card=A  ramadhani           | pamekasan pertigaan ,gang kuburan,dusun mayang TLANAKAN
+096. 2026-12-06 06:39:25 | 08******6533 | JY2476095966   | COD= 102490 | lissaadah                | card=A  lissaadah           | alamat brentapesisir kecamatantlanakan kabupaten
+097. 2026-12-06 06:39:12 | 08******8422 | JY2472074157   | COD=  20099 | lm awwalin lutfiyah      | card=A  awwalin lutfiyah    | kampung mayang,gang macho TLANAKAN
+098. 2026-12-06 06:38:56 | 08******4935 | JY2460395805   | COD=  19796 | eni                      | card=                       | Branta pesisir Gang macho, Dusun Mayang TLANAKAN
+099. 2026-12-06 06:38:38 | 08******898 | JY2466658255   | COD=      0 | LULUK TOKO MUSLIM        | card=La LULUK TOKO MUSLIM   | JL.PELABUHAN BRANTA PESISIR GANG MASJID TAQWA(TOKO RESTU IBU/KE BARAT DS TENGAH 1 TLANAKAN
+100. 2026-12-06 06:38:20 | 08******0543 | JY2485054947   | COD= 103020 | zainul                   | card=A zainul               | JI. Pelabuhan TLANAKAN
+101. 2026-12-06 06:38:02 | 08******3630 | JY2497828426   | COD= 111831 | £ Cd Syofi Kartika       | card=A  Syofi Kartika       | Jalan Pelabuhan Branta TLANAKAN
+102. 2026-12-06 06:37:50 | 08******8807 | JY2469494157   | COD=  19897 | Dian Syarifah            | card=A Dian Syarifah        | Bandaran, Branta Pesisir, Kec. Tlanakan, Kabupaten
+103. 2026-12-06 06:37:33 | 08******6533 | JY2479884775   | COD=  64274 | lissaadah                | card=A  lissaadah           | alamat brentapesisir kecamatantlanakan kabupaten
+104. 2026-12-06 06:37:18 | 08******264 | NO-RESI        | COD=      0 | arizzzz                  | card=arizzzz                | Branta Pesisir, Jalan Raya Branta, kebarat gang kuburan, dekat gudang rasmiya TLANAKAN
+105. 2026-12-06 06:37:12 | 08******482 | JY2464957037   | COD=  10403 | 9 Usm Al                 | card=A UsmAl                | Branta Pesisir, Jalan Raya Branta ke Utara hj muhalli TLANAKAN
+106. 2026-12-06 06:37:05 | 08******1851 | JY2468895465   | COD=   9696 | athayyah                 | card=A “fathayyah           | Branta pesisir dusun tengah 2,masjid taqwa TLANAKAN
+107. 2026-12-06 06:36:46 | 08******0460 | NO-RESI        | COD=      0 | sayyanah edi             | card=sayyanah edi           | gang macho gang kuburan TLANAKAN
+108. 2026-12-06 06:36:38 | 08******2209 | JY2455431265   | COD=      0 | lana                     | card=A lana                 | branta pesisir dusun bandaran di sekitar hj. muhalli. rumahnya lana TLANAKAN
+109. 2026-12-06 06:36:30 | 08******0876 | JY2490622365   | COD=  11918 | ikbal                    | card=kbal                   | Branta pesisir gang macho TLANAKAN
+110. 2026-12-06 06:36:23 | 08******0000 | JY2466155855   | COD=  26765 | A cindy                  | card=A cindy                | 
+111. 2026-12-06 06:36:16 | 08******0000 | JY2479029645   | COD=  23514 | A Liarisi                | card=A Liarisi              | 
+112. 2026-12-06 06:36:06 | 08******0985 | NO-RESI        | COD=      0 | El denispiping           | card=El denispiping         | ke timur balai desa branta pesisir dusun lunas rt 01 rw01 desa branta pesisir tlanakan pamekasan balai desa
+113. 2026-12-06 06:36:00 | 08******684 | JY2497553076   | COD=  50860 | eri hernandez            | card=A  feri hernandez      | Jalan Pelabuhan Branta jalan hj muhali TLANAKAN
+114. 2026-12-06 06:35:47 | 08******440 | JY2450841415   | COD= 108508 | adeliasalsabila          | card=A  adeliasalsabila     | Tlanakan, Jalan Raya Branta Gang Balai Desa (Ada plang
+115. 2026-12-06 06:35:40 | 08******1012 | JY2406828095   | COD=  36259 | [= Habibah Bibah         | card=@ Habibah Bibah        | Tlanakan, Jalan Raya Branta dsn.bandaran, rt012, rw006
+116. 2026-12-06 06:35:32 | 08******0000 | JY2467223345   | COD=  39995 | A cindy                  | card=A cindy                | 
+117. 2026-12-06 06:35:25 | 08******5835 | JY2400353485   | COD= 167763 | inda                     | card=A finda                | branta pesisir masjid taqgwa TLANAKAN
+118. 2026-12-06 06:35:18 | 08******8600 | JY2486348565   | COD=      0 | “+P Aan                  | card=A Aan                  | hj.muhalli Pintu gerbang dermaga ke barat TLANAKAN
+119. 2026-12-06 06:35:10 | 08******3944 | JY2454792546   | COD=  26159 | ledi fatika              | card=A ledifatika           | Branta pasisir (jalan pelabuhan dusun lunas gang anggrek belakang balai desa ) TLANAKAN
+120. 2026-12-06 06:35:02 | 08******400 | JY2436407235   | COD=      0 | Lia H.Mufid              | card=A Lia H.Mufid          | jin.masjid tagwa branta pasisir(depan masjid tagwa branta pasisir) TLANAKAN
+121. 2026-12-06 06:34:48 | 08******6996 | JY2442604376   | COD=  36965 | nabil nurul hamdalah     | card=A  nabil nurul hamdalah | Branta pesisir , Dusun Lunas RT 002/RW 001 GANG RIA FIRDA TLANAKAN
+122. 2026-12-06 06:34:32 | 08******4939 | JY2433601567   | COD=      0 | lantika putri            | card=A  flantika putri      | pelabuhan branta pesisir dusun bandaran hj muhalli Tlanakan pamekasan Jawa Timur TLANAKAN
+123. 2026-12-06 06:34:19 | 08******0526 | JY2474676165   | COD=  13433 | Bella jagad              | card=A  Bellajagad          | Branta pesisir ketimur balai desa masuk gang rumah cosmetic alghani Rumah TLANAKAN
+124. 2026-12-06 06:34:04 | 08******0401 | JY2442764646   | COD=  51687 | Slam Kenzie              | card=A Slam Kenzie          | Branta Pesisir, Kabupaten Pamekasan TLANAKAN
+125. 2026-12-06 06:33:56 | 08******6533 | JY2463926467   | COD= 103380 | lissaadah                | card=A  lissaadah           | alamat brentapesisir kecamatantlanakan kabupaten
+126. 2026-12-06 06:33:47 | 08******0000 | JY2449971576   | COD=  92826 | A Aan                    | card=A Aan                  | 
+127. 2026-12-06 06:33:20 | 08******0000 | JY2404973277   | COD=  88779 | A Liarisi                | card=A Liarisi              | 
+128. 2026-12-06 06:33:11 | 08******1771 | JY2447847875   | COD=  58883 | Sriwahyuningsih          | card=A  Sriwahyuningsih     | Branta Pesisir, Dusun Bandaran Rt11, Rw6, Branta Pesisir Ke barat toko ratna sari TLANAKAN
+129. 2026-12-06 06:33:02 | 08******643 | JY2416982517   | COD=  46900 | Safara                   | card=                       | Dusun Mayang Gang Macho TLANAKAN
+130. 2026-12-06 06:32:54 | 08******9940 | JY2356120326   | COD=  44844 | ieky08                   | card=A fieky08              | gang macho branta pesisir gang macho branta pesisir TLANAKAN
+131. 2026-12-06 06:32:38 | 08******2642 | JY2414551244   | COD=  23735 | sinn                     | card=A sinn                 | JI. Pelabuhan Branta di depannya outlet nginum (ada gang tinggal masukk) TLANAKAN
+132. 2026-12-06 06:32:17 | 08******174 | JY2480527695   | COD=  13938 | Farida                   | card=A Farida               | gang macho dusun mayang TLANAKAN
+133. 2026-12-06 06:32:07 | 08******5665 | JY2413283816   | COD=  88046 | E FP ela holel           | card=A  elaholel            | Jalan Pelabuhan, brata pesisir, dsn bandaran rumah hj muhalli TLANAKAN
+134. 2026-12-06 06:31:55 | 08******516 | JY2409462715   | COD= 173207 | I Riz,Ataka              | card=[ Riz,Ataka            | Pelabuhan Branta, Jalan Pelabuhan Branta dusun bandaran,(Depan Toko Hjtamah) TLANAKAN
+135. 2026-12-05 22:13:24 | 08******3335 | JD0610071261   | COD=      0 | p AHMAD ALFARIZI         | card=La AHMAD ALFARIZI      | DUSUN GILIN JL PELABUHAN BRANTA PESISIR DESA BRANTA PESISIR TLANAKAN KAB PAMEKASAN
+136. 2026-12-05 21:55:28 | 08******686 | JY2498088702   | COD=  37876 | Ruslannaniss             | card=A  Ruslannaniss        | Jalan Pelabuhan Branta Ke timur balai mentok ketimur sampai tikungan ke kiri,pas ada jlan kecil, deretan rumah RIA FIRDA TLANAKAN
+137. 2026-12-05 21:55:27 | 08******3606 | NO-RESI        | COD=      0 | Jevan dimas saputra      | card=Jevan dimas saputra    | ketimur Balai desa BRANTA PESISIR rt 01 rw 01 desa BRANTA PESISIR Tlanakan pamekasan ke timur balai
+138. 2026-12-05 21:55:25 | 08******2591 | NO-RESI        | COD=      0 | nur sugik                | card=nur sugik              | Pulau Madura jin pelabuhan BRANTA pasisir,dsn lunas,Bowo cell mentok belok kanan dikit TLANAKAN
+139. 2026-12-05 21:55:21 | 08******2234 | NO-RESI        | COD=      0 | F Jordan......juli       | card=F Jordan......juli     | Branta Pasisir Kel. dsn tinjang ketimur Kiki Cell...gang masjid al.amin TLANAKAN
+140. 2026-12-05 21:55:19 | 08******5612 | NO-RESI        | COD=      0 | nuriyah                  | card=nuriyah                | jalan paping depan toko apotek ke selatan rumah TLANAKAN
+141. 2026-12-05 21:55:16 | 08******182 | NO-RESI        | COD=      0 | Siska Wantini            | card=Siska Wantini          | jl bongkaran dusun lunas branta pesisir tlanakan

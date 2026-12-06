@@ -217,10 +217,17 @@ const ADDRESS_STOPWORDS = new Set([
 export function normalizeAddressText(addr?: string): string {
   return (addr || '')
     .toLowerCase()
-    .replace(/\bpasisir\b|\bpasusir\b|\bpasiser\b|\bpaseser\b/g, 'pesisir')
+    .replace(/\bpasisirt?\b|\bpesisirt\b|\bpasusir\b|\bpasiser\b|\bpaseser\b/g, 'pesisir')
     .replace(/\bpemekasan\b|\bpmekasan\b/g, 'pamekasan')
+    .replace(/\bbrenta\b/g, 'branta')
+    .replace(/\blusan\b/g, 'lunas')
+    .replace(/\bmuhali\b/g, 'muhalli')
     .replace(/\bgiling\b/g, 'gilin')
-    .replace(/\bfurgon\b/g, 'furqon')
+    .replace(/\balfurq[oa]n\b|\bfurgon\b/g, 'al furqon')
+    .replace(/\balamin\b/g, 'al amin')
+    .replace(/\balkautsar\b/g, 'al kautsar')
+    .replace(/\balhikmah\b/g, 'al hikmah')
+    .replace(/\btaqg?wa\b|\btagwa\b/g, 'taqwa')
     .replace(/\bangrek\b/g, 'anggrek')
     .replace(/\bmaco\b|\bmahco\b/g, 'macho')
     .replace(/\bgigi\b/g, 'qiqi')
@@ -505,6 +512,15 @@ export function findReferenceHouseByAddress(
       continue;
     }
 
+    // Hindari paket Dermaga/Muhalli/Bandaran terseret ke titik rumah Dusun Gilin (sebaliknya juga)
+    if (
+      (pkgFeatures.tokens.includes('dermaga') || pkgFeatures.tokens.includes('muhalli')) &&
+      houseFeatures.dusuns.includes('gilin') &&
+      !pkgFeatures.dusuns.includes('gilin')
+    ) {
+      continue;
+    }
+
     const houseQuality =
       (house.photoUrl ? 15 : 0) +
       (house.accuracyMeters && house.accuracyMeters <= 25 ? 10 : 0) +
@@ -540,16 +556,27 @@ export function classifyDeliveryArea(
     if (/\b(?:gg|gang)\.?\s*ang+rek\b/i.test(s)) return 'Gang Anggrek';
     if (/\b(?:gg|gang)\.?\s*melati\b/i.test(s)) return 'Gang Melati';
     if (/\bes\s*(?:batu|balok)\b/i.test(s)) return 'Gang Es Batu';
+    if (/\bria\s*firda\b/i.test(s)) return 'Gang Ria Firda';
     if (/\bbowo\s*cell\b/i.test(s)) return 'Bowo Cell';
     if (/\b(?:lek\s*bibeh|bak\s*bibah)\b/i.test(s)) return 'Rujak Kelang Lek Bibeh';
     if (/\bpom\s*mini\b/i.test(s)) return 'Pom Mini';
+    if (/\boutlet\s*nginum\b/i.test(s)) return 'Outlet Nginum';
+    if (/\bsinol\b/i.test(s)) return 'Toko Hj. Sinol';
+    if (/\bratna\s*sari\b/i.test(s)) return 'Toko Ratna Sari';
     if (/\btk\.?\s*al[- ]?am[ie]+n\b/i.test(s)) return 'TK Al-Amin';
+    if (/\bmasjid\s*al[- .]?am[ie]+n\b/i.test(s)) return 'Masjid Al-Amin';
     if (/\bsdn\s*branta\b/i.test(s)) return 'SDN Branta Pesisir 3';
     if (/\bnurul\s*gh[ao]mam\b/i.test(s)) return 'Musholla Nurul Ghomam';
-    if (/\b(?:al[- ]?furq[oa]n|alfurq[oa]n)\b/i.test(s)) return 'Masjid Al-Furqon';
+    if (/\b(?:al[- ]?furq[oa]n|alfurq[oa]n|furgon)\b/i.test(s)) return 'Masjid Al-Furqon';
+    if (/\b(?:at[- ]?)?ta[gq]+w?a\b/i.test(s)) return 'Masjid Taqwa';
+    if (/\b(?:al[- ]?)?hikmah\b/i.test(s)) return 'Masjid Al-Hikmah';
+    if (/\bpegadaian\b/i.test(s)) return 'Pegadaian';
+    if (/\bmacho\b|\bmaco\b|\bmahco\b/i.test(s)) return 'Gang Macho';
+    if (/\bkuburan\b/i.test(s)) return 'Gang Kuburan';
     if (/\bwarung\s*hareudang\b/i.test(s)) return 'Warung Hareudang';
     if (/\bpos\s*portal\b/i.test(s)) return 'Pos Portal Pelabuhan';
-    if (/\bdermaga\b|\bmuhalli\b/i.test(s)) return 'Dermaga Branta';
+    if (/\bdermaga\b|\bmuhal+i\b/i.test(s)) return 'Dermaga Branta';
+    if (/\b(?:al[- ]?)?kautsar\b|\btoko\s*jamalia\b/i.test(s)) return 'Musholla Al-Kautsar';
     if (/\btoko\s*apotek\b/i.test(s)) return 'Depan Toko Apotek';
     if (/\bbranta\s*p[ae]s[iu]sir\s*no\.?\s*1\b/i.test(s)) return 'Jl. Branta Pesisir No. 1';
 
