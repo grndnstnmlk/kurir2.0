@@ -30,6 +30,7 @@ import {
   calculatePackageCodFee,
   formatCodWhatsAppInfo,
   generateJntDeliveryMessage,
+  buildWhatsAppChatUrl,
   getSiblingPackages,
   calculateCombinedCodTotal,
 } from '../utils/routeOptimizer';
@@ -128,7 +129,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
     }
   };
 
-  const handleOpenWhatsApp = (pkg: DeliveryPackage) => {
+  const handleOpenWhatsApp = (pkg: DeliveryPackage, includeCourierFee: boolean = true) => {
     // Jika nomor disensor oleh J&T Sprinter (mengandung bintang *) atau kurang dari 10 digit, buka modal pengisian nomor
     if (pkg.recipientPhone?.includes('*') || (pkg.recipientPhone?.length || 0) < 10) {
       if (onQuickEditPhone) {
@@ -137,15 +138,8 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
       }
     }
 
-    const text = generateJntDeliveryMessage(pkg, whatsAppTemplate, packages);
-
-    let phone = pkg.recipientPhone.replace(/\D/g, '');
-    if (phone.startsWith('08')) {
-      phone = '628' + phone.slice(2);
-    }
-
-    const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
-    window.open(waUrl, '_blank');
+    const text = generateJntDeliveryMessage(pkg, whatsAppTemplate, packages, includeCourierFee);
+    window.open(buildWhatsAppChatUrl(pkg.recipientPhone, text), '_blank');
   };
 
   const handleOpenSms = (pkg: DeliveryPackage) => {
@@ -439,44 +433,58 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
             </div>
           )}
 
-          {/* Row 1 Actions: Maps, Chat WA, Telp */}
-          <div className="grid grid-cols-4 gap-1.5 pt-1">
-            <a
-              href={getSingleNavigationUrl(pkg.lat, pkg.lng, pkg.fullAddress)}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-center gap-1 bg-[#292929] hover:bg-[#080808] active:scale-95 text-[#fafafa] font-medium text-xs py-2 px-2 rounded-full transition text-center"
-            >
-              <Navigation className="w-3.5 h-3.5" />
-              <span>Maps</span>
-            </a>
+          {/* Row 1 Actions: 2 Tombol Chat WA (+ Ongkir & Tanpa Ongkir), lalu Maps, SMS, Telp */}
+          <div className="space-y-1.5 pt-1">
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                onClick={() => handleOpenWhatsApp(pkg, true)}
+                title="Kirim chat WhatsApp dengan biaya kurir"
+                className="flex items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold text-xs py-2 px-2 rounded-full transition cursor-pointer"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>WA + Ongkir</span>
+              </button>
 
-            <button
-              onClick={() => handleOpenWhatsApp(pkg)}
-              className="flex items-center justify-center gap-1 bg-[#f4f4f5] hover:bg-[#e4e4e7] active:scale-95 text-[#222222] font-medium text-xs py-2 px-2 rounded-full transition cursor-pointer border border-[#e4e4e7]"
-            >
-              <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-              <span>WA</span>
-            </button>
+              <button
+                onClick={() => handleOpenWhatsApp(pkg, false)}
+                title="Kirim chat WhatsApp murni tanpa biaya kurir"
+                className="flex items-center justify-center gap-1 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-900 font-semibold text-xs py-2 px-2 rounded-full transition cursor-pointer border border-amber-300"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-amber-700" />
+                <span>WA Tanpa Ongkir</span>
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => handleOpenSms(pkg)}
-              className="flex items-center justify-center gap-1 bg-[#f4f4f5] hover:bg-[#e4e4e7] active:scale-95 text-[#222222] font-medium text-xs py-2 px-2 rounded-full transition text-center border border-[#e4e4e7] cursor-pointer"
-              title="Kirim SMS jika tidak terdaftar di WhatsApp"
-            >
-              <Phone className="w-3.5 h-3.5 text-blue-600" />
-              <span>SMS</span>
-            </button>
+            <div className="grid grid-cols-3 gap-1.5">
+              <a
+                href={getSingleNavigationUrl(pkg.lat, pkg.lng, pkg.fullAddress)}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-center gap-1 bg-[#292929] hover:bg-[#080808] active:scale-95 text-[#fafafa] font-medium text-xs py-2 px-2 rounded-full transition text-center"
+              >
+                <Navigation className="w-3.5 h-3.5" />
+                <span>Maps</span>
+              </a>
 
-            <button
-              type="button"
-              onClick={() => handleTelp(pkg)}
-              className="flex items-center justify-center gap-1 bg-[#f4f4f5] hover:bg-[#e4e4e7] active:scale-95 text-[#222222] font-medium text-xs py-2 px-2 rounded-full transition text-center border border-[#e4e4e7] cursor-pointer"
-            >
-              <Phone className="w-3.5 h-3.5 text-[#222222]" />
-              <span>Telp</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => handleOpenSms(pkg)}
+                className="flex items-center justify-center gap-1 bg-[#f4f4f5] hover:bg-[#e4e4e7] active:scale-95 text-[#222222] font-medium text-xs py-2 px-2 rounded-full transition text-center border border-[#e4e4e7] cursor-pointer"
+                title="Kirim SMS jika tidak terdaftar di WhatsApp"
+              >
+                <Phone className="w-3.5 h-3.5 text-blue-600" />
+                <span>SMS</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleTelp(pkg)}
+                className="flex items-center justify-center gap-1 bg-[#f4f4f5] hover:bg-[#e4e4e7] active:scale-95 text-[#222222] font-medium text-xs py-2 px-2 rounded-full transition text-center border border-[#e4e4e7] cursor-pointer"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#222222]" />
+                <span>Telp</span>
+              </button>
+            </div>
           </div>
 
           {/* Row 2: 📸 Foto Rumah & Paket Selesai Kirim */}

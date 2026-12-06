@@ -20,6 +20,7 @@ import {
   calculatePackageCodFee,
   formatJntNumber,
   generateMultiPackageJntMessage,
+  buildWhatsAppChatUrl,
 } from '../utils/routeOptimizer';
 
 interface RecipientPackagesModalProps {
@@ -78,8 +79,8 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
     });
   };
 
-  const handleOpenWhatsAppAll = () => {
-    const text = generateMultiPackageJntMessage(siblingPackages);
+  const handleOpenWhatsAppAll = (includeCourierFee: boolean = true) => {
+    const text = generateMultiPackageJntMessage(siblingPackages, includeCourierFee);
     const validPhonePkg = siblingPackages.find(
       (p) => p.recipientPhone && !p.recipientPhone.includes('*') && p.recipientPhone.length >= 10
     ) || targetPackage;
@@ -91,12 +92,7 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
       }
     }
 
-    let phone = (validPhonePkg.recipientPhone || '').replace(/\D/g, '');
-    if (phone.startsWith('08')) {
-      phone = '628' + phone.slice(2);
-    }
-
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+    window.open(buildWhatsAppChatUrl(validPhonePkg.recipientPhone || '', text), '_blank');
   };
 
   return (
@@ -344,24 +340,33 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
             </div>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={handleOpenWhatsAppAll}
-              className="flex-1 py-2.5 px-3 rounded-2xl bg-white hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-emerald-700 dark:text-emerald-400 font-bold text-xs border border-neutral-200 dark:border-neutral-700 transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+              onClick={() => handleOpenWhatsAppAll(true)}
+              className="py-2.5 px-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
             >
-              <MessageCircle className="w-4 h-4" />
-              <span>Kirim WA Rangkuman Semua Paket</span>
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              <span>WA Rangkuman + Ongkir</span>
             </button>
 
             <button
               type="button"
-              onClick={onClose}
-              className="py-2.5 px-4 rounded-2xl bg-neutral-200 hover:bg-neutral-300 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 font-bold text-xs transition cursor-pointer"
+              onClick={() => handleOpenWhatsAppAll(false)}
+              className="py-2.5 px-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900 text-amber-900 dark:text-amber-300 font-bold text-xs border border-amber-300 dark:border-amber-700 transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
             >
-              Tutup
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              <span>WA Tanpa Ongkir</span>
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full py-2.5 px-4 rounded-2xl bg-neutral-200 hover:bg-neutral-300 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 font-bold text-xs transition cursor-pointer"
+          >
+            Tutup
+          </button>
         </div>
       </div>
     </div>

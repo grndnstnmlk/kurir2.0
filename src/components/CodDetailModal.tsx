@@ -14,6 +14,7 @@ import {
   getSiblingPackages,
   getSingleNavigationUrl,
   generateJntDeliveryMessage,
+  buildWhatsAppChatUrl,
   calculatePackageCodFee,
   calculateCombinedCodTotal,
   formatJntNumber,
@@ -77,19 +78,15 @@ export const CodDetailModal: React.FC<CodDetailModalProps> = ({
     }
   };
 
-  const handleWhatsApp = (pkg: DeliveryPackage) => {
+  const handleWhatsApp = (pkg: DeliveryPackage, includeCourierFee: boolean = true) => {
     if (!pkg.recipientPhone || pkg.recipientPhone.includes('*') || pkg.recipientPhone.length < 10) {
       if (onQuickEditPhone) {
         onQuickEditPhone(pkg);
         return;
       }
     }
-    const text = generateJntDeliveryMessage(pkg, whatsAppTemplate, allPackages);
-    let phone = (pkg.recipientPhone || '').replace(/\D/g, '');
-    if (phone.startsWith('08')) {
-      phone = '628' + phone.slice(2);
-    }
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+    const text = generateJntDeliveryMessage(pkg, whatsAppTemplate, allPackages, includeCourierFee);
+    window.open(buildWhatsAppChatUrl(pkg.recipientPhone || '', text), '_blank');
   };
 
   return (
@@ -331,14 +328,26 @@ export const CodDetailModal: React.FC<CodDetailModalProps> = ({
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleWhatsApp(pkg)}
-                    className="px-5 py-2 rounded-full bg-[#07c160] hover:bg-[#06ad56] active:scale-95 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
-                  >
-                    <MessageCircle className="w-4 h-4 fill-white/15" />
-                    <span>WhatsApp</span>
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleWhatsApp(pkg, true)}
+                      title="Chat WhatsApp dengan biaya kurir"
+                      className="px-3 py-2 rounded-full bg-[#07c160] hover:bg-[#06ad56] active:scale-95 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 transition cursor-pointer shadow-xs"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 fill-white/15" />
+                      <span>WA + Ongkir</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleWhatsApp(pkg, false)}
+                      title="Chat WhatsApp tanpa biaya kurir"
+                      className="px-3 py-2 rounded-full bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-900 border border-amber-300 text-[11px] font-bold inline-flex items-center justify-center gap-1 transition cursor-pointer shadow-xs"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 text-amber-700" />
+                      <span>Tanpa Ongkir</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             );

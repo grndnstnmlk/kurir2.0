@@ -36,6 +36,7 @@ import {
   formatCodWhatsAppInfo,
   formatRupiah,
   generateJntDeliveryMessage,
+  buildWhatsAppChatUrl,
   getSiblingPackages,
   calculateCombinedCodTotal,
 } from '../utils/routeOptimizer';
@@ -335,7 +336,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
     }).format(val);
   };
 
-  const handleOpenWhatsApp = (pkg: DeliveryPackage) => {
+  const handleOpenWhatsApp = (pkg: DeliveryPackage, includeCourierFee: boolean = true) => {
     // Jika nomor disensor oleh J&T Sprinter (mengandung bintang *) atau kurang dari 10 digit, buka modal pengisian nomor
     if (pkg.recipientPhone?.includes('*') || (pkg.recipientPhone?.length || 0) < 10) {
       if (onQuickEditPhone) {
@@ -344,14 +345,8 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
       }
     }
 
-    const text = generateJntDeliveryMessage(pkg, whatsAppTemplate, packages);
-
-    let phone = pkg.recipientPhone.replace(/\D/g, '');
-    if (phone.startsWith('08')) {
-      phone = '628' + phone.slice(2);
-    }
-
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+    const text = generateJntDeliveryMessage(pkg, whatsAppTemplate, packages, includeCourierFee);
+    window.open(buildWhatsAppChatUrl(pkg.recipientPhone, text), '_blank');
   };
 
   const handleOpenSms = (pkg: DeliveryPackage) => {
@@ -1079,34 +1074,48 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
           </p>
         </div>
 
-        {/* 6. Action Buttons: Chat WA, SMS, dan Buka Maps */}
-        <div className="grid grid-cols-12 gap-2 pt-3 z-10">
-          <button
-            onClick={() => handleOpenWhatsApp(currentPkg)}
-            className="col-span-5 bg-white hover:bg-neutral-100 active:scale-95 text-black font-bold text-xs sm:text-sm py-3.5 px-3 rounded-2xl transition shadow-xl flex items-center justify-center gap-1.5 cursor-pointer border border-neutral-200/20"
-          >
-            <MessageCircle className="w-4 h-4 text-emerald-600 fill-emerald-600/20 stroke-[2.2]" />
-            <span>Chat WA</span>
-          </button>
+        {/* 6. Action Buttons: Chat WA (Dengan / Tanpa Biaya Kurir), SMS, dan Buka Maps */}
+        <div className="space-y-2 pt-3 z-10">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => handleOpenWhatsApp(currentPkg, true)}
+              title="Kirim chat WA termasuk biaya kurir"
+              className="bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-white font-bold text-xs sm:text-sm py-3 px-2.5 rounded-2xl transition shadow-xl flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <MessageCircle className="w-4 h-4 fill-white/15 stroke-[2.2] shrink-0" />
+              <span>WA + Ongkir</span>
+            </button>
 
-          <button
-            onClick={() => handleOpenSms(currentPkg)}
-            title="Kirim SMS jika nomor tidak terdaftar di WhatsApp"
-            className="col-span-3 bg-white hover:bg-neutral-100 active:scale-95 text-black font-bold text-xs sm:text-sm py-3.5 px-2 rounded-2xl transition shadow-xl flex items-center justify-center gap-1 cursor-pointer border border-neutral-200/20"
-          >
-            <Phone className="w-3.5 h-3.5 text-blue-600" />
-            <span>SMS</span>
-          </button>
+            <button
+              onClick={() => handleOpenWhatsApp(currentPkg, false)}
+              title="Kirim chat WA murni tanpa biaya kurir"
+              className="bg-white hover:bg-neutral-100 active:scale-95 text-black font-bold text-xs sm:text-sm py-3 px-2.5 rounded-2xl transition shadow-xl flex items-center justify-center gap-1.5 cursor-pointer border border-neutral-200/20"
+            >
+              <MessageCircle className="w-4 h-4 text-amber-600 stroke-[2.2] shrink-0" />
+              <span>WA Tanpa Ongkir</span>
+            </button>
+          </div>
 
-          <a
-            href={getSingleNavigationUrl(currentPkg.lat, currentPkg.lng, currentPkg.fullAddress)}
-            target="_blank"
-            rel="noreferrer"
-            className="col-span-4 bg-white hover:bg-neutral-100 active:scale-95 text-black font-bold text-xs sm:text-sm py-3.5 px-2 rounded-2xl transition shadow-xl flex items-center justify-center gap-1.5 cursor-pointer text-center border border-neutral-200/20"
-          >
-            <Navigation className="w-4 h-4 text-blue-600 fill-blue-600/20 stroke-[2.2]" />
-            <span>Maps</span>
-          </a>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => handleOpenSms(currentPkg)}
+              title="Kirim SMS jika nomor tidak terdaftar di WhatsApp"
+              className="bg-white hover:bg-neutral-100 active:scale-95 text-black font-bold text-xs sm:text-sm py-3 px-2 rounded-2xl transition shadow-xl flex items-center justify-center gap-1.5 cursor-pointer border border-neutral-200/20"
+            >
+              <Phone className="w-3.5 h-3.5 text-blue-600" />
+              <span>SMS</span>
+            </button>
+
+            <a
+              href={getSingleNavigationUrl(currentPkg.lat, currentPkg.lng, currentPkg.fullAddress)}
+              target="_blank"
+              rel="noreferrer"
+              className="bg-white hover:bg-neutral-100 active:scale-95 text-black font-bold text-xs sm:text-sm py-3 px-2 rounded-2xl transition shadow-xl flex items-center justify-center gap-1.5 cursor-pointer text-center border border-neutral-200/20"
+            >
+              <Navigation className="w-4 h-4 text-blue-600 fill-blue-600/20 stroke-[2.2]" />
+              <span>Maps</span>
+            </a>
+          </div>
         </div>
 
         {/* Input file kamera tersembunyi (langsung buka kamera iPhone dengan capture="environment") */}
@@ -1433,11 +1442,22 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
 
                           <button
                             type="button"
-                            onClick={() => handleOpenWhatsApp(pkg)}
-                            className="p-1.5 rounded-full bg-[#f4f4f5] hover:bg-[#e4e4e7] text-emerald-700 transition cursor-pointer border border-[#e4e4e7]"
-                            title="Chat WhatsApp"
+                            onClick={() => handleOpenWhatsApp(pkg, true)}
+                            className="px-2 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer border border-emerald-200"
+                            title="Chat WhatsApp dengan biaya kurir"
                           >
-                            <MessageCircle className="w-3.5 h-3.5" />
+                            <MessageCircle className="w-3 h-3" />
+                            <span>+Ongkir</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOpenWhatsApp(pkg, false)}
+                            className="px-2 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer border border-amber-200"
+                            title="Chat WhatsApp tanpa biaya kurir"
+                          >
+                            <MessageCircle className="w-3 h-3" />
+                            <span>Polos</span>
                           </button>
                         </div>
                       </div>
@@ -1763,12 +1783,26 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleOpenWhatsApp(pkg);
+                              handleOpenWhatsApp(pkg, true);
                             }}
-                            className="p-1.5 rounded-full bg-[#f4f4f5] dark:bg-neutral-800 hover:bg-emerald-100 dark:hover:bg-emerald-950 text-emerald-600 dark:text-emerald-400 transition cursor-pointer border border-neutral-300 dark:border-neutral-700"
-                            title="Chat WhatsApp"
+                            className="py-1.5 px-2 rounded-full bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer border border-emerald-300/60 dark:border-emerald-700"
+                            title="Chat WhatsApp dengan biaya kurir"
                           >
-                            <MessageCircle className="w-3.5 h-3.5" />
+                            <MessageCircle className="w-3 h-3" />
+                            <span>+Ongkir</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenWhatsApp(pkg, false);
+                            }}
+                            className="py-1.5 px-2 rounded-full bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900 text-amber-800 dark:text-amber-300 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer border border-amber-300/60 dark:border-amber-700"
+                            title="Chat WhatsApp tanpa biaya kurir"
+                          >
+                            <MessageCircle className="w-3 h-3" />
+                            <span>Tanpa Ongkir</span>
                           </button>
                         </div>
                       </div>

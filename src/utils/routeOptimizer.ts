@@ -396,22 +396,27 @@ export function formatCodWhatsAppInfo(
 }
 
 /**
+ * Membentuk tautan wa.me resmi dengan nomor tujuan berawalan 628...
+ */
+export function buildWhatsAppChatUrl(phoneRaw: string, message: string): string {
+  let phone = (phoneRaw || '').replace(/\D/g, '');
+  if (phone.startsWith('08')) {
+    phone = '628' + phone.slice(2);
+  }
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}
+
+/**
  * Format Pesan Notifikasi Delivery Resmi J&T Express (Sesuai Standar Chat Sprinter Asli):
  *
- * Contoh COD:
- * "Halo Kak【Diana Laili】,
- * Saya dari J&T Express, Mau konfirmasi paket COD dengan nomor resi【JY2379468922】ke alamat:
- * 【Dermaga branta pesisir  desa branta pesisir,kecamatan tlanakan kabupaten pamekasan TLANAKAN PAMEKASAN JAWA TIMUR】
- *
- * Totalnya Rp【230,218】
- * Mohon konfirmasinya ya, apakah benar pesanan ini milik Kakak?
- *
- * Terima kasih"
+ * Mendukung mode dengan biaya kurir (`includeCourierFee = true`, default)
+ * maupun tanpa biaya kurir (`includeCourierFee = false`).
  */
 export function generateJntDeliveryMessage(
   pkg: DeliveryPackage,
   customTemplate?: string,
-  allPackages?: DeliveryPackage[]
+  allPackages?: DeliveryPackage[],
+  includeCourierFee: boolean = true
 ): string {
   const rawRecipient = pkg.recipientName ? pkg.recipientName.trim() : 'Kak';
   const cleanRecipient = rawRecipient.replace(/^kak\s+/i, '').trim() || 'Kak';
@@ -419,8 +424,18 @@ export function generateJntDeliveryMessage(
   const rawCod = pkg.codAmount || 0;
   const isCodPkg = Boolean(pkg.isCod && rawCod > 0);
 
-  // Total tagihan COD sudah ditambahkan dengan biaya pengantaran kurir 10% (1x biaya per penerima)
-  const calc = calculatePackageCodFee(pkg, allPackages);
+  // Total tagihan COD: dengan biaya kurir 10% atau murni nominal COD tanpa biaya kurir
+  const calc = includeCourierFee
+    ? calculatePackageCodFee(pkg, allPackages)
+    : {
+        baseAmount: rawCod,
+        courierFee: 0,
+        totalAmount: rawCod,
+        formattedBase: formatRupiah(rawCod),
+        formattedFee: 'Rp 0',
+        formattedTotal: formatRupiah(rawCod),
+        isCapReachedByPerson: false,
+      };
   const totalCod = calc.totalAmount;
   const formattedCodNumber = formatJntNumber(totalCod);
   const formattedBaseNumber = formatJntNumber(rawCod);
@@ -428,7 +443,9 @@ export function generateJntDeliveryMessage(
 
   const tipePaket = isCodPkg ? 'COD ' : '';
   const infoTotal = isCodPkg
-    ? calc.courierFee > 0
+    ? !includeCourierFee
+      ? `Totalnya Rp【${formattedBaseNumber}】`
+      : calc.courierFee > 0
       ? `Totalnya Rp【${formattedCodNumber}】 (COD Rp【${formattedBaseNumber}】 + Biaya Kurir Rp【${formattedFeeNumber}】)`
       : calc.isCapReachedByPerson
       ? `Totalnya Rp【${formattedCodNumber}】 (COD Rp【${formattedBaseNumber}】, Biaya Kurir Rp【0】 — maks Rp 9.000/orang tercapai)`
@@ -476,10 +493,13 @@ Terima kasih`;
  * Format Pesan Notifikasi WhatsApp J&T untuk Penerima dengan Banyak Paket Sekaligus:
  */
 export function generateMultiPackageJntMessage(
-  packages: DeliveryPackage[]
+  packages: DeliveryPackage[],
+  includeCourierFee: boolean = true
 ): string {
   if (!packages || packages.length === 0) return '';
-  if (packages.length === 1) return generateJntDeliveryMessage(packages[0]);
+  if (packages.length === 1) {
+    return generateJntDeliveryMessage(packages[0], undefined, undefined, includeCourierFee);
+  }
 
   const firstPkg = packages[0];
   const rawRecipient = firstPkg.recipientName ? firstPkg.recipientName.trim() : 'Kak';
@@ -489,16 +509,21 @@ export function generateMultiPackageJntMessage(
     .trim() || 'Kak';
 
   const combined = calculateCombinedCodTotal(packages);
-  const formattedGrandTotal = formatJntNumber(combined.totalCodAmount);
+  const formattedGrandTotal = formatJntNumber(
+    includeCourierFee ? combined.totalCodAmount : combined.totalBaseCod
+  );
   const formattedBaseTotal = formatJntNumber(combined.totalBaseCod);
-  const formattedCourierFee = formatJntNumber(combined.totalCourierFee);
+  const formattedCourierFee = formatJntNumber(includeCourierFee ? combined.totalCourierFee : 0);
 
-  // Daftar rincian resi (harga COD & biaya kurir masing-masing paket, total maks Rp 9.000/orang)
+  // Daftar rincian resi (dengan biaya kurir atau COD murni tanpa biaya kurir)
   const packageLines = packages
     .map((pkg, idx) => {
       if (pkg.isCod && pkg.codAmount > 0) {
-        const calc = calculatePackageCodFee(pkg, packages);
         const formattedBase = formatJntNumber(pkg.codAmount);
+        if (!includeCourierFee) {
+          return `${idx + 1}. Resi【${pkg.trackingNumber}】(COD Rp【${formattedBase}】)`;
+        }
+        const calc = calculatePackageCodFee(pkg, packages);
         const formattedFee = formatJntNumber(calc.courierFee);
         return `${idx + 1}. Resi【${pkg.trackingNumber}】(COD Rp【${formattedBase}】 + Biaya Kurir Rp【${formattedFee}】)`;
       }
@@ -508,7 +533,9 @@ export function generateMultiPackageJntMessage(
 
   const infoTotal =
     combined.codPackagesCount > 0
-      ? `Total COD Paket: Rp【${formattedBaseTotal}】\nBiaya Kurir: Rp【${formattedCourierFee}】\nTotal Keseluruhan (${packages.length} Paket): Rp【${formattedGrandTotal}】`
+      ? includeCourierFee
+        ? `Total COD Paket: Rp【${formattedBaseTotal}】\nBiaya Kurir: Rp【${formattedCourierFee}】\nTotal Keseluruhan (${packages.length} Paket): Rp【${formattedGrandTotal}】`
+        : `Total Keseluruhan (${packages.length} Paket): Rp【${formattedBaseTotal}】`
       : `Total (${packages.length} Paket): Non-COD (Semua Lunas)`;
 
   return `Halo Kak【${cleanRecipient}】,
