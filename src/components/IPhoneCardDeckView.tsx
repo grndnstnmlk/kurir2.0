@@ -1321,31 +1321,31 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-[#e4e4e7]">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#e4e4e7]">
+              <div className="space-y-0.5 min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-base font-bold text-[#080808]">
                     🎒 Bawa Sekaligus dari Motor
                   </span>
-                  <span className="bg-amber-100 text-amber-900 text-xs px-2.5 py-0.5 rounded-full font-bold">
+                  <span className="bg-amber-100 text-amber-900 text-xs px-2.5 py-0.5 rounded-full font-bold shrink-0">
                     {areaPkgs.length} Paket
                   </span>
                 </div>
-                <p className="text-xs text-[#52525b] font-medium">
+                <p className="text-xs text-[#52525b] font-medium break-words">
                   Area: <strong>{currentPkg.areaOrStreet}</strong>
                 </p>
               </div>
               <button
                 onClick={() => setIsBatchAreaOpen(false)}
-                className="p-1.5 rounded-full hover:bg-[#f4f4f5] text-[#696969] transition cursor-pointer"
+                className="p-1.5 rounded-full hover:bg-[#f4f4f5] text-[#696969] transition cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Tip Banner */}
-            <div className="mt-3 p-3 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-2">
-              <span>
+            <div className="mt-3 p-3 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+              <span className="min-w-0 flex-1 leading-relaxed">
                 💡 Ambil <strong>{areaPkgs.length} paket</strong> ini sekaligus ke tas Anda agar tidak bolak-balik ke motor.
               </span>
               {areaTotalCod > 0 && (
@@ -1357,109 +1357,115 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
 
             {/* Scrollable list of packages in this area */}
             <div className="mt-3 flex-1 overflow-y-auto space-y-2.5 pr-1">
-              {areaPkgs.map((pkg, idx) => {
+              {areaPkgs.map((pkg) => {
                 const isPkgDelivered = pkg.status === 'delivered';
                 return (
                   <div
                     key={pkg.id}
                     className={`p-3.5 rounded-2xl border transition ${
                       isPkgDelivered
-                        ? 'bg-[#f4f4f5] opacity-60 border-[#e4e4e7]'
+                        ? 'bg-[#f4f4f5] opacity-65 border-[#e4e4e7]'
                         : 'bg-white border-[#e4e4e7] shadow-2xs'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="space-y-1 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="w-5 h-5 rounded-full bg-[#e4e4e7] text-neutral-800 text-[10px] font-bold flex items-center justify-center shrink-0">
+                    <div className="space-y-2.5">
+                      {/* Info Penerima & Alamat (Lebar Penuh, Tidak Terpotong) */}
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex items-start gap-2">
+                          <span className="w-6 h-6 rounded-full bg-[#e4e4e7] text-neutral-800 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                             #{pkg.orderIndex}
                           </span>
-                          <span className="font-bold text-xs text-[#080808] line-clamp-1">
-                            {pkg.recipientName}
-                          </span>
-                          {pkg.isCod ? (() => {
-                            const pkgCodCalc = calculatePackageCodFee(pkg, packages);
-                            return (
-                              <>
-                                <span className="bg-neutral-900 text-white text-[10px] px-2 py-0.5 rounded-md font-bold">
-                                  COD {pkgCodCalc.formattedTotal}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <p className="font-bold text-sm text-[#080808] leading-snug break-words">
+                              {pkg.recipientName}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {pkg.isCod ? (() => {
+                                const pkgCodCalc = calculatePackageCodFee(pkg, packages);
+                                return (
+                                  <>
+                                    <span className="bg-neutral-900 text-white text-[10px] px-2 py-0.5 rounded-md font-bold">
+                                      COD {pkgCodCalc.formattedTotal}
+                                    </span>
+                                    <CourierFeeBadge calc={pkgCodCalc} size="xs" />
+                                  </>
+                                );
+                              })() : (
+                                <span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-md font-semibold">
+                                  Lunas
                                 </span>
-                                <CourierFeeBadge calc={pkgCodCalc} size="xs" />
-                              </>
-                            );
-                          })() : (
-                            <span className="bg-emerald-100 text-emerald-800 text-[10px] px-1.5 py-0.2 rounded-md font-medium">
-                              Lunas
-                            </span>
-                          )}
+                              )}
+                              <span className="font-mono text-[10px] text-[#71717a]">
+                                {pkg.trackingNumber}
+                              </span>
+                            </div>
+                          </div>
                         </div>
 
-                        <p className="text-[11px] text-[#52525b] line-clamp-2">
+                        <p className="text-xs text-[#3f3f46] leading-relaxed break-words">
                           📍 {pkg.fullAddress}
                         </p>
 
                         {pkg.benchmark && (
-                          <p className="text-[10px] text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md inline-block">
+                          <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200/70 px-2.5 py-1 rounded-lg block leading-snug break-words">
                             Patokan: {pkg.benchmark}
                           </p>
                         )}
                       </div>
 
-                      {/* Status Toggle & WhatsApp */}
-                      <div className="flex flex-col items-end gap-1.5 shrink-0">
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onUpdateStatus(
-                                pkg.id,
-                                pkg.status === 'delivered' ? 'pending' : 'delivered'
-                              )
-                            }
-                            className={`px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition cursor-pointer active:scale-95 ${
-                              isPkgDelivered
-                                ? 'bg-neutral-800 text-white'
-                                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
-                            }`}
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>{isPkgDelivered ? 'Terkirim' : 'Kirim'}</span>
-                          </button>
+                      {/* Tombol Aksi di Bawah agar Teks Nama & Alamat Tidak Terjepit */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-2 border-t border-[#f4f4f5]">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateStatus(
+                              pkg.id,
+                              pkg.status === 'delivered' ? 'pending' : 'delivered'
+                            )
+                          }
+                          className={`py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer active:scale-95 ${
+                            isPkgDelivered
+                              ? 'bg-neutral-800 text-white'
+                              : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>{isPkgDelivered ? 'Terkirim' : 'Kirim'}</span>
+                        </button>
 
-                          <button
-                            type="button"
-                            onClick={() => handlePromptReturn(pkg)}
-                            className={`px-2 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition cursor-pointer active:scale-95 border ${
-                              pkg.status === 'returned'
-                                ? 'bg-red-600 text-white border-red-700'
-                                : 'bg-red-50 text-red-700 hover:bg-red-100 border-red-200'
-                            }`}
-                            title="Retur paket ini"
-                          >
-                            <RotateCcw className="w-3 h-3" />
-                            <span>Retur</span>
-                          </button>
+                        <button
+                          type="button"
+                          onClick={() => handlePromptReturn(pkg)}
+                          className={`py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer active:scale-95 border ${
+                            pkg.status === 'returned'
+                              ? 'bg-red-600 text-white border-red-700'
+                              : 'bg-red-50 text-red-700 hover:bg-red-100 border-red-200'
+                          }`}
+                          title="Retur paket ini"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                          <span>Retur</span>
+                        </button>
 
-                          <button
-                            type="button"
-                            onClick={() => handleOpenWhatsApp(pkg, true)}
-                            className="px-2 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer border border-emerald-200"
-                            title="Chat WhatsApp dengan biaya kurir"
-                          >
-                            <MessageCircle className="w-3 h-3" />
-                            <span>+Ongkir</span>
-                          </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenWhatsApp(pkg, true)}
+                          className="py-2 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer border border-emerald-200"
+                          title="Chat WhatsApp dengan biaya kurir"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>WA + Ongkir</span>
+                        </button>
 
-                          <button
-                            type="button"
-                            onClick={() => handleOpenWhatsApp(pkg, false)}
-                            className="px-2 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer border border-amber-200"
-                            title="Chat WhatsApp tanpa biaya kurir"
-                          >
-                            <MessageCircle className="w-3 h-3" />
-                            <span>Polos</span>
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenWhatsApp(pkg, false)}
+                          className="py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer border border-amber-200"
+                          title="Chat WhatsApp tanpa biaya kurir"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>WA Tanpa Ongkir</span>
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -1683,14 +1689,14 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                           : 'bg-white border-[#e4e4e7] hover:border-neutral-400 shadow-2xs'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2.5">
-                        <div className="space-y-1 flex-1">
+                      <div className="space-y-2.5">
+                        <div className="space-y-1.5 min-w-0">
                           {/* Row 1: Stop #, Name, Resi */}
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="w-6 h-6 rounded-full bg-neutral-200 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-[10px] font-bold flex items-center justify-center shrink-0 border border-neutral-300 dark:border-neutral-700">
                               #{pkg.orderIndex}
                             </span>
-                            <span className="font-bold text-sm text-neutral-950 dark:text-white group-hover:text-amber-500 transition">
+                            <span className="font-bold text-sm text-neutral-950 dark:text-white group-hover:text-amber-500 transition break-words">
                               {pkg.recipientName}
                             </span>
                             <span className="font-mono text-[11px] text-neutral-500">
@@ -1721,7 +1727,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                           </div>
 
                           {/* Row 2: Area & Address */}
-                          <p className="text-xs text-neutral-600 dark:text-neutral-400 line-clamp-1">
+                          <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed break-words">
                             📍 <strong>{pkg.areaOrStreet}</strong> • {pkg.fullAddress}
                           </p>
 
@@ -1766,7 +1772,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                         </div>
 
                         {/* Action buttons on card */}
-                        <div className="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0 self-center">
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-neutral-200/70 dark:border-neutral-800">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -1785,11 +1791,11 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                               e.stopPropagation();
                               handleOpenWhatsApp(pkg, true);
                             }}
-                            className="py-1.5 px-2 rounded-full bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer border border-emerald-300/60 dark:border-emerald-700"
+                            className="py-1.5 px-2.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer border border-emerald-300/60 dark:border-emerald-700"
                             title="Chat WhatsApp dengan biaya kurir"
                           >
                             <MessageCircle className="w-3 h-3" />
-                            <span>+Ongkir</span>
+                            <span>WA + Ongkir</span>
                           </button>
 
                           <button
@@ -1798,11 +1804,11 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                               e.stopPropagation();
                               handleOpenWhatsApp(pkg, false);
                             }}
-                            className="py-1.5 px-2 rounded-full bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900 text-amber-800 dark:text-amber-300 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer border border-amber-300/60 dark:border-amber-700"
+                            className="py-1.5 px-2.5 rounded-full bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900 text-amber-800 dark:text-amber-300 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer border border-amber-300/60 dark:border-amber-700"
                             title="Chat WhatsApp tanpa biaya kurir"
                           >
                             <MessageCircle className="w-3 h-3" />
-                            <span>Tanpa Ongkir</span>
+                            <span>WA Tanpa Ongkir</span>
                           </button>
                         </div>
                       </div>
