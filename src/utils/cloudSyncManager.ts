@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import type { DeliveryPackage, CourierSettings, DailyHistoryEntry } from '../types';
+import { offlineSyncQueue } from './offlineSyncQueue';
 
 const STORAGE_KEY_SESSION_ID = 'kurir2_sync_session_id';
 export const DEFAULT_SESSION_ID = '6281295713923';
@@ -82,17 +83,35 @@ export function getDeviceTypeLabel(): string {
 export async function pushSessionToCloud(
   sessionId: string,
   packages: DeliveryPackage[],
-  settings?: CourierSettings
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    // Strip base64 proofPhotoUrl data URIs agar payload realtime ringan (<50 KB)
-    // dan tidak gagal/timeout di jaringan seluler HP (foto sudah tersimpan di saved_houses).
-    const compactPackages = packages.map((pkg) =>
-      pkg.proofPhotoUrl && pkg.proofPhotoUrl.startsWith('data:')
-        ? { ...pkg, proofPhotoUrl: undefined }
-        : pkg
-    );
+  settings?: CourierSettings,
+  options?: { skipQueueOnFail?: boolean }
+): Promise<{ success: boolean; queued?: boolean; error?: string }> {
+  // Strip base64 proofPhotoUrl data URIs agar payload realtime ringan (<50 KB)
+  // URL https:// Supabase Storage tetap dipertahankan utuh.
+  const compactPackages = packages.map((pkg) =>
+    pkg.proofPhotoUrl && pkg.proofPhotoUrl.startsWith('data:')
+      ? { ...pkg, proofPhotoUrl: undefined }
+      : pkg
+  );
 
+  const enqueueSession = async (reason: string) => {
+    if (options?.skipQueueOnFail) return;
+    await offlineSyncQueue.enqueue({
+      id: `session:${sessionId}`,
+      type: 'push-session',
+      sessionId,
+      packages: compactPackages,
+      settings,
+      lastError: reason,
+    });
+  };
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    await enqueueSession('Perangkat sedang offline');
+    return { success: false, queued: true, error: 'Offline — masuk antrean sinkronisasi' };
+  }
+
+  try {
     const payload = {
       session_id: sessionId,
       packages: compactPackages as any,
@@ -107,13 +126,19 @@ export async function pushSessionToCloud(
 
     if (error) {
       console.warn('Supabase session push warning:', error.message);
-      return { success: false, error: error.message };
+      await enqueueSession(error.message);
+      return { success: false, queued: !options?.skipQueueOnFail, error: error.message };
     }
 
+    if (!options?.skipQueueOnFail) {
+      await offlineSyncQueue.remove(`session:${sessionId}`);
+    }
     return { success: true };
   } catch (err: any) {
+    const msg = err?.message || 'Gagal sinkron cloud';
     console.warn('Session push exception:', err);
-    return { success: false, error: err?.message || 'Gagal sinkron cloud' };
+    await enqueueSession(msg);
+    return { success: false, queued: !options?.skipQueueOnFail, error: msg };
   }
 }
 

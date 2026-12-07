@@ -7,9 +7,12 @@ import {
   Key,
   Home,
   Smartphone,
+  WifiOff,
+  CloudUpload,
 } from 'lucide-react';
 import type { LocalLicenseInfo } from '../utils/licenseManager';
 import { getDaysRemaining, isLicenseValid } from '../utils/licenseManager';
+import type { OfflineQueueState } from '../utils/offlineSyncQueue';
 
 interface HeaderProps {
   activeTab: 'deck' | 'route' | 'map' | 'scan' | 'cod' | 'history';
@@ -24,6 +27,8 @@ interface HeaderProps {
   onOpenHousesDirectory?: () => void;
   savedHousesCount?: number;
   onOpenSyncSession?: () => void;
+  offlineQueueState?: OfflineQueueState;
+  onFlushOfflineQueue?: () => Promise<unknown>;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -39,6 +44,8 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenHousesDirectory,
   savedHousesCount = 0,
   onOpenSyncSession,
+  offlineQueueState,
+  onFlushOfflineQueue,
 }) => {
   const isDarkTab = activeTab === 'deck';
   const [clickCount, setClickCount] = useState(0);
@@ -126,6 +133,46 @@ export const Header: React.FC<HeaderProps> = ({
               <span>Aktivasi</span>
             </button>
           )}
+
+          {/* Status Offline / Antrean Sinkronisasi Otomatis */}
+          {offlineQueueState &&
+            (!offlineQueueState.isOnline ||
+              offlineQueueState.pendingCount > 0 ||
+              offlineQueueState.isSyncing) && (
+              <button
+                type="button"
+                onClick={() => onFlushOfflineQueue && void onFlushOfflineQueue()}
+                title={
+                  !offlineQueueState.isOnline
+                    ? `Mode Offline: ${offlineQueueState.pendingCount} perubahan aman di antrean lokal & otomatis tersinkron saat sinyal kembali`
+                    : offlineQueueState.isSyncing
+                      ? 'Sedang menyinkronkan antrean offline ke Cloud & Storage...'
+                      : `${offlineQueueState.pendingCount} perubahan menunggu sinkronisasi. Ketuk untuk kirim sekarang.`
+                }
+                className={`flex items-center gap-1 font-bold text-[11px] px-2.5 py-1 rounded-full transition cursor-pointer active:scale-95 border ${
+                  !offlineQueueState.isOnline
+                    ? 'bg-red-100 text-red-900 border-red-300'
+                    : offlineQueueState.isSyncing
+                      ? 'bg-sky-100 text-sky-900 border-sky-300 animate-pulse'
+                      : 'bg-amber-100 text-amber-900 border-amber-300'
+                }`}
+              >
+                {!offlineQueueState.isOnline ? (
+                  <WifiOff className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                ) : (
+                  <CloudUpload className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                )}
+                <span>
+                  {!offlineQueueState.isOnline
+                    ? offlineQueueState.pendingCount > 0
+                      ? `Offline (${offlineQueueState.pendingCount})`
+                      : 'Offline'
+                    : offlineQueueState.isSyncing
+                      ? 'Sync...'
+                      : `Antre (${offlineQueueState.pendingCount})`}
+                </span>
+              </button>
+            )}
 
           {onOpenSyncSession && (
             <button

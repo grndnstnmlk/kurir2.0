@@ -1,12 +1,19 @@
 import type { SavedHousePoint, DeliveryPackage } from '../types';
 import { supabase } from './supabaseClient';
-import { getActiveSessionId } from './cloudSyncManager';
+import { getActiveSessionId, pushSessionToCloud } from './cloudSyncManager';
 import {
   savePhotoToCache,
   savePhotosBatchToCache,
   getAllCachedPhotos,
   deletePhotoFromCache,
 } from './photoCache';
+import {
+  isDataImageUrl,
+  isStoragePhotoUrl,
+  uploadHousePhotoToStorage,
+  deleteHousePhotoFromStorage,
+} from './photoStorage';
+import { offlineSyncQueue, type OfflineSyncOp } from './offlineSyncQueue';
 import {
   extractAliasesFromNotes,
   embedAliasesInNotes,
@@ -177,41 +184,263 @@ export function saveHousePoint(house: SavedHousePoint, sessionId?: string): Save
       savePhotoToCache(finalHouse.id, finalHouse.photoUrl, finalHouse.updatedAt || finalHouse.savedAt).catch(() => {});
     }
 
-    // Langsung upsert ke Cloud Supabase agar perangkat lain (PC / iPhone) langsung menerima pembaruan
+    // Langsung unggah foto ke Supabase Storage (WebP) lalu upsert metadata ke PostgreSQL.
+    // Jika offline atau jaringan gagal, otomatis masuk Offline Sync Queue (IndexedDB).
     const activeSession = sessionId || getActiveSessionId();
-    const singlePayload = {
-      id: finalHouse.id,
-      session_id: activeSession,
-      recipient_name: finalHouse.recipientName,
-      recipient_phone: finalHouse.recipientPhone || '',
-      full_address: finalHouse.fullAddress,
-      area_or_street: finalHouse.areaOrStreet || '',
-      benchmark: finalHouse.benchmark || '',
-      photo_url: finalHouse.photoUrl || null,
-      lat: finalHouse.lat,
-      lng: finalHouse.lng,
-      accuracy_meters: finalHouse.accuracyMeters || null,
-      notes: embedAliasesInNotes(finalHouse.notes, finalHouse.aliases),
-      saved_at: finalHouse.savedAt,
-      updated_at: finalHouse.updatedAt || new Date().toISOString(),
-      delivery_count: finalHouse.deliveryCount || 1,
-    };
-
-    Promise.resolve(
-      supabase
-        .from('saved_houses')
-        .upsert(singlePayload, { onConflict: 'id' })
-    )
-      .then(({ error }) => {
-        if (error) console.warn('Supabase single house push warning:', error.message);
-      })
-      .catch((e: any) => console.warn('Supabase single house push error:', e));
+    void pushSingleHouseToCloud(finalHouse, activeSession);
 
     return updated;
   } catch (err) {
     console.error('Failed to save house point:', err);
     return getSavedHousePoints();
   }
+}
+
+/**
+ * Mengunggah 1 titik rumah ke Cloud (foto ke Supabase Storage CDN + metadata ke PostgreSQL).
+ * Otomatis fallback aman ke Base64 DB jika bucket Storage belum dibuat, dan otomatis masuk
+ * Offline Sync Queue (IndexedDB) jika perangkat sedang offline / jaringan terputus.
+ */
+export async function pushSingleHouseToCloud(
+  house: SavedHousePoint,
+  sessionId?: string,
+  options?: { skipQueueOnFail?: boolean }
+): Promise<{ ok: boolean; photoUrl?: string; queued?: boolean; bucketMissing?: boolean; error?: string }> {
+  const activeSession = sessionId || getActiveSessionId();
+
+  const enqueueUpsert = async (reason: string) => {
+    if (options?.skipQueueOnFail) return;
+    await offlineSyncQueue.enqueue({
+      id: `house:${house.id}`,
+      type: 'upsert-house',
+      sessionId: activeSession,
+      house,
+      lastError: reason,
+    });
+  };
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    await enqueueUpsert('Perangkat sedang offline');
+    return { ok: false, queued: true, error: 'Offline — titik rumah masuk antrean lokal' };
+  }
+
+  let finalPhotoUrl = house.photoUrl || null;
+  let bucketMissing = false;
+
+  if (finalPhotoUrl && isDataImageUrl(finalPhotoUrl)) {
+    const uploadRes = await uploadHousePhotoToStorage(house.id, finalPhotoUrl, activeSession);
+    if (uploadRes.ok && uploadRes.publicUrl) {
+      finalPhotoUrl = uploadRes.publicUrl;
+      // Perbarui cache lokal agar langsung memakai URL CDN ringan (hemat kuota & cepat)
+      void savePhotoToCache(house.id, finalPhotoUrl, house.updatedAt || house.savedAt);
+      const localList = getSavedHousePoints();
+      const idx = localList.findIndex((h) => h.id === house.id);
+      if (idx >= 0 && localList[idx].photoUrl !== finalPhotoUrl) {
+        const nextList = [...localList];
+        nextList[idx] = { ...nextList[idx], photoUrl: finalPhotoUrl };
+        saveHousesToLocalStorageSafely(nextList);
+      }
+    } else if (uploadRes.retryable) {
+      await enqueueUpsert(uploadRes.error || 'Gagal upload foto saat sinyal lemah');
+      return { ok: false, queued: !options?.skipQueueOnFail, error: uploadRes.error };
+    } else if (uploadRes.bucketMissing) {
+      bucketMissing = true;
+    }
+  }
+
+  const singlePayload = {
+    id: house.id,
+    session_id: activeSession,
+    recipient_name: house.recipientName,
+    recipient_phone: house.recipientPhone || '',
+    full_address: house.fullAddress,
+    area_or_street: house.areaOrStreet || '',
+    benchmark: house.benchmark || '',
+    photo_url: finalPhotoUrl,
+    lat: house.lat,
+    lng: house.lng,
+    accuracy_meters: house.accuracyMeters || null,
+    notes: embedAliasesInNotes(house.notes, house.aliases),
+    saved_at: house.savedAt,
+    updated_at: house.updatedAt || new Date().toISOString(),
+    delivery_count: house.deliveryCount || 1,
+  };
+
+  try {
+    const { error } = await supabase
+      .from('saved_houses')
+      .upsert(singlePayload, { onConflict: 'id' });
+
+    if (error) {
+      console.warn('Supabase single house push warning:', error.message);
+      await enqueueUpsert(error.message);
+      return { ok: false, queued: !options?.skipQueueOnFail, bucketMissing, error: error.message };
+    }
+
+    if (!options?.skipQueueOnFail) {
+      await offlineSyncQueue.remove(`house:${house.id}`);
+    }
+    return { ok: true, photoUrl: finalPhotoUrl || undefined, bucketMissing };
+  } catch (err: any) {
+    const msg = err?.message || 'Kesalahan jaringan saat menyimpan titik rumah';
+    console.warn('Supabase single house push error:', err);
+    await enqueueUpsert(msg);
+    return { ok: false, queued: !options?.skipQueueOnFail, bucketMissing, error: msg };
+  }
+}
+
+export async function deleteSingleHouseFromCloud(
+  houseId: string,
+  sessionId?: string,
+  options?: { skipQueueOnFail?: boolean }
+): Promise<{ ok: boolean; queued?: boolean; error?: string }> {
+  const activeSession = sessionId || getActiveSessionId();
+
+  const enqueueDelete = async (reason: string) => {
+    if (options?.skipQueueOnFail) return;
+    await offlineSyncQueue.enqueue({
+      id: `house:${houseId}`,
+      type: 'delete-house',
+      sessionId: activeSession,
+      houseId,
+      lastError: reason,
+    });
+  };
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    await enqueueDelete('Perangkat sedang offline');
+    return { ok: false, queued: true, error: 'Offline — penghapusan masuk antrean lokal' };
+  }
+
+  try {
+    const { error } = await supabase.from('saved_houses').delete().eq('id', houseId);
+    if (error) {
+      await enqueueDelete(error.message);
+      return { ok: false, queued: !options?.skipQueueOnFail, error: error.message };
+    }
+    void deleteHousePhotoFromStorage(houseId, activeSession);
+    if (!options?.skipQueueOnFail) {
+      await offlineSyncQueue.remove(`house:${houseId}`);
+    }
+    return { ok: true };
+  } catch (err: any) {
+    const msg = err?.message || 'Gagal menghapus titik rumah di cloud';
+    await enqueueDelete(msg);
+    return { ok: false, queued: !options?.skipQueueOnFail, error: msg };
+  }
+}
+
+/**
+ * Memproses seluruh antrean Offline Sync Queue (rumah, foto Storage, & sesi antaran)
+ * secara otomatis begitu sinyal internet kembali tersedia.
+ */
+export async function flushOfflineSyncOperations(
+  onHousesUpdated?: (houses: SavedHousePoint[]) => void
+): Promise<{ flushed: number; remaining: number; lastError?: string }> {
+  let didTouchHouses = false;
+  const result = await offlineSyncQueue.flush(async (op: OfflineSyncOp) => {
+    if (op.type === 'upsert-house' && op.house) {
+      const res = await pushSingleHouseToCloud(op.house, op.sessionId, { skipQueueOnFail: true });
+      if (res.ok) didTouchHouses = true;
+      return { ok: res.ok, error: res.error };
+    }
+    if (op.type === 'delete-house' && op.houseId) {
+      const res = await deleteSingleHouseFromCloud(op.houseId, op.sessionId, {
+        skipQueueOnFail: true,
+      });
+      if (res.ok) didTouchHouses = true;
+      return { ok: res.ok, error: res.error };
+    }
+    if (op.type === 'push-session' && op.packages) {
+      const res = await pushSessionToCloud(op.sessionId, op.packages, op.settings, {
+        skipQueueOnFail: true,
+      });
+      return { ok: res.success, error: res.error };
+    }
+    return { ok: true };
+  });
+
+  if (didTouchHouses && onHousesUpdated) {
+    const refreshed = await hydrateHousesWithCachedPhotos(getSavedHousePoints());
+    onHousesUpdated(refreshed);
+  }
+  return result;
+}
+
+/**
+ * Migrasi 1-klik: Memindahkan seluruh foto rumah lama (Base64 di database) ke Supabase Storage CDN
+ * agar tabel PostgreSQL menjadi sangat ringan dan load aplikasi jauh lebih cepat.
+ */
+export async function migrateBase64HousesToStorage(
+  sessionId?: string,
+  onProgress?: (done: number, total: number, migrated: number) => void
+): Promise<{
+  total: number;
+  migrated: number;
+  failed: number;
+  bucketMissing: boolean;
+  houses: SavedHousePoint[];
+}> {
+  const activeSession = sessionId || getActiveSessionId();
+  const hydrated = await hydrateHousesWithCachedPhotos(getSavedHousePoints());
+  const targets = hydrated.filter((h) => isDataImageUrl(h.photoUrl));
+
+  if (targets.length === 0) {
+    return { total: 0, migrated: 0, failed: 0, bucketMissing: false, houses: hydrated };
+  }
+
+  let migrated = 0;
+  let failed = 0;
+  let bucketMissing = false;
+  const updatedById = new Map<string, SavedHousePoint>(hydrated.map((h) => [h.id, h]));
+
+  for (let i = 0; i < targets.length; i++) {
+    const house = targets[i];
+    const uploadRes = await uploadHousePhotoToStorage(house.id, house.photoUrl!, activeSession);
+
+    if (uploadRes.bucketMissing) {
+      bucketMissing = true;
+      failed = targets.length - i;
+      break;
+    }
+
+    if (uploadRes.ok && uploadRes.publicUrl) {
+      const { error } = await supabase
+        .from('saved_houses')
+        .update({ photo_url: uploadRes.publicUrl, updated_at: new Date().toISOString() })
+        .eq('id', house.id);
+
+      if (!error) {
+        migrated++;
+        const nextHouse: SavedHousePoint = {
+          ...house,
+          photoUrl: uploadRes.publicUrl,
+          updatedAt: new Date().toISOString(),
+        };
+        updatedById.set(house.id, nextHouse);
+        await savePhotoToCache(house.id, uploadRes.publicUrl, nextHouse.updatedAt);
+      } else {
+        failed++;
+      }
+    } else {
+      failed++;
+    }
+
+    if (onProgress) {
+      onProgress(i + 1, targets.length, migrated);
+    }
+  }
+
+  const nextHouses = Array.from(updatedById.values());
+  saveHousesToLocalStorageSafely(nextHouses);
+
+  return {
+    total: targets.length,
+    migrated,
+    failed,
+    bucketMissing,
+    houses: nextHouses,
+  };
 }
 
 /**
@@ -388,7 +617,45 @@ export async function fetchHousesFromSupabase(
       onIncrementalUpdate(merged);
     }
 
-    // Cari ID yang punya foto di cloud tetapi belum ter-cache atau ada pembaruan lebih baru
+    // 1) Tarik seluruh URL foto Supabase Storage (http/https) dalam 1 request super ringan (<30 KB)
+    let storageUrlQuery = supabase
+      .from('saved_houses')
+      .select('id,photo_url,updated_at')
+      .like('photo_url', 'http%');
+
+    if (activeSession) {
+      storageUrlQuery = storageUrlQuery.or(`session_id.eq.${activeSession},session_id.is.null`);
+    }
+
+    const { data: storageRows } = await storageUrlQuery;
+    const storageResolvedIds = new Set<string>();
+    if (storageRows && storageRows.length > 0) {
+      const storagePhotoMap = new Map<string, { photoUrl: string; updatedAt?: string }>();
+      const storageCacheEntries: Array<{ id: string; photoUrl: string; updatedAt?: string }> = [];
+      for (const row of storageRows as any[]) {
+        if (row.photo_url && isStoragePhotoUrl(row.photo_url)) {
+          storageResolvedIds.add(row.id);
+          storagePhotoMap.set(row.id, { photoUrl: row.photo_url, updatedAt: row.updated_at });
+          storageCacheEntries.push({
+            id: row.id,
+            photoUrl: row.photo_url,
+            updatedAt: row.updated_at || undefined,
+          });
+        }
+      }
+      if (storageCacheEntries.length > 0) {
+        await savePhotosBatchToCache(storageCacheEntries);
+        merged = merged.map((h) => {
+          const item = storagePhotoMap.get(h.id);
+          return item ? { ...h, photoUrl: item.photoUrl, updatedAt: item.updatedAt || h.updatedAt } : h;
+        });
+        if (onIncrementalUpdate) {
+          onIncrementalUpdate(merged);
+        }
+      }
+    }
+
+    // 2) Untuk foto lama yang masih berformat Base64 (data:), unduh hanya yang belum ada di IndexedDB
     let photoIdsQuery = supabase
       .from('saved_houses')
       .select('id,updated_at')
@@ -402,6 +669,7 @@ export async function fetchHousesFromSupabase(
     const { data: photoRowsMeta } = await photoIdsQuery;
     const missingOrStaleIds = (photoRowsMeta || [])
       .filter((r: any) => {
+        if (storageResolvedIds.has(r.id)) return false;
         const cached = cachedPhotos[r.id];
         if (!cached?.photoUrl) return true;
         if (r.updated_at && cached.updatedAt) {
@@ -466,15 +734,8 @@ export function deleteHousePoint(id: string): SavedHousePoint[] {
     saveHousesToLocalStorageSafely(updated);
     deletePhotoFromCache(id).catch(() => {});
 
-    // Hapus juga di cloud Supabase
-    Promise.resolve(
-      supabase
-        .from('saved_houses')
-        .delete()
-        .eq('id', id)
-    )
-      .then(() => {})
-      .catch((err: any) => console.warn('Failed to delete house on cloud:', err));
+    // Hapus juga di cloud Supabase & Storage (masuk Offline Sync Queue jika offline)
+    void deleteSingleHouseFromCloud(id, getActiveSessionId());
 
     return updated;
   } catch (err) {
@@ -520,9 +781,14 @@ export function compressHousePhoto(fileOrBlob: File | Blob): Promise<string> {
 
       ctx.drawImage(img, 0, 0, w, h);
 
-      // Konversi ke Base64 JPEG kualitas 0.72
-      const base64 = canvas.toDataURL('image/jpeg', 0.72);
-      resolve(base64);
+      // Prioritaskan format WebP (~25-40 KB, lebih kecil ~40% dari JPEG), fallback ke JPEG jika tidak didukung
+      const webpDataUrl = canvas.toDataURL('image/webp', 0.74);
+      if (webpDataUrl.startsWith('data:image/webp')) {
+        resolve(webpDataUrl);
+      } else {
+        const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        resolve(jpegDataUrl);
+      }
     };
 
     img.onerror = (e) => {

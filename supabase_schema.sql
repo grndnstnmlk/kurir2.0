@@ -69,3 +69,38 @@ CREATE POLICY "Allow anon all on saved_houses" ON public.saved_houses
 ALTER PUBLICATION supabase_realtime ADD TABLE courier_sessions;
 ALTER PUBLICATION supabase_realtime ADD TABLE delivery_history;
 ALTER PUBLICATION supabase_realtime ADD TABLE saved_houses;
+
+-- 6. Bucket Supabase Storage untuk Foto Rumah (WebP/JPEG ringan + CDN cepat)
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'house-photos',
+  'house-photos',
+  true,
+  5242880,
+  ARRAY['image/webp', 'image/jpeg', 'image/png']
+)
+ON CONFLICT (id) DO UPDATE SET
+  public = EXCLUDED.public,
+  file_size_limit = EXCLUDED.file_size_limit,
+  allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+DROP POLICY IF EXISTS "Public read house-photos" ON storage.objects;
+CREATE POLICY "Public read house-photos" ON storage.objects
+  FOR SELECT TO anon, authenticated
+  USING (bucket_id = 'house-photos');
+
+DROP POLICY IF EXISTS "Allow upload house-photos" ON storage.objects;
+CREATE POLICY "Allow upload house-photos" ON storage.objects
+  FOR INSERT TO anon, authenticated
+  WITH CHECK (bucket_id = 'house-photos');
+
+DROP POLICY IF EXISTS "Allow update house-photos" ON storage.objects;
+CREATE POLICY "Allow update house-photos" ON storage.objects
+  FOR UPDATE TO anon, authenticated
+  USING (bucket_id = 'house-photos')
+  WITH CHECK (bucket_id = 'house-photos');
+
+DROP POLICY IF EXISTS "Allow delete house-photos" ON storage.objects;
+CREATE POLICY "Allow delete house-photos" ON storage.objects
+  FOR DELETE TO anon, authenticated
+  USING (bucket_id = 'house-photos');

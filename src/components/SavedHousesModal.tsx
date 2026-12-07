@@ -15,9 +15,14 @@ import {
   Check,
   RefreshCw,
   Download,
+  CloudUpload,
+  WifiOff,
+  Zap,
 } from 'lucide-react';
 import type { SavedHousePoint } from '../types';
 import { exportAppBackup } from '../utils/backupManager';
+import { isDataImageUrl, isStoragePhotoUrl } from '../utils/photoStorage';
+import type { OfflineQueueState } from '../utils/offlineSyncQueue';
 import { PhotoLightboxModal, type PhotoLightboxData } from './PhotoLightboxModal';
 
 interface SavedHousesModalProps {
@@ -29,6 +34,16 @@ interface SavedHousesModalProps {
   onDeleteHouse: (id: string) => void;
   onQuickPinCurrentLocation?: () => Promise<{ success: boolean; accuracy?: number; error?: string }>;
   onRefreshHouses?: () => Promise<void>;
+  offlineQueueState?: OfflineQueueState;
+  onFlushOfflineQueue?: () => Promise<{ flushed: number; remaining: number; lastError?: string }>;
+  onMigratePhotosToStorage?: (
+    onProgress?: (done: number, total: number, migrated: number) => void
+  ) => Promise<{
+    total: number;
+    migrated: number;
+    failed: number;
+    bucketMissing: boolean;
+  }>;
 }
 
 export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
@@ -40,12 +55,17 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
   onDeleteHouse,
   onQuickPinCurrentLocation,
   onRefreshHouses,
+  offlineQueueState,
+  onFlushOfflineQueue,
+  onMigratePhotosToStorage,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedArea, setSelectedArea] = useState<string>('all');
   const [zoomedPhoto, setZoomedPhoto] = useState<PhotoLightboxData | null>(null);
   const [isPinningSpot, setIsPinningSpot] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isMigrating, setIsMigrating] = useState(false);
+  const [migrateProgress, setMigrateProgress] = useState<{ done: number; total: number } | null>(null);
   const [pinSuccessToast, setPinSuccessToast] = useState<string | null>(null);
 
   // Otomatis tarik titik rumah terbaru dari cloud saat modal dibuka
@@ -84,6 +104,51 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
       setTimeout(() => setPinSuccessToast(null), 4000);
     } else {
       alert(res.error || 'Gagal mengunci GPS. Pastikan izin lokasi HP aktif.');
+    }
+  };
+
+  const base64PhotoCount = houses.filter((h) => isDataImageUrl(h.photoUrl)).length;
+  const storagePhotoCount = houses.filter((h) => isStoragePhotoUrl(h.photoUrl)).length;
+
+  const handleMigrateToStorage = async () => {
+    if (!onMigratePhotosToStorage || isMigrating || base64PhotoCount === 0) return;
+    setIsMigrating(true);
+    setMigrateProgress({ done: 0, total: base64PhotoCount });
+    setPinSuccessToast(null);
+
+    try {
+      const res = await onMigratePhotosToStorage((done, total) => {
+        setMigrateProgress({ done, total });
+      });
+      if (res.bucketMissing) {
+        setPinSuccessToast(
+          '⚠️ Bucket Supabase Storage "house-photos" belum dibuat. Jalankan Bagian 6 di supabase_schema.sql pada Supabase SQL Editor lalu coba lagi.'
+        );
+      } else if (res.migrated > 0) {
+        setPinSuccessToast(
+          `⚡ Berhasil memindahkan ${res.migrated}/${res.total} foto rumah ke Supabase Storage CDN!`
+        );
+      } else {
+        setPinSuccessToast('ℹ️ Belum ada foto yang berpindah (periksa koneksi internet).');
+      }
+      setTimeout(() => setPinSuccessToast(null), 6000);
+    } finally {
+      setIsMigrating(false);
+      setMigrateProgress(null);
+    }
+  };
+
+  const handleFlushQueueClick = async () => {
+    if (!onFlushOfflineQueue) return;
+    const res = await onFlushOfflineQueue();
+    if (res.flushed > 0) {
+      setPinSuccessToast(
+        `✅ ${res.flushed} perubahan antrean offline berhasil terkirim ke Cloud!${res.remaining > 0 ? ` (${res.remaining} tersisa)` : ''}`
+      );
+      setTimeout(() => setPinSuccessToast(null), 4000);
+    } else if (res.lastError) {
+      setPinSuccessToast(`⚠️ Antrean belum terkirim: ${res.lastError}`);
+      setTimeout(() => setPinSuccessToast(null), 5000);
     }
   };
 
@@ -228,6 +293,66 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
         </div>
 
         {/* Quick GPS Pin Banner (Sedang Berdiri di Lokasi) */}
+        {(offlineQueueState && (!offlineQueueState.isOnline || offlineQueueState.pendingCount > 0)) ||
+        (onMigratePhotosToStorage && (base64PhotoCount > 0 || storagePhotoCount > 0)) ? (
+          <div className="mx-4 sm:mx-6 mt-3 flex flex-col gap-2">
+            {offlineQueueState && (!offlineQueueState.isOnline || offlineQueueState.pendingCount > 0) && (
+              <div
+                className={`p-3 rounded-2xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
+                  !offlineQueueState.isOnline
+                    ? 'bg-red-50 border-red-200 text-red-900'
+                    : 'bg-amber-50 border-amber-200 text-amber-900'
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  {!offlineQueueState.isOnline ? (
+                    <WifiOff className="w-4 h-4 text-red-600 shrink-0" />
+                  ) : (
+                    <CloudUpload className="w-4 h-4 text-amber-700 shrink-0" />
+                  )}
+                  <span className="leading-snug">
+                    {!offlineQueueState.isOnline
+                      ? `Sedang offline — ${offlineQueueState.pendingCount} data aman di antrean IndexedDB, otomatis terkirim saat sinyal kembali.`
+                      : `${offlineQueueState.pendingCount} perubahan offline siap dikirim ke Supabase.`}
+                  </span>
+                </div>
+                {offlineQueueState.isOnline && onFlushOfflineQueue && (
+                  <button
+                    type="button"
+                    onClick={handleFlushQueueClick}
+                    disabled={offlineQueueState.isSyncing}
+                    className="px-3 py-1.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] transition cursor-pointer shrink-0 disabled:opacity-50"
+                  >
+                    {offlineQueueState.isSyncing ? 'Menyinkronkan...' : 'Kirim Antrean'}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {onMigratePhotosToStorage && base64PhotoCount > 0 && (
+              <div className="p-3 rounded-2xl border border-sky-200 bg-sky-50 text-sky-950 text-xs flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Zap className="w-4 h-4 text-sky-600 shrink-0" />
+                  <span className="leading-snug">
+                    <strong>Supabase Storage:</strong> {storagePhotoCount} foto di CDN,{' '}
+                    <strong>{base64PhotoCount} foto lama</strong> masih Base64 di DB.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleMigrateToStorage}
+                  disabled={isMigrating}
+                  className="px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] transition cursor-pointer shrink-0 disabled:opacity-50"
+                >
+                  {isMigrating && migrateProgress
+                    ? `Memindah ${migrateProgress.done}/${migrateProgress.total}...`
+                    : `Pindah ${base64PhotoCount} Foto ke Storage`}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : null}
+
         {onQuickPinCurrentLocation && (
           <div className="mx-4 sm:mx-6 mt-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded-[22px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
             <div className="flex items-center gap-2.5">

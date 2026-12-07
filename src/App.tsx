@@ -46,7 +46,10 @@ import {
   findMatchingHouse,
   isSameCustomer,
   linkAliasToHouse,
+  flushOfflineSyncOperations,
+  migrateBase64HousesToStorage,
 } from './utils/houseManager';
+import { offlineSyncQueue, type OfflineQueueState } from './utils/offlineSyncQueue';
 import {
   autoResolveUnmaskedPhone,
   classifyDeliveryArea,
@@ -251,7 +254,57 @@ export function App() {
   const [phoneEditPkg, setPhoneEditPkg] = useState<DeliveryPackage | null>(null);
   const [quickPhoneIncludeFee, setQuickPhoneIncludeFee] = useState(true);
   const [isQuickPhoneOpen, setIsQuickPhoneOpen] = useState(false);
+  const [offlineQueueState, setOfflineQueueState] = useState<OfflineQueueState>(() =>
+    offlineSyncQueue.getState()
+  );
   const hasLoadedInitialCloudSession = useRef(false);
+
+  // Offline Sync Queue: pantau koneksi internet, antrean IndexedDB, dan auto-flush saat sinyal kembali
+  useEffect(() => {
+    const unsubscribe = offlineSyncQueue.subscribe((next) => {
+      setOfflineQueueState(next);
+    });
+
+    const triggerFlushIfOnline = () => {
+      const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+      offlineSyncQueue.setOnlineStatus(online);
+      if (online) {
+        void flushOfflineSyncOperations((refreshedHouses) => {
+          setSavedHouses(refreshedHouses);
+        });
+      }
+    };
+
+    const handleOnline = () => triggerFlushIfOnline();
+    const handleOffline = () => offlineSyncQueue.setOnlineStatus(false);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        triggerFlushIfOnline();
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    // Coba flush antrean lama saat aplikasi baru dibuka
+    triggerFlushIfOnline();
+
+    // Retry otomatis tiap 30 detik jika masih ada item tertunda di antrean saat online
+    const intervalId = window.setInterval(() => {
+      if (offlineSyncQueue.getState().pendingCount > 0 && navigator.onLine !== false) {
+        triggerFlushIfOnline();
+      }
+    }, 30000);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.clearInterval(intervalId);
+    };
+  }, []);
 
   useEffect(() => {
     // Kunci memori penyimpanan HP agar tidak dihapus otomatis oleh sistem Android/iOS
@@ -652,6 +705,14 @@ export function App() {
     if (res.houses) {
       apply(res.houses);
     }
+  };
+
+  const handleFlushOfflineQueue = async () => {
+    const res = await flushOfflineSyncOperations((refreshedHouses) => {
+      setSavedHouses(refreshedHouses);
+      setPackages((prev) => mergePackagesWithHouses(prev, refreshedHouses, history));
+    });
+    return res;
   };
 
   const handleHouseDeleted = (id: string) => {
@@ -1101,6 +1162,8 @@ export function App() {
         onOpenHousesDirectory={() => setIsHousesDirectoryOpen(true)}
         savedHousesCount={savedHouses.length}
         onOpenSyncSession={() => setIsSyncSessionOpen(true)}
+        offlineQueueState={offlineQueueState}
+        onFlushOfflineQueue={handleFlushOfflineQueue}
       />
 
       {/* Stats Bar shown only on route list and map tabs */}
@@ -1291,6 +1354,16 @@ export function App() {
         onDeleteHouse={handleHouseDeleted}
         onQuickPinCurrentLocation={handleQuickPinCurrentLocation}
         onRefreshHouses={handleRefreshHousesFromCloud}
+        offlineQueueState={offlineQueueState}
+        onFlushOfflineQueue={handleFlushOfflineQueue}
+        onMigratePhotosToStorage={async (onProgress) => {
+          const res = await migrateBase64HousesToStorage(sessionId, onProgress);
+          if (res.migrated > 0) {
+            setSavedHouses(res.houses);
+            setPackages((prev) => mergePackagesWithHouses(prev, res.houses, history));
+          }
+          return res;
+        }}
       />
 
       {/* Tautkan Sesi Realtime PC & iPhone Modal */}
