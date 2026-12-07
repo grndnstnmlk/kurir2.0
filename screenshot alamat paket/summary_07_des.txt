@@ -1,0 +1,108 @@
+001|2026-12-07 09:24:26|*935|JY2460395805 | 19796|A feni                    |Branta pesisir Gang macho, Dusun Mayang TLANAKAN
+002|2026-12-07 09:24:21|*249|JY2467223345 | 39995|A cindy                   |pamekasan tlanakan branta Pasisir dusun mayang jalan gg
+003|2026-12-07 09:24:18|*249|JY2421697164 | 47369|A cindy                   |pamekasan tlanakan branta Pasisir dusun mayang jalan gg
+004|2026-12-07 09:24:14|*249|JY2452998686 | 19997|A cindy                   |pamekasan tlanakan branta Pasisir dusun mayang jalan gg
+005|2026-12-07 09:24:09|*249|JY2466155855 | 26765|A cindy                   |pamekasan tlanakan branta Pasisir dusun mayang jalan gg
+006|2026-12-07 09:24:04|9604|JY2412868815 |  8383|A  lusiburo               |Branta Pasisir Kel., Jalan Raya Branta gang macho TLANAKAN
+007|2026-12-07 09:24:01|2107|JY2477523945 | 47300|@ Anisa Dian Nahrowi      |Jalan Macho Gang Macho, Branta Pasisir, Dusun Mayang, Tlanakan TLANAKAN
+008|2026-12-07 09:23:53|4247|JY2442150526 | 11413|La RAHMAH                 |Branta Pesisir, Dusun mayang Branta Pesisir, kuburan. ROHAH NASEK ke dejh msok long longan TLANAKAN
+009|2026-12-07 09:23:48|7352|JY2459584218 | 48480|A riya bawelz06           |jl.perabuhan no.15,branta pasisir tlanakan pamekasan
+010|2026-12-07 09:23:45|8607|JY2469164617 |     0|A shofi                   |branta pasisir dusun mayang jalan gang macho( ) TLANAKAN
+011|2026-12-07 09:23:18|0424|JY2491174970 | 67549|A  Riyatus sholihah       |gang macho dusun Mayang TLANAKAN
+012|2026-12-07 09:23:14|0401|JY2442764646 | 51687|A Slam Kenzie             |Branta Pesisir, Kabupaten Pamekasan TLANAKAN
+013|2026-12-07 09:23:10|5643|JY2416982517 | 46900|A Safara                  |Dusun Mayang Gang Macho TLANAKAN
+014|2026-12-07 09:23:01|0414|JY2428529676 | 35773|A  Uunlimam               |Jalan Branta Pasisir, Dusun Tengah 1, Gang Macho Jalan Branta Pasisir, Dusun Tengah 1 , Gang Macho TLANAKAN
+015|2026-12-07 09:22:58|1012|JY2406828095 | 36259|@ Habibah Bibah           |Tlanakan, Jalan Raya Branta dsn.bandaran, rt012, rw006
+016|2026-12-07 09:22:54|9575|JY2481029285 | 10403|A Kiran Haza              |Jalan Branta Pasisir, Dusun Tengah 1, gang macho kecematan Tlanakan, Kabupaten Pamekasan, jawa Timur,
+017|2026-12-07 09:22:49|1667|JY2480527695 | 13938|A Farida                  |gana macho dusun mayang ANAKAN 1 Oo <
+018|2026-12-07 09:22:45|*940|JY2492705886 | 28886|A  rohim mandala          |gang macho, Branta Pesisir, Kec. Tlanakan, Kabupaten
+019|2026-12-07 09:22:41|0040|JY2356120326 | 44844|A fieky08                 |gang macho branta pesisir gang macho branta pesisir TLANAKAN
+020|2026-12-07 09:22:37|8074|JY2432712905 |  4039|A fiona bilqis            |branta paseser dusun Mayang TLANAKAN
+021|2026-12-07 09:22:33|7352|JY2410584928 | 42218|A riya bawelz06           |jl.perabuhan no.15,branta pasisir tlanakan pamekasan
+022|2026-12-07 09:22:15|1960|JY2431416104 | 69084|A Finda                   |Pelabuhan Branta, Jalan Pelabuhan Branta Branta pesisir, masjid tagwa TLANAKAN
+023|2026-12-07 09:22:10|4898|JY2466658255 |     0|~ LULUK TOKO MUSLIM       |JL.PELABUHAN BRANTA PESISIR GANG MASJID TAQWA(TOKO RESTU IBU/KE BARAT DS TENGAH 1 TLANAKAN
+024|2026-12-07 09:22:05|*004|JY2481105746 | 42385|A mala                    |Masiid AtTaowa Gang Masiid JTagwa TL ANAKAN Hl oO <
+025|2026-12-07 09:22:00|1851|JY2468895465 |  9696|thayyah                   |Rrapta pesisir d ptendabh 9 maciid tagwa ANAKAN 1 Oo <
+026|2026-12-07 09:21:55|4400|JY2436407235 |     0|A Lia H.Mufid             |jin.masjid tagwa branta pasisir(depan masjid tagwa branta pasisir) TLANAKAN
+027|2026-12-07 09:21:47|1266|JY2424902806 |     0|A Nur aprilyanto hidayat  |jalan dusun tengah 2 masjid taqwa branta pesisir tlanakan
+028|2026-12-07 09:21:42|5835|JY2400353485 |167763|A finda                   |branta pesisir masjid taqgwa TLANAKAN
+029|2026-12-07 09:21:37|1933|JY2432708446 | 24240|A  zen.macho              |branta pesisir dusun mayang gang macho branta pesisir dusun mayang gang macho TLANAKAN
+030|2026-12-07 09:21:01|1780|JY2415777146 | 19796|A  jumailah               |gang kuburan dusun mayang desa branta pesisir kecamatan Tlanakan kabupaten Pamekasan Jawa Timur
+031|2026-12-07 09:20:49|4936|JY2007821556 |318809|MA  Subaida               |jalan kuburan Branta pesisir dusun mayang sebelah barat masjid Al-hikmah TLANAKAN
+032|2026-12-07 09:20:43|6519|JY2464156365 | 31360|A deva                    |branta Pasisir, dusun mayang, jalan gang macho TLANAKAN
+033|2026-12-07 09:20:32|0460|-            |     0|sayyanah edi              |gang macho gang kuburan TLANAKAN
+034|2026-12-07 09:20:27|4300|JY2404819005 | 53082|A  Athony Sanjaya         |Branta Pesisir, Jalan Raya Branta gang kuburan TLANAKAN
+035|2026-12-07 09:20:07|4103|JY2443615666 | 48177|A  intan barera           |Branta Pesisir gang macho branta pesisir TLANAKAN
+036|2026-12-07 09:20:01|4300|JY2400630167 | 16967|A  Athony Sanjaya         |Branta Pesisir, Jalan Raya Branta gang kuburan TLANAKAN
+037|2026-12-07 09:19:57|8334|JY2415852636 | 91304|A junaidi                 |Gang Pegadaian Dusun Mayang, Branta Pesisir, Kabupaten Pamekasan TLANAKAN
+038|2026-12-07 09:19:47|7664|JY2454757256 | 23786|A  mahmudah               |Pasar Branta TLANAKAN
+039|2026-12-07 09:19:37|4700|JY2462434587 | 10079|A Wirda JJ                |Branta Pesisir, Dusun Bandaran Rt11, Rwé, Branta Pesisir pegadaian Ada Toko Zainab trus lurus,Dusun Mayang Tengah 2 TLANAKAN
+040|2026-12-07 09:19:28|7514|JY2496390086 | 13433|A muafi                   |Jl. Pelabuhan No.15 gang.macho TLANAKAN
+041|2026-12-07 09:19:18|6246|JY2431708685 | 13432|A lelyoman                |dusun majeng, gang maco, kuburan ke barat, branta pasisir TLANAKAN
+042|2026-12-07 09:19:12|0713|JY2472822636 |166650|A  suadah                 |gang macho pegadaian gang macho TLANAKAN
+043|2026-12-07 09:19:08|6264|JY2417906606 | 11918|A arizzzz                 |Branta Pesisir, Jalan Raya Branta, kebarat gang kuburan, dekat gudang rasmiya TLANAKAN
+044|2026-12-07 09:18:34|*510|JY2468661607 | 16542|A lusiyana                |dusun lunas belakang balai desa branta pasisir dusun lunas belakang balai desa branta pasisir TLANAKAN
+045|2026-12-07 09:18:18|3970|JY2424884397 | 36966|@ “Shinta maulidia        |Branta Pesisir, Jalan Raya Branta dusun lunas, gang melati TLANAKAN
+046|2026-12-07 09:18:09|2580|JY-SKIP-091809|     0|Atan jaya                 |Balai Desa Branta Pesisir TLANAKAN
+047|2026-12-07 09:18:04|2580|JY2401997806 | 22321|A  Atanjaya               |Balai Desa Branta Pesisir TLANAKAN
+048|2026-12-07 09:17:53|2642|JY2414551244 | 23735|A sinn                    |JI. Pelabuhan Branta di depannya outlet nginum (ada gang tinggal masukk) TLANAKAN
+049|2026-12-07 09:17:43|0013|JY2437501247 | 27874|Aa Arif                   |Branta Pesisir, Kabupaten Pamekasan dusun lunas TLANAKAN
+050|2026-12-07 09:17:40|3630|JY2497828426 |111831|A  Syofi Kartika          |Jalan Pelabuhan Branta TLANAKAN
+051|2026-12-07 09:17:06|9578|JY2114342017 |156550|Ulfi                      |Bandaran, Branta Pesisir, Kec. Tlanakan, Kabupaten
+052|2026-12-07 09:16:59|0587|JY2415216965 |107145|A  caen kakeh             |Rropta Docicl alan Davao Rronta ANAKAN Hl 8) <
+053|2026-12-07 09:16:54|6091|-            |     0|Z Tasya Ramadhani         |ketimur balai desa branta pesisir dusun lunas branta pesisir tlanakan TLANAKAN
+054|2026-12-07 09:16:48|0543|JY2485054947 |103020|A zainul                  |JI. Pelabuhan TLANAKAN
+055|2026-12-07 09:16:44|3229|JY2428737837 | 25957|A  nurinda                |Dermaga Branta Pesisir, Branta Pesisir Gg pertama belok ke kanan rumah warna abu abu (belakangnya tower) TLANAKAN
+056|2026-12-07 08:37:12|9605|JY2484925968 |165438|A Wilda Yuliani Sucipto   |Pegadaian, JI. Raya Tlanakan, Bandaran, Branta Pesisir,
+057|2026-12-07 08:35:35|1175|1369084057   |     0|FITRI                     |SHAFIRA TOUR , TRAVEL UMROH , HAJI PLUS PAMEKASAN JALAN PELABUHAN NO 1 MAYANG BRANTA PASISIR TLANAKAN PAMEKASAN JAWA TIMUR
+058|2026-12-07 08:33:58|4169|JY2459332457 | 54540|@ AbiAlvi                 |Branta Pasisir Kel., Jalan Raya Branta TLANAKAN
+059|2026-12-07 08:32:16|7882|JY2452917355 |140390|A  Benyrafi               |ketimur balai desa Branta pasisir dusun lunas depan rumah cosmetic alghanity pertigaan ke kiri TLANAKAN
+060|2026-12-07 08:31:24|3460|JY2433388757 | 25149|A arga                    |ke timur balai desa branta paseser ru mah nya bu titik TLANAKAN
+061|2026-12-07 08:31:17|7914|JY2425454408 | 22218|A Gilang Nugroho Ramadhan |dusun lunas desa branta pesisir TLANAKAN
+062|2026-12-07 08:31:04|5168|JY2427313668 | 22220|A Khofifah Zaina Putri    |Dusun Lunas, Jalan Branta pesisir, RT. 01/RW.01 (Gg.melati) Gang Orang Jual Es Balok TLANAKAN
+063|2026-12-07 08:31:01|4044|JY2407546137 | 16867|@  yanto toko kasih ibu   |depan Balai Desa Branta Pesisir, lunas, Branta Pesisir, Kabupaten Pamekasan, Jawa Timur, Indonesia depan balai desa branta pesisir TLANAKAN
+064|2026-12-07 08:30:56|5168|JY2491566098 | 17473|A Khofifah Zaina Putri    |Dusun Lunas, Jalan Branta pesisir, RT. 01/RW.01 (Gg.melati) Gang Orang Jual Es Balok TLANAKAN
+065|2026-12-07 08:30:44|1351|JY2484785037 | 62014|A Akbar                   |Balai Desa Branta Pesisir, Tinjang, Branta Pesisir TLANAKAN
+066|2026-12-07 08:30:36|3021|JY2497707717 | 66206|@ Bambang Sutrisno RISKA  |Jalan Pelabuhan Branta pesisir dusun lunas ke timur balai TLANAKAN
+067|2026-12-07 08:30:24|*447|JY2404054119 | 67165|A  feranurjannah          |kec. tlanakan . kab. Pamekasan . desa. branta pesisir. d
+068|2026-12-07 08:30:06|2517|JY2375120074 | 19493|@ Tikah                   |jalan pelabuhan branta paseser warung mak tikah TLANAKAN
+069|2026-12-07 08:29:45|6762|JY2454219285 | 12625|A Sasa Saleh              |jin. pelabuhan, dsn.lunas, Branta pesisir, tlanakan,
+070|2026-12-07 08:29:32|6531|JY2458379667 |110355|A Agustin nur ziyadatur ra|Branta pesisir balai desa branta pesisir TLANAKAN
+071|2026-12-07 08:29:19|9655|JY2444719447 | 82525|A  Hayu fitria yazid      |Spbn Akr Branta Rujak kelang Lek Bibeh TLANAKAN
+072|2026-12-07 08:29:09|0116|JY2444308796 | 15857|A  amron ali hakim        |dusun lunas,Branta Pesisir, tlanakan, pamekasan
+073|2026-12-07 08:28:58|7914|JY2425771208 |   808|A Gilang Nugroho Ramadhan |dusun lunas desa branta pesisir TLANAKAN
+074|2026-12-07 08:28:50|*044|-            |     0|Imam surya                |Jin Pelabuhan GG Anggrek 5 A Branta Pesisir Timur Balai desa TLANAKAN
+075|2026-12-07 08:28:37|*447|JY2417119957 | 53884|A  feranurjannah          |kec. tlanakan . kab. Pamekasan . desa. branta pesisir. d
+076|2026-12-07 08:28:29|1173|JY2407562757 | 34138|A  cintami                |dusun lunas rt 02 rw 01 Branta pesisir Tlanakan
+077|2026-12-07 08:28:18|2820|JY2443275568 | 40804|MA Darussalam             |Pamekasan, branta pesisir dusun lunas. TLANAKAN
+078|2026-12-07 08:28:08|6147|JY2420849197 | 44743|A  nadiyaulfiana          |dusun lunas pintu dermaga ke timur tempat rujak kelang lek bibeh TLANAKAN
+079|2026-12-07 08:27:55|2593|JY2414155766 |120392|A  dwiki darmawan         |ketimur balai desa branta pesisir dusun lunas TLANAKAN
+080|2026-12-07 08:27:42|0526|JY2355004589 |     0|A  Bellajagad             |Branta pesisir ketimur balai desa masuk gang rumah cosmetic alghani Rumah TLANAKAN
+081|2026-12-07 08:27:31|9313|JY2452624788 |     0|La lukmanulhakim4588      |Dsn.Bandaran rt.011 rw.006 Branta pesisir Toko Nelayan di sebelah barat pintu gerbang dermaga Branta Pesisir TLANAKAN
+082|2026-12-07 08:27:17|8224|JY2424553718 | 59994|A  Bayu aditya            |Branta Pesisir, Dusun Bandaran Rt11, Rw6, Branta Pesisir ke barat pintu gerbang dermaga hj muhalli TLANAKAN
+083|2026-12-07 08:26:55|0671|JY2470196137 | 58810|Aa azril                  |Balai Desa Branta Pesisir,Branta Pesisir TLANAKAN
+084|2026-12-07 08:26:47|0526|JY2495873498 |208377|A  evagugus               |Toko Branta Diesel, JI. Pelabuhan Dsn. Lunas TLANAKAN
+085|2026-12-07 08:26:35|7914|JY2457786127 | 10557|A Gilang Nugroho Ramadhan |dusun lunas desa branta pesisir TLANAKAN
+086|2026-12-07 08:26:25|9112|JY2459484268 | 52419|A  Shellynovelianti       |Jalan Pelabuhan, Bandaran, Branta Pesisir, Kebarat pintu gerbang pelabuhan dekat rumah besar pojok barat TLANAKAN
+087|2026-12-07 08:26:13|1688|-            |     0|Nining Umi Turna          |Dusun lunas,Branta pesisir kec tlanakan,Pamekasan
+088|2026-12-07 08:26:03|*510|JY2437385476 | 14443|A lusiyana                |dusun lunas belakang balai desa branta pasisir dusun lunas belakang balai desa branta pasisir TLANAKAN
+089|2026-12-07 08:25:30|1173|JY2456523048 | 59893|A  cintami                |dusun lunas rt 02 rw 01 Branta pesisir Tlanakan
+090|2026-12-07 08:25:15|0526|JY2415636522 | 82213|A  Bellajagad             |Branta pesisir ketimur balai desa masuk gang rumah cosmetic alghani Rumah TLANAKAN
+091|2026-12-07 08:24:56|2580|JY2457029336 | 96959|A  Atanjaya               |Balai Desa Branta Pesisir TLANAKAN
+092|2026-12-07 08:24:48|5669|JY2482106137 | 31310|A Robi Rosi               |Pelabuhan Branta, Jalan Pelabuhan Branta sebelah timur musolla Al kautsar TLANAKAN
+093|2026-12-07 08:24:39|5440|JY2471171067 | 39289|A  adeliasalsabila        |Tlanakan, Jalan Raya Branta Gang Balai Desa (Ada plang
+094|2026-12-07 08:24:32|1537|JY2448038307 | 18180|A ziven                   |branta pesisir, dusun lunas gang melati di depan toko ratna sari TLANAKAN
+095|2026-12-07 08:24:23|9859|JY2452077487 | 67388|A  Keysa dan fifi         |Branta Pesisir sebelum musholla Al Kautsar ada warung penjual kelang ratna TLANAKAN
+096|2026-12-07 08:24:13|4412|JY2480305008 |117160|@ diva Aulia yasmin       |Branta pasisir, dsn lunas, Pamekasan, tlanakan, Jawa timur
+097|2026-12-07 08:23:39|6888|JY2488628096 | 31257|A normal lilis elly safina|jl bongkaran (sebelah timur bowo cell) ,KAB.PAMEKASAN, TLANAKAN,JAWA TIMUR ID,69371 Branta pesisir
+098|2026-12-06 16:58:29|4686|JY2209302530 | 91738|MA  Ruslannaniss          |Jalan Pelabuhan Branta Ke timur balai mentok ketimur sampai tikungan ke kiri,pas ada jlan kecil, deretan rumah RIA FIRDA TLANAKAN
+099|2026-12-06 16:58:27|2591|JY2472510273 | 33936|A nursugik                |Pulau Madura jin pelabuhan BRANTA pasisir,dsn lunas,Bowo cell mentok belok kanan dikit TLANAKAN
+100|2026-12-06 16:58:26|3606|JY2471228412 | 16968|A  Jevan dimas saputra    |ketimur Balai desa BRANTA PESISIR rt 01 rw 01 desa BRANTA PESISIR Tlanakan pamekasan ke timur balai
+101|2026-12-06 16:58:24|4686|JY2498088702 | 37876|MA  Ruslannaniss          |Jalan Pelabuhan Branta Ke timur balai mentok ketimur sampai tikungan ke kiri,pas ada jlan kecil, deretan rumah RIA FIRDA TLANAKAN
+102|2026-12-06 16:58:23|4182|JY2437918162 | 83224|A “Siska Wantini          |jl bongkaran dusun lunas branta pesisir tlanakan
+103|2026-12-06 16:58:16|2234|-            |     0|Jordan......juli          |Branta Pasisir Kel. dsn tinjang ketimur Kiki Cell...gang masjid al. amin TLANAKAN
+104|2026-12-06 07:56:24|*510|JY2424488236 | 20402|A lusiyana                |dusun lunas belakang balai desa branta pasisir dusun lunas belakang balai desa branta pasisir TLANAKAN
+105|2026-12-06 07:19:03|8607|JY2434939755 | 36965|A shofi                   |branta pasisir dusun mayang jalan gang macho( ) TLANAKAN
+106|2026-12-06 07:02:01|5087|-            |     0|wulan                     |Jl. pelabuhan desa branta pesisir dusun lunas perempatan pom minimal timur jalan masuk gang ketimur setelah pom mini TLANAKAN
+107|2026-12-06 06:40:22|1928|JY2439952796 | 10100|A  Septia2                |Masjid Al-Hikmah, Mayang, Branta Pesisir Masjid Al- Hikmah mayang Branta pesisir TLANAKAN
+108|2026-12-06 06:39:12|8422|JY2472074157 | 20099|A  awwalin lutfiyah       |kampung mayang,gang macho TLANAKAN
