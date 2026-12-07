@@ -10,9 +10,10 @@ interface QuickPhoneModalProps {
   onSavePhone: (
     pkgId: string,
     newPhone: string,
-    action?: 'whatsapp' | 'sms' | 'none',
+    action?: 'whatsapp' | 'whatsapp-no-fee' | 'sms' | 'none',
     linkedHouseId?: string
   ) => void;
+  preferredIncludeCourierFee?: boolean;
   whatsAppTemplate?: string;
   savedHouses?: SavedHousePoint[];
   history?: DailyHistoryEntry[];
@@ -24,6 +25,7 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
   pkg,
   onClose,
   onSavePhone,
+  preferredIncludeCourierFee = true,
   savedHouses = [],
   history = [],
   allPackages = [],
@@ -57,7 +59,7 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
   };
 
   const handleSave = (
-    action: 'whatsapp' | 'sms' | 'none' = 'none',
+    action: 'whatsapp' | 'whatsapp-no-fee' | 'sms' | 'none' = 'none',
     overridePhone?: string,
     overrideHouseId?: string
   ) => {
@@ -176,12 +178,20 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
                     <button
                       type="button"
                       onClick={() =>
-                        handleSave('whatsapp', sug.phone, sug.houseMatch?.id)
+                        handleSave(
+                          preferredIncludeCourierFee ? 'whatsapp' : 'whatsapp-no-fee',
+                          sug.phone,
+                          sug.houseMatch?.id
+                        )
                       }
-                      className="px-2.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-[10px] font-bold transition cursor-pointer flex items-center gap-1"
+                      className={`px-2.5 py-1.5 rounded-full active:scale-95 text-[10px] font-bold transition cursor-pointer flex items-center gap-1 ${
+                        preferredIncludeCourierFee
+                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                          : 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300'
+                      }`}
                     >
                       <MessageCircle className="w-3 h-3" />
-                      <span>Pakai & WA</span>
+                      <span>{preferredIncludeCourierFee ? 'Pakai & WA +Ongkir' : 'Pakai & Tanpa Ongkir'}</span>
                     </button>
                   </div>
                 </div>
@@ -239,14 +249,31 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
 
         {/* Tombol Aksi */}
         <div className="mt-6 flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => handleSave('whatsapp')}
-            className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold text-xs rounded-full transition shadow-sm cursor-pointer flex items-center justify-center gap-2"
-          >
-            <MessageCircle className="w-4 h-4" />
-            <span>Simpan & Buka Chat WhatsApp</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => handleSave('whatsapp')}
+              title="Simpan nomor HP & buka WhatsApp termasuk biaya kurir"
+              className={`w-full py-3 px-3 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold text-xs rounded-full transition shadow-sm cursor-pointer flex items-center justify-center gap-1.5 ${
+                preferredIncludeCourierFee ? 'ring-2 ring-emerald-400/60' : ''
+              }`}
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              <span>WA + Ongkir</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSave('whatsapp-no-fee')}
+              title="Simpan nomor HP & buka WhatsApp murni tanpa biaya kurir"
+              className={`w-full py-3 px-3 bg-amber-50 hover:bg-amber-100 active:scale-98 text-amber-900 font-bold text-xs rounded-full transition shadow-sm cursor-pointer flex items-center justify-center gap-1.5 border border-amber-300 ${
+                !preferredIncludeCourierFee ? 'ring-2 ring-amber-400/70' : ''
+              }`}
+            >
+              <MessageCircle className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>WA Tanpa Ongkir</span>
+            </button>
+          </div>
 
           <button
             type="button"

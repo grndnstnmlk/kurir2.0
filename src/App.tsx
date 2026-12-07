@@ -244,6 +244,7 @@ export function App() {
 
   // Modal Cepat Pengisian Nomor HP Pelanggan (Buka Sensor Sprinter)
   const [phoneEditPkg, setPhoneEditPkg] = useState<DeliveryPackage | null>(null);
+  const [quickPhoneIncludeFee, setQuickPhoneIncludeFee] = useState(true);
   const [isQuickPhoneOpen, setIsQuickPhoneOpen] = useState(false);
   const hasLoadedInitialCloudSession = useRef(false);
 
@@ -814,15 +815,16 @@ export function App() {
     setIsEditPkgOpen(true);
   };
 
-  const handleOpenQuickPhone = (pkg: DeliveryPackage) => {
+  const handleOpenQuickPhone = (pkg: DeliveryPackage, includeCourierFee: boolean = true) => {
     setPhoneEditPkg(pkg);
+    setQuickPhoneIncludeFee(includeCourierFee);
     setIsQuickPhoneOpen(true);
   };
 
   const handleSaveQuickPhone = (
     pkgId: string,
     newPhone: string,
-    action: 'whatsapp' | 'sms' | 'none' = 'none',
+    action: 'whatsapp' | 'whatsapp-no-fee' | 'sms' | 'none' = 'none',
     linkedHouseId?: string
   ) => {
     const baseTarget = packages.find((p) => p.id === pkgId);
@@ -874,11 +876,17 @@ export function App() {
       return finalMerged;
     });
 
-    if (action === 'whatsapp' || action === 'sms') {
-      const text = generateJntDeliveryMessage(targetWithPhone, settings.customWhatsAppTemplate, packages);
+    if (action === 'whatsapp' || action === 'whatsapp-no-fee' || action === 'sms') {
+      const includeFee = action === 'whatsapp-no-fee' ? false : true;
+      const text = generateJntDeliveryMessage(
+        targetWithPhone,
+        settings.customWhatsAppTemplate,
+        packages,
+        includeFee
+      );
       let phone = newPhone.replace(/\D/g, '');
 
-      if (action === 'whatsapp') {
+      if (action === 'whatsapp' || action === 'whatsapp-no-fee') {
         if (phone.startsWith('08')) {
           phone = '628' + phone.slice(2);
         }
@@ -1301,6 +1309,7 @@ export function App() {
           setPhoneEditPkg(null);
         }}
         onSavePhone={handleSaveQuickPhone}
+        preferredIncludeCourierFee={quickPhoneIncludeFee}
         whatsAppTemplate={settings.customWhatsAppTemplate}
         savedHouses={savedHouses}
         history={history}

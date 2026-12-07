@@ -61,7 +61,7 @@ interface IPhoneCardDeckViewProps {
   onQuickPinGps?: (pkg: DeliveryPackage) => Promise<{ success: boolean; accuracy?: number; error?: string }>;
   onDeliverWithPhoto?: (pkg: DeliveryPackage, file: File) => Promise<{ success: boolean; error?: string }>;
   onEditPackage?: (pkg: DeliveryPackage) => void;
-  onQuickEditPhone?: (pkg: DeliveryPackage) => void;
+  onQuickEditPhone?: (pkg: DeliveryPackage, includeCourierFee?: boolean) => void;
   onLinkAliasToHouse?: (pkg: DeliveryPackage, house: SavedHousePoint) => void;
   onResetToToday?: () => void;
 }
@@ -340,7 +340,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
     // Jika nomor disensor oleh J&T Sprinter (mengandung bintang *) atau kurang dari 10 digit, buka modal pengisian nomor
     if (pkg.recipientPhone?.includes('*') || (pkg.recipientPhone?.length || 0) < 10) {
       if (onQuickEditPhone) {
-        onQuickEditPhone(pkg);
+        onQuickEditPhone(pkg, includeCourierFee);
         return;
       }
     }

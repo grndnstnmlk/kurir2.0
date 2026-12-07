@@ -29,7 +29,7 @@ interface CodDetailModalProps {
   allPackages: DeliveryPackage[];
   whatsAppTemplate?: string;
   savedHouses?: SavedHousePoint[];
-  onQuickEditPhone?: (pkg: DeliveryPackage) => void;
+  onQuickEditPhone?: (pkg: DeliveryPackage, includeCourierFee?: boolean) => void;
 }
 
 function formatJntDateTime(iso?: string): string {
@@ -81,7 +81,7 @@ export const CodDetailModal: React.FC<CodDetailModalProps> = ({
   const handleWhatsApp = (pkg: DeliveryPackage, includeCourierFee: boolean = true) => {
     if (!pkg.recipientPhone || pkg.recipientPhone.includes('*') || pkg.recipientPhone.length < 10) {
       if (onQuickEditPhone) {
-        onQuickEditPhone(pkg);
+        onQuickEditPhone(pkg, includeCourierFee);
         return;
       }
     }

@@ -31,7 +31,7 @@ interface RecipientPackagesModalProps {
   onUpdateStatus: (id: string, status: PackageStatus, notes?: string) => void;
   onSelectPackage?: (pkg: DeliveryPackage) => void;
   onEditPackage?: (pkg: DeliveryPackage) => void;
-  onQuickEditPhone?: (pkg: DeliveryPackage) => void;
+  onQuickEditPhone?: (pkg: DeliveryPackage, includeCourierFee?: boolean) => void;
 }
 
 export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
@@ -87,7 +87,7 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
 
     if (validPhonePkg.recipientPhone?.includes('*') || (validPhonePkg.recipientPhone?.length || 0) < 10) {
       if (onQuickEditPhone) {
-        onQuickEditPhone(validPhonePkg);
+        onQuickEditPhone(validPhonePkg, includeCourierFee);
         return;
       }
     }
