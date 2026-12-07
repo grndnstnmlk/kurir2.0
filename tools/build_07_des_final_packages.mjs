@@ -11,6 +11,7 @@ import {
   findAutoReturnRule,
   optimizePendingRouteOnly,
 } from '../src/utils/routeOptimizer';
+import { reconcilePackagesWithCarryover } from '../src/utils/carryoverMatcher';
 
 const DROP_POINT_LAT = -7.1642;
 const DROP_POINT_LNG = 113.4819;
@@ -357,13 +358,51 @@ const built = prelim.map((p) => {
   };
 });
 
-const optimized = optimizePendingRouteOnly(built, DROP_POINT_LAT, DROP_POINT_LNG, 'cluster-sweep');
+// Load recent archived snapshots so Smart Carryover auto-resolves JY-SKIP-* & missing CODs
+const snapshotFiles = [
+  ['2026-12-06', 'Minggu, 6 Desember 2026', 'screenshot alamat paket/session_06_des_snapshot.json'],
+  ['2026-12-04', 'Jumat, 4 Desember 2026', 'screenshot alamat paket/session_04_des_snapshot.json'],
+  ['2026-12-03', 'Kamis, 3 Desember 2026', 'screenshot alamat paket/session_03_des_snapshot.json'],
+];
+const recentHistory = snapshotFiles
+  .filter(([, , p]) => fs.existsSync(p))
+  .map(([date, displayDate, filePath]) => {
+    const pkgs = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    return {
+      id: `history-${date}`,
+      date,
+      displayDate,
+      packages: pkgs,
+      totalPackages: pkgs.length,
+      deliveredCount: pkgs.filter((x) => x.status === 'delivered').length,
+      failedCount: 0,
+      rescheduledCount: pkgs.filter((x) => x.status === 'pending').length,
+      codCollected: 0,
+      totalCodTarget: 0,
+      archivedAt: `${date}T18:00:00.000Z`,
+    };
+  });
+
+const carryoverRes = reconcilePackagesWithCarryover(built, recentHistory, 5);
+const optimized = optimizePendingRouteOnly(
+  carryoverRes.packages,
+  DROP_POINT_LAT,
+  DROP_POINT_LNG,
+  'cluster-sweep'
+);
 
 fs.writeFileSync(
   'screenshot alamat paket/packages_07_des_verified.json',
   JSON.stringify(optimized, null, 2),
   'utf8'
 );
+
+console.log(`Smart Carryover resolved=${carryoverRes.resolvedCount}:`);
+for (const m of carryoverRes.matches) {
+  console.log(
+    `  [${m.mode}] ${m.recipientName}: ${m.previousTrackingNumber} -> ${m.resolvedTrackingNumber} (isCod=${m.resolvedIsCod}, Rp ${m.resolvedCodAmount}) from ${m.sourceDate}`
+  );
+}
 
 let matchedExact = 0;
 let realPhones = 0;

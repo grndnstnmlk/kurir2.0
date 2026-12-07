@@ -33,6 +33,13 @@ if idx == -1:
     raise RuntimeError('Marker INITIAL_SAMPLE_HISTORY tidak ditemukan di sampleData.ts')
 
 rest_history = existing_ts[idx + len(marker):].lstrip('\r\n')
+# Idempotency guard: if history-2026-12-06 is already at the top, skip past it to history-2026-12-04
+if "id: 'history-2026-12-06'" in rest_history[:400]:
+    idx04 = rest_history.find("  {\n    id: 'history-2026-12-04'")
+    if idx04 == -1:
+        idx04 = rest_history.find("  {\r\n    id: 'history-2026-12-04'")
+    if idx04 != -1:
+        rest_history = rest_history[idx04:]
 
 zones = {}
 for p in packages_07:
@@ -97,6 +104,10 @@ for zone_name, pkgs in zones.items():
             lines.append(f"    returnReason: {j(p['returnReason'])},")
         if p.get('deliveryAttempts'):
             lines.append(f"    deliveryAttempts: {p['deliveryAttempts']},")
+        if p.get('carryoverSourceDate'):
+            lines.append(f"    carryoverSourceDate: {j(p['carryoverSourceDate'])},")
+        if p.get('carryoverResolvedFrom'):
+            lines.append(f"    carryoverResolvedFrom: {j(p['carryoverResolvedFrom'])},")
         if p.get('matchedHouseId'):
             lines.append(f"    matchedHouseId: {j(p['matchedHouseId'])},")
         if p.get('knownDeliveryCount'):

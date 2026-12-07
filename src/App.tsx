@@ -55,6 +55,7 @@ import {
   isSamePackageRecipient,
   savePhoneToPhonebook,
 } from './utils/customerMatcher';
+import { reconcilePackagesWithCarryover } from './utils/carryoverMatcher';
 import {
   getLocalLicense,
   syncLicenseWithCloud,
@@ -113,12 +114,16 @@ const mergePackagesWithHouses = (
   dropLng: number = DEFAULT_SETTINGS.dropPointLng,
   strategy: RouteStrategy = 'cluster-sweep'
 ): DeliveryPackage[] => {
-  let hasChange = false;
+  // 0. Lanjutan Paket Otomatis (Smart Carryover): pulihkan resi JY-SKIP-* & nominal COD dari riwayat pending
+  const carryoverResult = reconcilePackagesWithCarryover(prev, historyEntries);
+  const workingPackages = carryoverResult.packages;
+
+  let hasChange = carryoverResult.changed;
   let coordChanged = false;
-  const updated = prev.map((p) => {
+  const updated = workingPackages.map((p) => {
     const match = findMatchingHouse(houses, p);
     const resolvedPhone = isMaskedPhone(p.recipientPhone)
-      ? autoResolveUnmaskedPhone(p, houses, historyEntries, prev)
+      ? autoResolveUnmaskedPhone(p, houses, historyEntries, workingPackages)
       : undefined;
 
     if (match && isSameCustomer(match, p)) {
@@ -470,7 +475,16 @@ export function App() {
       const saved = localStorage.getItem(STORAGE_KEY_HISTORY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed)) {
+          const byId = new Map<string, DailyHistoryEntry>();
+          INITIAL_SAMPLE_HISTORY.forEach((h) => byId.set(h.id, h));
+          parsed.forEach((h: DailyHistoryEntry) => {
+            if (h && h.id) byId.set(h.id, h);
+          });
+          return Array.from(byId.values()).sort(
+            (a, b) => new Date(b.archivedAt).getTime() - new Date(a.archivedAt).getTime()
+          );
+        }
       }
       return INITIAL_SAMPLE_HISTORY;
     } catch {
@@ -545,8 +559,9 @@ export function App() {
   const handleAddPackage = (newPkg: DeliveryPackage) => {
     const { pkg: processedPkg } = applyAutoReturnRuleToPackage(newPkg);
     const updated = [...packages, processedPkg];
+    const withCarryover = reconcilePackagesWithCarryover(updated, history).packages;
     const reordered = optimizeDeliveryRoute(
-      updated,
+      applyAutoReturnRules(withCarryover),
       settings.dropPointLat,
       settings.dropPointLng,
       strategy

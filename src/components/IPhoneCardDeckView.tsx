@@ -924,6 +924,20 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                 </div>
               )}
 
+              {/* Badge Lanjutan Paket Otomatis (Smart Carryover) */}
+              {currentPkg.carryoverResolvedFrom && (
+                <div className="mt-2 px-3 py-2 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900 text-[11px] leading-snug flex items-start gap-2">
+                  <span className="shrink-0 mt-0.5">🔄</span>
+                  <div className="min-w-0">
+                    <span className="font-bold">Lanjutan Otomatis ({currentPkg.carryoverSourceDate}): </span>
+                    <span>
+                      Resi &amp; COD dicocokkan otomatis dari riwayat pending (menggantikan{' '}
+                      <span className="font-mono">{currentPkg.carryoverResolvedFrom}</span>).
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {/* Tombol Rincian & Totalan Multi-Paket Penerima Ini */}
               {recipientSiblingPkgs.length > 1 && (
                 <button
@@ -1398,6 +1412,14 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                               <span className="font-mono text-[10px] text-[#71717a]">
                                 {pkg.trackingNumber}
                               </span>
+                              {pkg.carryoverResolvedFrom && (
+                                <span
+                                  className="bg-sky-100 text-sky-800 border border-sky-200 text-[10px] px-1.5 py-0.5 rounded-md font-bold"
+                                  title={`Resi & COD dipulihkan otomatis dari riwayat pending ${pkg.carryoverSourceDate || ''}`}
+                                >
+                                  🔄 Lanjutan Otomatis
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>

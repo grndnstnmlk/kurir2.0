@@ -343,6 +343,14 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                       ` (${matchingHouse.recipientName})`}
                   </span>
                 )}
+                {pkg.carryoverResolvedFrom && (
+                  <span
+                    className="inline-flex items-center gap-1 bg-sky-50 text-sky-800 border border-sky-200 px-2 py-0.5 rounded-full text-[10px] font-bold"
+                    title={`Resi & COD dicocokkan otomatis dari riwayat pending ${pkg.carryoverSourceDate || ''}`}
+                  >
+                    🔄 Lanjutan Otomatis
+                  </span>
+                )}
               </div>
               {/* Nomor HP dengan Tombol Isi / Edit Nomor Sensor */}
               <div className="flex flex-wrap items-center gap-2 mt-1">
