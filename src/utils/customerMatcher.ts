@@ -559,13 +559,15 @@ export function classifyDeliveryArea(
     if (/\bria\s*firda\b/i.test(s)) return 'Gang Ria Firda';
     if (/\bbowo\s*cell\b/i.test(s)) return 'Bowo Cell';
     if (/\b(?:lek\s*bibeh|bak\s*bibah)\b/i.test(s)) return 'Rujak Kelang Lek Bibeh';
+    if (/\b(?:mbak|bak)\s*fat\b/i.test(s)) return 'Rujak Kelang Mbak Fat';
+    if (/\btambak\s*udang\b/i.test(s)) return 'Tambak Udang';
     if (/\bpom\s*mini\b/i.test(s)) return 'Pom Mini';
     if (/\boutlet\s*nginum\b/i.test(s)) return 'Outlet Nginum';
     if (/\bsinol\b/i.test(s)) return 'Toko Hj. Sinol';
-    if (/\bratna\s*sari\b/i.test(s)) return 'Toko Ratna Sari';
-    if (/\btk\.?\s*al[- ]?am[ie]+n\b/i.test(s)) return 'TK Al-Amin';
-    if (/\bmasjid\s*al[- .]?am[ie]+n\b/i.test(s)) return 'Masjid Al-Amin';
-    if (/\bsdn\s*branta\b/i.test(s)) return 'SDN Branta Pesisir 3';
+    if (/\bratna\s*sari\b|\bratnasari\b/i.test(s)) return 'Toko Ratna Sari';
+    if (/\btk[.\s-]*al[- _.]?am[ie]+n\b/i.test(s)) return 'TK Al-Amin';
+    if (/\bmasjid\s*al[- _.]?am[ie]+n\b/i.test(s)) return 'Masjid Al-Amin';
+    if (/\b(?:sdn|sd\s*negeri)\s*branta\b/i.test(s)) return 'SDN Branta Pesisir 3';
     if (/\bnurul\s*gh[ao]mam\b/i.test(s)) return 'Musholla Nurul Ghomam';
     if (/\b(?:al[- ]?furq[oa]n|alfurq[oa]n|furgon)\b/i.test(s)) return 'Masjid Al-Furqon';
     if (/\b(?:at[- ]?)?ta[gq]+w?a\b/i.test(s)) return 'Masjid Taqwa';
@@ -576,9 +578,11 @@ export function classifyDeliveryArea(
     if (/\bwarung\s*hareudang\b/i.test(s)) return 'Warung Hareudang';
     if (/\bpos\s*portal\b/i.test(s)) return 'Pos Portal Pelabuhan';
     if (/\bdermaga\b|\bmuhal+i\b/i.test(s)) return 'Dermaga Branta';
+    if (/\b(?:gg|gang)\.?\s*pertama\b|\bpertel+on\b/i.test(s)) return 'Gang Pertama (Gilin)';
     if (/\b(?:al[- ]?)?kautsar\b|\btoko\s*jamalia\b/i.test(s)) return 'Musholla Al-Kautsar';
     if (/\btoko\s*apotek\b/i.test(s)) return 'Depan Toko Apotek';
     if (/\bbranta\s*p[ae]s[iu]sir\s*no\.?\s*1\b/i.test(s)) return 'Jl. Branta Pesisir No. 1';
+    if (/\b(?:dusun|dsn)\.?\s*pos\b/i.test(s)) return 'Dusun Pos';
 
     // Dusun & jalan utama (masing-masing berdiri sendiri)
     if (/\b(lunas|lusan)\b/i.test(s)) return 'Dusun Lunas';
