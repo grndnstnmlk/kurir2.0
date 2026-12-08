@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Home,
   Search,
@@ -7,11 +7,9 @@ import {
   MapPin,
   Navigation,
   MessageCircle,
-  Phone,
   Trash2,
   Edit3,
   Maximize2,
-  Compass,
   Check,
   RefreshCw,
   Download,
@@ -68,10 +66,15 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
   const [migrateProgress, setMigrateProgress] = useState<{ done: number; total: number } | null>(null);
   const [pinSuccessToast, setPinSuccessToast] = useState<string | null>(null);
 
+  const onRefreshHousesRef = useRef(onRefreshHouses);
+  useEffect(() => {
+    onRefreshHousesRef.current = onRefreshHouses;
+  }, [onRefreshHouses]);
+
   // Otomatis tarik titik rumah terbaru dari cloud saat modal dibuka
   useEffect(() => {
-    if (isOpen && onRefreshHouses) {
-      onRefreshHouses().catch(() => {});
+    if (isOpen && onRefreshHousesRef.current) {
+      onRefreshHousesRef.current().catch(() => {});
     }
   }, [isOpen]);
 

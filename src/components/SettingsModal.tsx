@@ -1,13 +1,13 @@
 import React, { useState, useRef } from 'react';
-import { Settings, MapPin, X, Compass, Download, Upload, Cloud, ShieldCheck } from 'lucide-react';
+import { MapPin, X, Compass, Download, Upload, Cloud, ShieldCheck } from 'lucide-react';
 import type { CourierSettings, RouteStrategy } from '../types';
 import { exportAppBackup, importAppBackup } from '../utils/backupManager';
-import { syncHousesWithSupabase, fetchHousesFromSupabase } from '../utils/houseManager';
+import { syncHousesWithSupabase } from '../utils/houseManager';
 import {
-  INITIAL_SAMPLE_PACKAGES,
+  ACTIVE_DELIVERY_PACKAGE_COUNT,
   ACTIVE_DELIVERY_LABEL,
   ACTIVE_DELIVERY_SHORT_LABEL,
-} from '../utils/sampleData';
+} from '../utils/sampleConfig';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -290,14 +290,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                if (confirm(`Muat ulang ${INITIAL_SAMPLE_PACKAGES.length} paket antaran hari ini (${ACTIVE_DELIVERY_LABEL})?`)) {
+                if (confirm(`Muat ulang ${ACTIVE_DELIVERY_PACKAGE_COUNT} paket antaran hari ini (${ACTIVE_DELIVERY_LABEL})?`)) {
                   onLoadSampleData();
                   onClose();
                 }
               }}
               className="px-4 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold transition cursor-pointer border border-emerald-200"
             >
-              📦 Muat {INITIAL_SAMPLE_PACKAGES.length} Paket Hari Ini ({ACTIVE_DELIVERY_SHORT_LABEL})
+              📦 Muat {ACTIVE_DELIVERY_PACKAGE_COUNT} Paket Hari Ini ({ACTIVE_DELIVERY_SHORT_LABEL})
             </button>
 
             <button

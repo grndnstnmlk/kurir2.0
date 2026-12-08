@@ -28,7 +28,6 @@ import {
   groupPackagesByArea,
   formatRupiah,
   calculatePackageCodFee,
-  formatCodWhatsAppInfo,
   generateJntDeliveryMessage,
   buildWhatsAppChatUrl,
   getSiblingPackages,
@@ -535,10 +534,16 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                   onClick={() => handleQuickPin(pkg)}
                   disabled={pinningPkgId === pkg.id}
                   title="Kunci GPS titik rumah ini saja tanpa foto"
-                  className="p-2 rounded-full hover:bg-[#f4f4f5] text-[#222222] border border-[#e4e4e7] transition cursor-pointer flex items-center gap-1 text-[11px] font-semibold"
+                  className={`p-2 rounded-full border transition cursor-pointer flex items-center gap-1 text-[11px] font-semibold ${
+                    pinnedPkgId === pkg.id
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                      : 'hover:bg-[#f4f4f5] text-[#222222] border-[#e4e4e7]'
+                  }`}
                 >
                   <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="hidden sm:inline">GPS Saja</span>
+                  <span className="hidden sm:inline">
+                    {pinnedPkgId === pkg.id ? 'GPS Terkunci ✓' : 'GPS Saja'}
+                  </span>
                 </button>
               )}
 

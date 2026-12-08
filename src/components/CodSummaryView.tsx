@@ -41,6 +41,8 @@ const STORAGE_KEY_SAVED_RECORDS = 'kurir2_cod_saved_records_v1';
 
 const DENOMINATIONS = [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500];
 
+const createCashCountId = () => `cash-count-${Date.now()}`;
+
 export const CodSummaryView: React.FC<CodSummaryViewProps> = ({
   packages,
   settings,
@@ -163,7 +165,7 @@ export const CodSummaryView: React.FC<CodSummaryViewProps> = ({
     });
 
     const newRecord: SavedCashCountRecord = {
-      id: `cash-count-${Date.now()}`,
+      id: createCashCountId(),
       dateStr,
       savedAt: now.toISOString(),
       displayTime: `${displayDate}, ${displayTime} WIB`,

@@ -3,12 +3,9 @@ import {
   X,
   Boxes,
   CheckCircle2,
-  Package,
   ExternalLink,
   MessageCircle,
-  Phone,
   Edit3,
-  RotateCcw,
   CheckCheck,
   Copy,
   Check,
@@ -64,10 +61,6 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
     .trim() || 'Penerima';
 
   const deliveredCount = siblingPackages.filter((p) => p.status === 'delivered').length;
-  const returnedCount = siblingPackages.filter((p) => p.status === 'returned').length;
-  const pendingCount = siblingPackages.filter(
-    (p) => p.status !== 'delivered' && p.status !== 'returned'
-  ).length;
 
   const isAllDelivered = siblingPackages.length > 0 && deliveredCount === siblingPackages.length;
 

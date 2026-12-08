@@ -1,0 +1,216 @@
+import assert from 'node:assert/strict';
+import {
+  applyAutoReturnRules,
+  calculateCodWithCourierFee,
+  calculateCombinedCodTotal,
+  calculatePackageCodFee,
+  generateJntDeliveryMessage,
+  generateMultiPackageJntMessage,
+  getMaxCourierFeeForPackage,
+} from '../src/utils/routeOptimizer';
+import {
+  autoResolveUnmaskedPhone,
+  classifyDeliveryArea,
+  isSamePackageRecipient,
+} from '../src/utils/customerMatcher';
+
+const mkPkg = (overrides) => ({
+  id: 'pkg-1',
+  trackingNumber: 'JY2400000001',
+  recipientName: 'Siti Aminah',
+  recipientPhone: '08******1234',
+  fullAddress: 'Dusun Lunas, Branta Pesisir TLANAKAN',
+  areaOrStreet: 'Dusun Lunas',
+  isCod: true,
+  codAmount: 45000,
+  status: 'pending',
+  lat: -7.22135,
+  lng: 113.45065,
+  orderIndex: 1,
+  createdAt: '2026-12-08T02:30:00.000Z',
+  ...overrides,
+});
+
+// 1. Single COD courier fee calculation (10% rounded to nearest Rp 1.000, min Rp 1.000, max Rp 9.000)
+{
+  const c1 = calculateCodWithCourierFee(45000);
+  assert.equal(c1.courierFee, 5000);
+  assert.equal(c1.totalAmount, 50000);
+
+  const c2 = calculateCodWithCourierFee(3000); // 10% = 300 -> min Rp 1.000
+  assert.equal(c2.courierFee, 1000);
+  assert.equal(c2.totalAmount, 4000);
+
+  const c3 = calculateCodWithCourierFee(261590); // 10% = 26.159 -> capped at Rp 9.000
+  assert.equal(c3.courierFee, 9000);
+  assert.equal(c3.totalAmount, 270590);
+
+  const c0 = calculateCodWithCourierFee(0);
+  assert.equal(c0.courierFee, 0);
+  assert.equal(c0.totalAmount, 0);
+}
+
+// 2. Custom courier fee cap (Toko Sumber Jaya max Rp 2.000)
+{
+  const sjPkg = mkPkg({
+    id: 'sj-1',
+    recipientName: 'Toko Sumber Jaya',
+    codAmount: 85000,
+  });
+  assert.equal(getMaxCourierFeeForPackage(sjPkg), 2000);
+  const calc = calculatePackageCodFee(sjPkg, [sjPkg]);
+  assert.equal(calc.courierFee, 2000);
+  assert.equal(calc.totalAmount, 87000);
+}
+
+// 3. Shared Rp 9.000 per-person cap across multiple COD packages (delivered priority + returned Rp 0)
+{
+  const p1 = mkPkg({
+    id: 'multi-1',
+    trackingNumber: 'JY111',
+    recipientName: 'Atan Jaya (Paket 1/3)',
+    recipientPhone: '087759102580',
+    codAmount: 60000, // fee 6.000
+    status: 'delivered',
+  });
+  const p2 = mkPkg({
+    id: 'multi-2',
+    trackingNumber: 'JY222',
+    recipientName: 'Atan Jaya (Paket 2/3)',
+    recipientPhone: '087759102580',
+    codAmount: 50000, // remaining cap = 3.000
+    status: 'pending',
+  });
+  const p3 = mkPkg({
+    id: 'multi-3',
+    trackingNumber: 'JY333',
+    recipientName: 'Atan Jaya (Paket 3/3)',
+    recipientPhone: '087759102580',
+    codAmount: 40000, // cap reached -> 0
+    status: 'pending',
+  });
+  const pRet = mkPkg({
+    id: 'multi-ret',
+    trackingNumber: 'JY444',
+    recipientName: 'Atan Jaya (Paket 4/4)',
+    recipientPhone: '087759102580',
+    codAmount: 30000,
+    status: 'returned',
+  });
+
+  const all = [p1, p2, p3, pRet];
+  assert.equal(calculatePackageCodFee(p1, all).courierFee, 6000);
+  assert.equal(calculatePackageCodFee(p2, all).courierFee, 3000);
+  const c3 = calculatePackageCodFee(p3, all);
+  assert.equal(c3.courierFee, 0);
+  assert.equal(c3.isCapReachedByPerson, true);
+  assert.equal(calculatePackageCodFee(pRet, all).courierFee, 0);
+
+  const combined = calculateCombinedCodTotal([p1, p2, p3]);
+  assert.equal(combined.totalBaseCod, 150000);
+  assert.equal(combined.totalCourierFee, 9000);
+  assert.equal(combined.totalCodAmount, 159000);
+}
+
+// 4. WhatsApp message generation: WITH courier fee vs WITHOUT courier fee
+{
+  const pkg = mkPkg({
+    id: 'wa-1',
+    trackingNumber: 'JY99887766',
+    recipientName: 'Darussalam',
+    codAmount: 50000,
+  });
+
+  const msgWithFee = generateJntDeliveryMessage(pkg, undefined, [pkg], true);
+  assert.ok(msgWithFee.includes('55,000'), 'WA + Ongkir must include Rp 55,000 total');
+  assert.ok(msgWithFee.includes('Biaya Kurir Rp【5,000】'), 'WA + Ongkir must show courier fee');
+
+  const msgNoFee = generateJntDeliveryMessage(pkg, undefined, [pkg], false);
+  assert.ok(msgNoFee.includes('Totalnya Rp【50,000】'), 'WA Tanpa Ongkir must show pure COD');
+  assert.equal(msgNoFee.includes('Biaya Kurir'), false, 'WA Tanpa Ongkir must NOT mention courier fee');
+
+  const pkg2 = mkPkg({
+    id: 'wa-2',
+    trackingNumber: 'JY99887767',
+    recipientName: 'Darussalam',
+    codAmount: 30000,
+  });
+  const multiWithFee = generateMultiPackageJntMessage([pkg, pkg2], true);
+  assert.ok(multiWithFee.includes('88,000'), 'Multi WA + Ongkir must total 88,000');
+  const multiNoFee = generateMultiPackageJntMessage([pkg, pkg2], false);
+  assert.ok(multiNoFee.includes('80,000'), 'Multi WA Tanpa Ongkir must total 80,000');
+  assert.equal(multiNoFee.includes('Biaya Kurir'), false);
+}
+
+// 5. Auto-return rules + manual bypass
+{
+  const wilda = mkPkg({ id: 'ar-1', recipientName: 'Wilda Yuliani Sucipto', status: 'pending' });
+  const wildaBypassed = mkPkg({
+    id: 'ar-2',
+    recipientName: 'Wilda',
+    status: 'pending',
+    autoReturnBypassed: true,
+  });
+  const normal = mkPkg({ id: 'ar-3', recipientName: 'Darussalam', status: 'pending' });
+
+  const after = applyAutoReturnRules([wilda, wildaBypassed, normal]);
+  assert.equal(after[0].status, 'returned');
+  assert.equal(after[1].status, 'pending', 'Bypassed auto-return must remain pending');
+  assert.equal(after[2].status, 'pending');
+}
+
+// 6. Delivery area classification (exact labels, typo handling, NEVER merged with '&')
+{
+  const cases = [
+    ['dusun lusan branta pesisir TLANAKAN', 'Dusun Lunas'],
+    ['branta pasisir dusun mayang gang maco TLANAKAN', 'Gang Macho'],
+    ['belakang masjid alfurgon dusun gilin', 'Masjid Al-Furqon'],
+    ['Balai Desa Branta Pesisir TLANAKAN', 'Balai Desa'],
+    ['Branta Pesisir, Dusun Bandaran RT 11', 'Dusun Bandaran'],
+    ['dusun tinjang tambak udang TLANAKAN', 'Tambak Udang'],
+    ['Kecamatan Tlanakan Kabupaten Pamekasan', 'Branta Pesisir (Alamat Umum)'],
+  ];
+  for (const [addr, expected] of cases) {
+    const area = classifyDeliveryArea({ fullAddress: addr, benchmark: '' });
+    assert.equal(area, expected, `Address "${addr}" expected "${expected}", got "${area}"`);
+    assert.equal(area.includes('&'), false, `Area "${area}" must never merge labels with &`);
+  }
+}
+
+// 7. Customer & phone matching guards against same-name collisions across different dusuns
+{
+  const sitiLunas = mkPkg({
+    id: 'siti-lunas',
+    recipientName: 'Siti',
+    recipientPhone: '08******1111',
+    fullAddress: 'Dusun Lunas, Branta Pesisir TLANAKAN',
+  });
+  const sitiBandaran = mkPkg({
+    id: 'siti-bandaran',
+    recipientName: 'Siti',
+    recipientPhone: '08******1111',
+    fullAddress: 'Dusun Bandaran, Branta Pesisir TLANAKAN',
+  });
+  assert.equal(
+    isSamePackageRecipient(sitiLunas, sitiBandaran),
+    false,
+    'Same name in conflicting dusuns must NOT match'
+  );
+
+  const houses = [
+    {
+      id: 'h-lunas',
+      recipientName: 'Siti',
+      recipientPhone: '081912341111',
+      fullAddress: 'Dusun Lunas, Branta Pesisir TLANAKAN',
+      areaOrStreet: 'Dusun Lunas',
+      lat: -7.2213,
+      lng: 113.4507,
+      savedAt: '2026-12-01T00:00:00.000Z',
+    },
+  ];
+  assert.equal(autoResolveUnmaskedPhone(sitiLunas, houses, [], []), '081912341111');
+  assert.equal(autoResolveUnmaskedPhone(sitiBandaran, houses, [], []), undefined);
+}
+
+console.log('ALL COD, WA, AUTO-RETURN & CUSTOMER MATCHER TESTS PASSED!');

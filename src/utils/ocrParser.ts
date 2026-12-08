@@ -77,8 +77,6 @@ export function parseIndonesianResiText(
     }
   }
 
-  const destinationText = destinationLines.join('\n');
-
   // 3. Deteksi Nama Penerima (Heuristik J&T Sprinter OcrCamera)
   let recipientName = '';
 

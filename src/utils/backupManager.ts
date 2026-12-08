@@ -2,10 +2,8 @@ import type { SavedHousePoint, CourierSettings, DailyHistoryEntry } from '../typ
 import { getSavedHousePoints, saveHousesToLocalStorageSafely } from './houseManager';
 import { savePhotosBatchToCache } from './photoCache';
 
-const STORAGE_KEY_PACKAGES = 'kurir2_packages_v1';
 const STORAGE_KEY_SETTINGS = 'kurir2_settings_v1';
 const STORAGE_KEY_HISTORY = 'kurir2_history_v1';
-const STORAGE_KEY_SAVED_HOUSES = 'kurir2_saved_house_points';
 
 export interface FullAppBackup {
   version: string;

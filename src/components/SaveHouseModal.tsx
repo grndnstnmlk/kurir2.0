@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   MapPin,
   Camera,
   Upload,
   X,
   Check,
-  Navigation,
   RefreshCw,
   Home,
   Trash2,
@@ -32,65 +31,48 @@ export const SaveHouseModal: React.FC<SaveHouseModalProps> = ({
   initialData,
   onSaved,
 }) => {
-  const [recipientName, setRecipientName] = useState('');
-  const [aliasesText, setAliasesText] = useState('');
-  const [recipientPhone, setRecipientPhone] = useState('');
-  const [fullAddress, setFullAddress] = useState('');
-  const [areaOrStreet, setAreaOrStreet] = useState('');
-  const [benchmark, setBenchmark] = useState('');
-  const [notes, setNotes] = useState('');
-  const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
-  const [lat, setLat] = useState<number>(-7.2255);
-  const [lng, setLng] = useState<number>(113.4492);
-  const [accuracy, setAccuracy] = useState<number | undefined>(undefined);
+  const [recipientName, setRecipientName] = useState(() => initialData?.recipientName || '');
+  const [aliasesText, setAliasesText] = useState(() =>
+    initialData?.aliases ? initialData.aliases.join(', ') : ''
+  );
+  const [recipientPhone, setRecipientPhone] = useState(() => initialData?.recipientPhone || '');
+  const [fullAddress, setFullAddress] = useState(() => initialData?.fullAddress || '');
+  const [areaOrStreet, setAreaOrStreet] = useState(() => initialData?.areaOrStreet || '');
+  const [benchmark, setBenchmark] = useState(() => initialData?.benchmark || '');
+  const [notes, setNotes] = useState(() => initialData?.notes || '');
+  const [photoUrl, setPhotoUrl] = useState<string | undefined>(() => initialData?.photoUrl);
+  const [lat, setLat] = useState<number>(() => initialData?.lat || -7.2255);
+  const [lng, setLng] = useState<number>(() => initialData?.lng || 113.4492);
+  const [accuracy, setAccuracy] = useState<number | undefined>(() => initialData?.accuracyMeters);
 
   const [isGettingGps, setIsGettingGps] = useState(false);
   const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  useEffect(() => {
+  const syncKey = isOpen
+    ? `${initialData?.id || ''}|${initialData?.recipientName || ''}|${initialData?.lat || ''}|${initialData?.lng || ''}`
+    : '__closed__';
+  const [lastSyncKey, setLastSyncKey] = useState(syncKey);
+
+  if (syncKey !== lastSyncKey) {
+    setLastSyncKey(syncKey);
     if (isOpen) {
-      if (initialData) {
-        setRecipientName(initialData.recipientName || '');
-        setAliasesText(initialData.aliases ? initialData.aliases.join(', ') : '');
-        setRecipientPhone(initialData.recipientPhone || '');
-        setFullAddress(initialData.fullAddress || '');
-        setAreaOrStreet(initialData.areaOrStreet || '');
-        setBenchmark(initialData.benchmark || '');
-        setNotes(initialData.notes || '');
-        setPhotoUrl(initialData.photoUrl);
-        setLat(initialData.lat || -7.2255);
-        setLng(initialData.lng || 113.4492);
-        setAccuracy(initialData.accuracyMeters);
-        // Otomatis kunci GPS jika belum ada akurasi
-        if (!initialData.accuracyMeters) {
-          handleFetchCurrentGps();
-        }
-      } else {
-        resetForm();
-        handleFetchCurrentGps();
-      }
+      setRecipientName(initialData?.recipientName || '');
+      setAliasesText(initialData?.aliases ? initialData.aliases.join(', ') : '');
+      setRecipientPhone(initialData?.recipientPhone || '');
+      setFullAddress(initialData?.fullAddress || '');
+      setAreaOrStreet(initialData?.areaOrStreet || '');
+      setBenchmark(initialData?.benchmark || '');
+      setNotes(initialData?.notes || '');
+      setPhotoUrl(initialData?.photoUrl);
+      setLat(initialData?.lat || -7.2255);
+      setLng(initialData?.lng || 113.4492);
+      setAccuracy(initialData?.accuracyMeters);
       setFeedback(null);
     }
-  }, [isOpen, initialData]);
+  }
 
-  if (!isOpen) return null;
-
-  const resetForm = () => {
-    setRecipientName('');
-    setAliasesText('');
-    setRecipientPhone('');
-    setFullAddress('');
-    setAreaOrStreet('');
-    setBenchmark('');
-    setNotes('');
-    setPhotoUrl(undefined);
-    setLat(-7.2255);
-    setLng(113.4492);
-    setAccuracy(undefined);
-  };
-
-  const handleFetchCurrentGps = async () => {
+  const handleFetchCurrentGps = useCallback(async () => {
     setIsGettingGps(true);
     setFeedback(null);
     try {
@@ -102,14 +84,44 @@ export const SaveHouseModal: React.FC<SaveHouseModalProps> = ({
         type: 'success',
         text: `📍 GPS berhasil dikunci di posisi Anda! (Akurasi: ±${Math.round(loc.accuracy || 4)} meter)`,
       });
-    } catch (err: any) {
+    } catch {
       setFeedback({
         type: 'error',
         text: 'Gagal mengunci GPS. Pastikan izin lokasi (GPS) di HP sudah aktif.',
       });
     }
     setIsGettingGps(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || initialData?.accuracyMeters) return;
+    let cancelled = false;
+    const lockGps = async () => {
+      try {
+        const loc = await getCurrentGpsLocation();
+        if (cancelled) return;
+        setLat(loc.lat);
+        setLng(loc.lng);
+        setAccuracy(loc.accuracy);
+        setFeedback({
+          type: 'success',
+          text: `📍 GPS berhasil dikunci di posisi Anda! (Akurasi: ±${Math.round(loc.accuracy || 4)} meter)`,
+        });
+      } catch {
+        if (cancelled) return;
+        setFeedback({
+          type: 'error',
+          text: 'Gagal mengunci GPS. Pastikan izin lokasi (GPS) di HP sudah aktif.',
+        });
+      }
+    };
+    void lockGps();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, initialData?.accuracyMeters]);
+
+  if (!isOpen) return null;
 
   const handlePhotoUpload = async (file: File) => {
     setIsProcessingPhoto(true);

@@ -1,18 +1,15 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import type { DeliveryPackage, CourierSettings, PackageStatus, RouteStrategy, DailyHistoryEntry, SavedHousePoint } from './types';
 import {
   DEFAULT_SETTINGS,
-  INITIAL_SAMPLE_PACKAGES,
-  INITIAL_SAMPLE_HISTORY,
   ACTIVE_DELIVERY_DATE,
   ACTIVE_DELIVERY_LABEL,
-} from './utils/sampleData';
+} from './utils/sampleConfig';
+import { INITIAL_SAMPLE_PACKAGES } from './utils/sampleData';
 import {
   optimizePendingRouteOnly,
   calculateDistanceKm,
   getMultiStopNavigationUrl,
-  formatRupiah,
-  formatCodWhatsAppInfo,
   generateJntDeliveryMessage,
   applyAutoReturnRules,
   applyAutoReturnRuleToPackage,
@@ -21,19 +18,47 @@ import {
 import { Header } from './components/Header';
 import { StatsBar } from './components/StatsBar';
 import { IPhoneCardDeckView } from './components/IPhoneCardDeckView';
-import { RouteListView } from './components/RouteListView';
-import { MapView } from './components/MapView';
-import { ScanModal } from './components/ScanModal';
-import { CodSummaryView } from './components/CodSummaryView';
-import { HistoryView } from './components/HistoryView';
-import { SettingsModal } from './components/SettingsModal';
-import { SubscriptionModal } from './components/SubscriptionModal';
-import { AdminLicenseModal } from './components/AdminLicenseModal';
-import { SaveHouseModal } from './components/SaveHouseModal';
-import { SavedHousesModal } from './components/SavedHousesModal';
-import { SyncSessionModal } from './components/SyncSessionModal';
-import { EditPackageModal } from './components/EditPackageModal';
-import { QuickPhoneModal } from './components/QuickPhoneModal';
+
+// Lazy-load tab sekunder & modal agar bundle awal mobile super ringan
+const RouteListView = lazy(() =>
+  import('./components/RouteListView').then((m) => ({ default: m.RouteListView }))
+);
+const MapView = lazy(() =>
+  import('./components/MapView').then((m) => ({ default: m.MapView }))
+);
+const CodSummaryView = lazy(() =>
+  import('./components/CodSummaryView').then((m) => ({ default: m.CodSummaryView }))
+);
+const HistoryView = lazy(() =>
+  import('./components/HistoryView').then((m) => ({ default: m.HistoryView }))
+);
+const ScanModal = lazy(() =>
+  import('./components/ScanModal').then((m) => ({ default: m.ScanModal }))
+);
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
+const SubscriptionModal = lazy(() =>
+  import('./components/SubscriptionModal').then((m) => ({ default: m.SubscriptionModal }))
+);
+const AdminLicenseModal = lazy(() =>
+  import('./components/AdminLicenseModal').then((m) => ({ default: m.AdminLicenseModal }))
+);
+const SaveHouseModal = lazy(() =>
+  import('./components/SaveHouseModal').then((m) => ({ default: m.SaveHouseModal }))
+);
+const SavedHousesModal = lazy(() =>
+  import('./components/SavedHousesModal').then((m) => ({ default: m.SavedHousesModal }))
+);
+const SyncSessionModal = lazy(() =>
+  import('./components/SyncSessionModal').then((m) => ({ default: m.SyncSessionModal }))
+);
+const EditPackageModal = lazy(() =>
+  import('./components/EditPackageModal').then((m) => ({ default: m.EditPackageModal }))
+);
+const QuickPhoneModal = lazy(() =>
+  import('./components/QuickPhoneModal').then((m) => ({ default: m.QuickPhoneModal }))
+);
 import {
   getSavedHousePoints,
   saveHousePoint,
@@ -329,10 +354,134 @@ export function App() {
     });
   }, [sessionId]);
 
+  // Settings: Otomatis sinkronkan ke Drop Point J&T Pamekasan (Trunojoyo)
+  const [settings, setSettings] = useState<CourierSettings>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_SETTINGS);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (
+          parsed.dropPointName &&
+          !parsed.dropPointName.includes('Menteng') &&
+          !parsed.dropPointName.includes('Tlanakan / Branta')
+        ) {
+          if (!parsed.adminWhatsAppNumber || parsed.adminWhatsAppNumber.includes('1234567890')) {
+            parsed.adminWhatsAppNumber = '6281295713923';
+          }
+          if (
+            !parsed.customWhatsAppTemplate ||
+            parsed.customWhatsAppTemplate.includes('mau mengantar paket') ||
+            parsed.customWhatsAppTemplate.includes('akan melakukan proses delivery')
+          ) {
+            parsed.customWhatsAppTemplate = DEFAULT_SETTINGS.customWhatsAppTemplate;
+          }
+          return parsed;
+        }
+      }
+      return DEFAULT_SETTINGS;
+    } catch {
+      return DEFAULT_SETTINGS;
+    }
+  });
+
+  const [strategy, setStrategy] = useState<RouteStrategy>(settings.defaultStrategy || 'cluster-sweep');
+
+  // Paket: Otomatis sinkronkan ke batch aktif & terapkan aturan otomatis retur untuk paket pending
+  const [packages, setPackages] = useState<DeliveryPackage[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_PACKAGES);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const activeDateCompact = ACTIVE_DELIVERY_DATE.replace(/-/g, '');
+          const hasCurrentBatchPackage = parsed.some(
+            (p) =>
+              (typeof p?.id === 'string' && p.id.includes(activeDateCompact)) ||
+              (typeof p?.createdAt === 'string' && p.createdAt.slice(0, 10) >= ACTIVE_DELIVERY_DATE)
+          );
+          // Jika masih sampel lama atau cache dari tanggal sebelum hari ini, perbarui ke batch terbaru
+          if (
+            parsed[0]?.fullAddress?.includes('Menteng') ||
+            parsed[0]?.id?.startsWith('pkg-branta-') ||
+            parsed.length <= 6 ||
+            !hasCurrentBatchPackage
+          ) {
+            return optimizePendingRouteOnly(
+              applyAutoReturnRules(INITIAL_SAMPLE_PACKAGES),
+              DEFAULT_SETTINGS.dropPointLat,
+              DEFAULT_SETTINGS.dropPointLng,
+              'cluster-sweep'
+            );
+          }
+          return applyAutoReturnRules(parsed);
+        }
+      }
+      return optimizePendingRouteOnly(
+        applyAutoReturnRules(INITIAL_SAMPLE_PACKAGES),
+        DEFAULT_SETTINGS.dropPointLat,
+        DEFAULT_SETTINGS.dropPointLng,
+        'cluster-sweep'
+      );
+    } catch {
+      return optimizePendingRouteOnly(
+        applyAutoReturnRules(INITIAL_SAMPLE_PACKAGES),
+        DEFAULT_SETTINGS.dropPointLat,
+        DEFAULT_SETTINGS.dropPointLng,
+        'cluster-sweep'
+      );
+    }
+  });
+
+  const [history, setHistory] = useState<DailyHistoryEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_HISTORY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .filter((h: DailyHistoryEntry) => Boolean(h && h.id))
+            .sort((a, b) => new Date(b.archivedAt).getTime() - new Date(a.archivedAt).getTime());
+        }
+      }
+      return [];
+    } catch {
+      return [];
+    }
+  });
+
+  const historyRef = useRef<DailyHistoryEntry[]>(history);
+  useEffect(() => {
+    historyRef.current = history;
+  }, [history]);
+
+  // Muat arsip bawaan secara lazy di background agar tidak memperlambat tampilan awal di HP
+  useEffect(() => {
+    let cancelled = false;
+    import('./utils/sampleHistory')
+      .then(({ INITIAL_SAMPLE_HISTORY }) => {
+        if (cancelled || !INITIAL_SAMPLE_HISTORY?.length) return;
+        setHistory((prev) => {
+          const byId = new Map<string, DailyHistoryEntry>();
+          INITIAL_SAMPLE_HISTORY.forEach((h) => byId.set(h.id, h));
+          prev.forEach((h) => byId.set(h.id, h));
+          if (byId.size === prev.length) return prev;
+          return Array.from(byId.values()).sort(
+            (a, b) => new Date(b.archivedAt).getTime() - new Date(a.archivedAt).getTime()
+          );
+        });
+      })
+      .catch((err) => {
+        console.warn('Gagal memuat arsip bawaan lazy:', err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Sinkronisasi Sesi Realtime Supabase (PC & iPhone otomatis tersambung)
   useEffect(() => {
     let latestHouses: SavedHousePoint[] = getSavedHousePoints();
-    let latestHistory: DailyHistoryEntry[] = history;
+    let latestHistory: DailyHistoryEntry[] = historyRef.current;
 
     const applyHousesUpdate = (houses: SavedHousePoint[]) => {
       latestHouses = houses;
@@ -437,106 +586,6 @@ export function App() {
       unsubHouses();
     };
   }, [sessionId]);
-
-  // Settings: Otomatis sinkronkan ke Drop Point J&T Pamekasan (Trunojoyo)
-  const [settings, setSettings] = useState<CourierSettings>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_SETTINGS);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (
-          parsed.dropPointName &&
-          !parsed.dropPointName.includes('Menteng') &&
-          !parsed.dropPointName.includes('Tlanakan / Branta')
-        ) {
-          if (!parsed.adminWhatsAppNumber || parsed.adminWhatsAppNumber.includes('1234567890')) {
-            parsed.adminWhatsAppNumber = '6281295713923';
-          }
-          if (
-            !parsed.customWhatsAppTemplate ||
-            parsed.customWhatsAppTemplate.includes('mau mengantar paket') ||
-            parsed.customWhatsAppTemplate.includes('akan melakukan proses delivery')
-          ) {
-            parsed.customWhatsAppTemplate = DEFAULT_SETTINGS.customWhatsAppTemplate;
-          }
-          return parsed;
-        }
-      }
-      return DEFAULT_SETTINGS;
-    } catch {
-      return DEFAULT_SETTINGS;
-    }
-  });
-
-  const [strategy, setStrategy] = useState<RouteStrategy>(settings.defaultStrategy || 'cluster-sweep');
-
-  // Paket: Otomatis sinkronkan ke batch aktif & terapkan aturan otomatis retur untuk paket pending
-  const [packages, setPackages] = useState<DeliveryPackage[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_PACKAGES);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const activeDateCompact = ACTIVE_DELIVERY_DATE.replace(/-/g, '');
-          const hasCurrentBatchPackage = parsed.some(
-            (p) =>
-              (typeof p?.id === 'string' && p.id.includes(activeDateCompact)) ||
-              (typeof p?.createdAt === 'string' && p.createdAt.slice(0, 10) >= ACTIVE_DELIVERY_DATE)
-          );
-          // Jika masih sampel lama atau cache dari tanggal sebelum hari ini, perbarui ke batch terbaru
-          if (
-            parsed[0]?.fullAddress?.includes('Menteng') ||
-            parsed[0]?.id?.startsWith('pkg-branta-') ||
-            parsed.length <= 6 ||
-            !hasCurrentBatchPackage
-          ) {
-            return optimizePendingRouteOnly(
-              applyAutoReturnRules(INITIAL_SAMPLE_PACKAGES),
-              DEFAULT_SETTINGS.dropPointLat,
-              DEFAULT_SETTINGS.dropPointLng,
-              'cluster-sweep'
-            );
-          }
-          return applyAutoReturnRules(parsed);
-        }
-      }
-      return optimizePendingRouteOnly(
-        applyAutoReturnRules(INITIAL_SAMPLE_PACKAGES),
-        DEFAULT_SETTINGS.dropPointLat,
-        DEFAULT_SETTINGS.dropPointLng,
-        'cluster-sweep'
-      );
-    } catch {
-      return optimizePendingRouteOnly(
-        applyAutoReturnRules(INITIAL_SAMPLE_PACKAGES),
-        DEFAULT_SETTINGS.dropPointLat,
-        DEFAULT_SETTINGS.dropPointLng,
-        'cluster-sweep'
-      );
-    }
-  });
-
-  const [history, setHistory] = useState<DailyHistoryEntry[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_HISTORY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const byId = new Map<string, DailyHistoryEntry>();
-          INITIAL_SAMPLE_HISTORY.forEach((h) => byId.set(h.id, h));
-          parsed.forEach((h: DailyHistoryEntry) => {
-            if (h && h.id) byId.set(h.id, h);
-          });
-          return Array.from(byId.values()).sort(
-            (a, b) => new Date(b.archivedAt).getTime() - new Date(a.archivedAt).getTime()
-          );
-        }
-      }
-      return INITIAL_SAMPLE_HISTORY;
-    } catch {
-      return INITIAL_SAMPLE_HISTORY;
-    }
-  });
 
   useEffect(() => {
     savePackagesToLocalStorageSafely(packages);
@@ -1214,31 +1263,55 @@ export function App() {
           />
         )}
 
-        {activeTab === 'route' && (
-          <RouteListView
-            packages={packages}
-            onUpdateStatus={handleUpdateStatus}
-            onMovePackage={handleMovePackage}
-            whatsAppTemplate={settings.customWhatsAppTemplate}
-            dropPointLat={settings.dropPointLat}
-            dropPointLng={settings.dropPointLng}
-            savedHouses={savedHouses}
-            onSaveHousePoint={handleOpenSaveHouseForPkg}
-            onQuickPinGps={handleQuickPinGps}
-            onDeliverWithPhoto={handleDeliverWithPhoto}
-            onEditPackage={handleOpenEditPackage}
-            onQuickEditPhone={handleOpenQuickPhone}
-            onLinkAliasToHouse={handleLinkAliasToHouse}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center py-20 text-xs text-neutral-500">
+              Memuat tampilan...
+            </div>
+          }
+        >
+          {activeTab === 'route' && (
+            <RouteListView
+              packages={packages}
+              onUpdateStatus={handleUpdateStatus}
+              onMovePackage={handleMovePackage}
+              whatsAppTemplate={settings.customWhatsAppTemplate}
+              dropPointLat={settings.dropPointLat}
+              dropPointLng={settings.dropPointLng}
+              savedHouses={savedHouses}
+              onSaveHousePoint={handleOpenSaveHouseForPkg}
+              onQuickPinGps={handleQuickPinGps}
+              onDeliverWithPhoto={handleDeliverWithPhoto}
+              onEditPackage={handleOpenEditPackage}
+              onQuickEditPhone={handleOpenQuickPhone}
+              onLinkAliasToHouse={handleLinkAliasToHouse}
+            />
+          )}
 
-        {activeTab === 'map' && (
-          <MapView
-            packages={packages}
-            settings={settings}
-            savedHouses={savedHouses}
-          />
-        )}
+          {activeTab === 'map' && (
+            <MapView
+              packages={packages}
+              settings={settings}
+              savedHouses={savedHouses}
+            />
+          )}
+
+          {activeTab === 'cod' && (
+            <CodSummaryView packages={packages} settings={settings} />
+          )}
+
+          {activeTab === 'history' && (
+            <HistoryView
+              history={history}
+              currentPackages={packages}
+              settings={settings}
+              onArchiveToday={handleArchiveToday}
+              onDeleteHistory={handleDeleteHistory}
+              onRestoreHistory={handleRestoreHistory}
+              onResetToToday={handleLoadSampleData}
+            />
+          )}
+        </Suspense>
 
         {activeTab === 'scan' && (
           <div className="p-4 max-w-lg mx-auto space-y-4">
@@ -1277,136 +1350,133 @@ export function App() {
             </div>
           </div>
         )}
-
-        {activeTab === 'cod' && (
-          <CodSummaryView packages={packages} settings={settings} />
-        )}
-
-        {activeTab === 'history' && (
-          <HistoryView
-            history={history}
-            currentPackages={packages}
-            settings={settings}
-            onArchiveToday={handleArchiveToday}
-            onDeleteHistory={handleDeleteHistory}
-            onRestoreHistory={handleRestoreHistory}
-            onResetToToday={handleLoadSampleData}
-          />
-        )}
       </main>
 
-      {/* Modals */}
-      <ScanModal
-        isOpen={isScanOpen}
-        onClose={() => setIsScanOpen(false)}
-        onAddPackage={handleAddPackage}
-        settings={settings}
-        currentCount={packages.length}
-      />
+      {/* Modals (lazy-loaded hanya saat dibuka agar hemat kuota & cepat di HP) */}
+      <Suspense fallback={null}>
+        {isScanOpen && (
+          <ScanModal
+            isOpen={isScanOpen}
+            onClose={() => setIsScanOpen(false)}
+            onAddPackage={handleAddPackage}
+            settings={settings}
+            currentCount={packages.length}
+          />
+        )}
 
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        settings={settings}
-        onSaveSettings={(newSettings) => setSettings(newSettings)}
-        onResetData={handleResetData}
-        onLoadSampleData={handleLoadSampleData}
-        onOpenSubscription={() => setIsSubscriptionOpen(true)}
-        onOpenHousesDirectory={() => setIsHousesDirectoryOpen(true)}
-        onHousesRestored={() => setSavedHouses(getSavedHousePoints())}
-      />
+        {isSettingsOpen && (
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            settings={settings}
+            onSaveSettings={(newSettings) => setSettings(newSettings)}
+            onResetData={handleResetData}
+            onLoadSampleData={handleLoadSampleData}
+            onOpenSubscription={() => setIsSubscriptionOpen(true)}
+            onOpenHousesDirectory={() => setIsHousesDirectoryOpen(true)}
+            onHousesRestored={() => setSavedHouses(getSavedHousePoints())}
+          />
+        )}
 
-      {/* Subscription & License Gatekeeper Modal */}
-      <SubscriptionModal
-        isOpen={isSubscriptionOpen}
-        onClose={() => setIsSubscriptionOpen(false)}
-        license={license}
-        onLicenseUpdated={(newLicense) => setLicense(newLicense)}
-        adminWhatsAppNumber={settings.adminWhatsAppNumber}
-      />
+        {isSubscriptionOpen && (
+          <SubscriptionModal
+            isOpen={isSubscriptionOpen}
+            onClose={() => setIsSubscriptionOpen(false)}
+            license={license}
+            onLicenseUpdated={(newLicense) => setLicense(newLicense)}
+            adminWhatsAppNumber={settings.adminWhatsAppNumber}
+          />
+        )}
 
-      {/* Owner / Admin License Generator Modal (Protected with Password & Dedicated Link) */}
-      <AdminLicenseModal
-        isOpen={isAdminOpen}
-        onClose={handleCloseAdmin}
-      />
+        {isAdminOpen && (
+          <AdminLicenseModal
+            isOpen={isAdminOpen}
+            onClose={handleCloseAdmin}
+          />
+        )}
 
-      {/* Catat Titik & Foto Rumah Modal */}
-      <SaveHouseModal
-        isOpen={isSaveHouseOpen}
-        onClose={() => {
-          setIsSaveHouseOpen(false);
-          setSelectedHouseForEdit(null);
-        }}
-        initialData={selectedHouseForEdit}
-        onSaved={handleHouseSaved}
-      />
+        {isSaveHouseOpen && (
+          <SaveHouseModal
+            isOpen={isSaveHouseOpen}
+            onClose={() => {
+              setIsSaveHouseOpen(false);
+              setSelectedHouseForEdit(null);
+            }}
+            initialData={selectedHouseForEdit}
+            onSaved={handleHouseSaved}
+          />
+        )}
 
-      {/* Buku Katalog Titik Rumah Pelanggan */}
-      <SavedHousesModal
-        isOpen={isHousesDirectoryOpen}
-        onClose={() => setIsHousesDirectoryOpen(false)}
-        houses={savedHouses}
-        onAddNew={() => {
-          setSelectedHouseForEdit(null);
-          setIsSaveHouseOpen(true);
-        }}
-        onEditHouse={(house) => {
-          setSelectedHouseForEdit(house);
-          setIsSaveHouseOpen(true);
-        }}
-        onDeleteHouse={handleHouseDeleted}
-        onQuickPinCurrentLocation={handleQuickPinCurrentLocation}
-        onRefreshHouses={handleRefreshHousesFromCloud}
-        offlineQueueState={offlineQueueState}
-        onFlushOfflineQueue={handleFlushOfflineQueue}
-        onMigratePhotosToStorage={async (onProgress) => {
-          const res = await migrateBase64HousesToStorage(sessionId, onProgress);
-          if (res.migrated > 0) {
-            setSavedHouses(res.houses);
-            setPackages((prev) => mergePackagesWithHouses(prev, res.houses, history));
-          }
-          return res;
-        }}
-      />
+        {isHousesDirectoryOpen && (
+          <SavedHousesModal
+            isOpen={isHousesDirectoryOpen}
+            onClose={() => setIsHousesDirectoryOpen(false)}
+            houses={savedHouses}
+            onAddNew={() => {
+              setSelectedHouseForEdit(null);
+              setIsSaveHouseOpen(true);
+            }}
+            onEditHouse={(house) => {
+              setSelectedHouseForEdit(house);
+              setIsSaveHouseOpen(true);
+            }}
+            onDeleteHouse={handleHouseDeleted}
+            onQuickPinCurrentLocation={handleQuickPinCurrentLocation}
+            onRefreshHouses={handleRefreshHousesFromCloud}
+            offlineQueueState={offlineQueueState}
+            onFlushOfflineQueue={handleFlushOfflineQueue}
+            onMigratePhotosToStorage={async (onProgress) => {
+              const res = await migrateBase64HousesToStorage(sessionId, onProgress);
+              if (res.migrated > 0) {
+                setSavedHouses(res.houses);
+                setPackages((prev) => mergePackagesWithHouses(prev, res.houses, history));
+              }
+              return res;
+            }}
+          />
+        )}
 
-      {/* Tautkan Sesi Realtime PC & iPhone Modal */}
-      <SyncSessionModal
-        isOpen={isSyncSessionOpen}
-        onClose={() => setIsSyncSessionOpen(false)}
-        currentSessionId={sessionId}
-        onUpdateSessionId={handleUpdateSessionId}
-      />
+        {isSyncSessionOpen && (
+          <SyncSessionModal
+            isOpen={isSyncSessionOpen}
+            onClose={() => setIsSyncSessionOpen(false)}
+            currentSessionId={sessionId}
+            onUpdateSessionId={handleUpdateSessionId}
+          />
+        )}
 
-      {/* Edit & Koreksi Data Paket Modal (Ketik Manual di PC) */}
-      <EditPackageModal
-        isOpen={isEditPkgOpen}
-        onClose={() => {
-          setIsEditPkgOpen(false);
-          setEditingPkg(null);
-        }}
-        pkg={editingPkg}
-        onSavePackage={handleSaveEditedPackage}
-        onDeletePackage={handleDeleteSinglePackage}
-        dropPointLat={settings.dropPointLat}
-        dropPointLng={settings.dropPointLng}
-      />
+        {isEditPkgOpen && editingPkg && (
+          <EditPackageModal
+            isOpen={isEditPkgOpen}
+            onClose={() => {
+              setIsEditPkgOpen(false);
+              setEditingPkg(null);
+            }}
+            pkg={editingPkg}
+            onSavePackage={handleSaveEditedPackage}
+            onDeletePackage={handleDeleteSinglePackage}
+            dropPointLat={settings.dropPointLat}
+            dropPointLng={settings.dropPointLng}
+          />
+        )}
 
-      {/* Modal Cepat Isi / Buka Sensor Nomor HP Pelanggan */}
-      <QuickPhoneModal
-        isOpen={isQuickPhoneOpen}
-        pkg={phoneEditPkg}
-        onClose={() => {
-          setIsQuickPhoneOpen(false);
-          setPhoneEditPkg(null);
-        }}
-        onSavePhone={handleSaveQuickPhone}
-        preferredIncludeCourierFee={quickPhoneIncludeFee}
-        whatsAppTemplate={settings.customWhatsAppTemplate}
-        savedHouses={savedHouses}
-        history={history}
-        allPackages={packages}
-      />
+        {isQuickPhoneOpen && phoneEditPkg && (
+          <QuickPhoneModal
+            isOpen={isQuickPhoneOpen}
+            pkg={phoneEditPkg}
+            onClose={() => {
+              setIsQuickPhoneOpen(false);
+              setPhoneEditPkg(null);
+            }}
+            onSavePhone={handleSaveQuickPhone}
+            preferredIncludeCourierFee={quickPhoneIncludeFee}
+            whatsAppTemplate={settings.customWhatsAppTemplate}
+            savedHouses={savedHouses}
+            history={history}
+            allPackages={packages}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

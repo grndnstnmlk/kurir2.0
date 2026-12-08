@@ -3,21 +3,16 @@ import {
   Key,
   ShieldCheck,
   CheckCircle2,
-  Clock,
-  Zap,
-  Camera,
-  DollarSign,
   MessageCircle,
   X,
-  Sparkles,
   Lock,
-  ArrowRight,
   RefreshCw,
 } from 'lucide-react';
 import {
   activateLicenseCode,
   startFreeTrial,
   getDaysRemaining,
+  isLicenseValid,
   type LocalLicenseInfo,
 } from '../utils/licenseManager';
 
@@ -44,7 +39,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
   if (!isOpen) return null;
 
-  const isProActive = license && license.status === 'active' && new Date(license.expiresAt).getTime() > Date.now();
+  const isProActive = isLicenseValid(license);
   const daysLeft = license ? getDaysRemaining(license.expiresAt) : 0;
 
   const handleActivate = async (e: React.FormEvent) => {

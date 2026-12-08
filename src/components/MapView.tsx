@@ -8,7 +8,7 @@ import {
   calculatePackageCodFee,
   formatCourierFeeBadgeLabel,
 } from '../utils/routeOptimizer';
-import { Compass, CheckCircle2, Home } from 'lucide-react';
+import { Compass, CheckCircle2 } from 'lucide-react';
 
 interface MapViewProps {
   packages: DeliveryPackage[];

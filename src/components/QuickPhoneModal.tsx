@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, Phone, MessageCircle, Check, AlertCircle, ShieldAlert, Sparkles } from 'lucide-react';
 import type { DailyHistoryEntry, DeliveryPackage, SavedHousePoint } from '../types';
 import { findPhoneSuggestions, getPhoneLast4 } from '../utils/customerMatcher';
@@ -30,22 +30,24 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
   history = [],
   allPackages = [],
 }) => {
-  const [phoneNumber, setPhoneNumber] = useState('');
+  const initialPhone =
+    pkg?.recipientPhone && !pkg.recipientPhone.includes('*') ? pkg.recipientPhone : '08';
+  const [phoneNumber, setPhoneNumber] = useState(initialPhone);
   const [selectedHouseId, setSelectedHouseId] = useState<string | undefined>(undefined);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (pkg) {
-      // Jika nomor masih disensor (ada bintang *), biarkan input kosong atau isi prefix 08 agar kurir nyaman mengetik
-      if (pkg.recipientPhone && pkg.recipientPhone.includes('*')) {
-        setPhoneNumber('08');
-      } else {
-        setPhoneNumber(pkg.recipientPhone || '08');
-      }
+  const syncKey = isOpen && pkg ? `${pkg.id}|${pkg.recipientPhone || ''}` : '__closed__';
+  const [lastSyncKey, setLastSyncKey] = useState(syncKey);
+  if (syncKey !== lastSyncKey) {
+    setLastSyncKey(syncKey);
+    if (isOpen && pkg) {
+      setPhoneNumber(
+        pkg.recipientPhone && !pkg.recipientPhone.includes('*') ? pkg.recipientPhone : '08'
+      );
       setSelectedHouseId(undefined);
       setErrorMsg(null);
     }
-  }, [pkg]);
+  }
 
   if (!isOpen || !pkg) return null;
 

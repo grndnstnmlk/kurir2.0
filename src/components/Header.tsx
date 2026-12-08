@@ -4,7 +4,6 @@ import {
   Settings,
   ShieldCheck,
   Lock,
-  Key,
   Home,
   Smartphone,
   WifiOff,

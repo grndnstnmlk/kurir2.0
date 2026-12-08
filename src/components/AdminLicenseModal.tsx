@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ShieldAlert,
   ShieldCheck,
   Plus,
   Copy,
@@ -16,7 +15,6 @@ import {
   Link2,
   LogOut,
   KeyRound,
-  ExternalLink,
 } from 'lucide-react';
 import { supabase, type LicenseRecord } from '../utils/supabaseClient';
 import { createAdminLicense } from '../utils/licenseManager';
@@ -27,6 +25,11 @@ interface AdminLicenseModalProps {
 }
 
 const DEFAULT_ADMIN_PASSWORD = 'admin331';
+
+const generateRandomLicenseCode = (): string => {
+  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+  return `JNT-PMK-${randomSuffix}`;
+};
 
 export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
   isOpen,
@@ -51,7 +54,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
   // License Generator State
   const [buyerName, setBuyerName] = useState('');
   const [buyerPhone, setBuyerPhone] = useState('');
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(() => generateRandomLicenseCode());
   const [durationDays, setDurationDays] = useState(30);
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -64,9 +67,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
 
   // Generate random readable license code
   const handleGenerateRandomCode = () => {
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const prefix = 'JNT-PMK';
-    setCode(`${prefix}-${randomSuffix}`);
+    setCode(generateRandomLicenseCode());
   };
 
   const getSavedPassword = () => {
@@ -144,12 +145,26 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
   };
 
   useEffect(() => {
-    if (isOpen) {
-      handleGenerateRandomCode();
-      if (isAuthenticated) {
-        fetchLicenses();
+    if (!isOpen || !isAuthenticated) return;
+    let cancelled = false;
+    const loadLicenses = async () => {
+      try {
+        const { data } = await supabase
+          .from('licenses')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(50);
+        if (!cancelled && data) {
+          setExistingLicenses(data as LicenseRecord[]);
+        }
+      } catch (e) {
+        console.error('Failed to fetch licenses:', e);
       }
-    }
+    };
+    void loadLicenses();
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, isAuthenticated]);
 
   if (!isOpen) return null;

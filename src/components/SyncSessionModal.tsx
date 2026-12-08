@@ -5,10 +5,6 @@ import {
   Laptop,
   Copy,
   Check,
-  Share2,
-  RefreshCw,
-  QrCode,
-  ShieldCheck,
   MessageCircle,
   ArrowRight,
 } from 'lucide-react';

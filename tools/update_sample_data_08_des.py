@@ -26,13 +26,13 @@ pend_07 = [p for p in packages_07_clean if p.get('status') in ('pending', 'resch
 cod_col_07 = sum(p.get('codAmount', 0) for p in del_07 if p.get('isCod'))
 cod_tgt_07 = sum(p.get('codAmount', 0) for p in packages_07_clean if p.get('isCod'))
 
-existing_ts = Path('src/utils/sampleData.ts').read_text(encoding='utf-8')
+existing_hist_ts = Path('src/utils/sampleHistory.ts').read_text(encoding='utf-8')
 marker = "export const INITIAL_SAMPLE_HISTORY: DailyHistoryEntry[] = ["
-idx = existing_ts.find(marker)
+idx = existing_hist_ts.find(marker)
 if idx == -1:
-    raise RuntimeError('Marker INITIAL_SAMPLE_HISTORY tidak ditemukan di sampleData.ts')
+    raise RuntimeError('Marker INITIAL_SAMPLE_HISTORY tidak ditemukan di sampleHistory.ts')
 
-rest_history = existing_ts[idx + len(marker):].lstrip('\r\n')
+rest_history = existing_hist_ts[idx + len(marker):].lstrip('\r\n')
 if "id: 'history-2026-12-07'" in rest_history[:400]:
     idx06 = rest_history.find("  {\n    id: 'history-2026-12-06'")
     if idx06 == -1:
@@ -54,12 +54,13 @@ def j(val):
     return json.dumps(val, ensure_ascii=False)
 
 
-lines = [
-    "import type { CourierSettings, DeliveryPackage, DailyHistoryEntry } from '../types';",
+config_lines = [
+    "import type { CourierSettings } from '../types';",
     "",
     "export const ACTIVE_DELIVERY_DATE = '2026-12-08';",
     "export const ACTIVE_DELIVERY_LABEL = 'Selasa, 8 Desember 2026';",
     "export const ACTIVE_DELIVERY_SHORT_LABEL = '8 Des';",
+    f"export const ACTIVE_DELIVERY_PACKAGE_COUNT = {len(packages_08)};",
     "",
     """export const DEFAULT_SETTINGS: CourierSettings = {
   courierName: 'Sprinter J&T Branta Pamekasan',
@@ -73,6 +74,18 @@ lines = [
     'Halo Kak【{NAMA}】,\\nSaya dari J&T Express, Mau konfirmasi paket {TIPE_PAKET}dengan nomor resi【{RESI}】ke alamat:\\n【{ALAMAT}】\\n\\n{INFO_TOTAL}\\nMohon konfirmasinya ya, apakah benar pesanan ini milik Kakak?\\n\\nTerima kasih',
 };""",
     "",
+]
+
+pkg_lines = [
+    "import type { DeliveryPackage } from '../types';",
+    "export {",
+    "  ACTIVE_DELIVERY_DATE,",
+    "  ACTIVE_DELIVERY_LABEL,",
+    "  ACTIVE_DELIVERY_SHORT_LABEL,",
+    "  ACTIVE_DELIVERY_PACKAGE_COUNT,",
+    "  DEFAULT_SETTINGS,",
+    "} from './sampleConfig';",
+    "",
     "/**",
     f" * Data Antaran Aktif Hari Ini: Selasa, 8 Desember 2026 (Total {len(packages_08)} Paket - Video J&T Sedang Delivery(102))",
     " * Diekstrak dari rekaman layar resmi aplikasi Sprinter J&T dengan Smart Carryover & dipetakan per daerah terpisah.",
@@ -81,53 +94,55 @@ lines = [
 ]
 
 for zone_name, pkgs in segments:
-    lines.append("  // ==========================================")
-    lines.append(f"  // {zone_name.upper()} ({len(pkgs)} Paket)")
-    lines.append("  // ==========================================")
+    pkg_lines.append("  // ==========================================")
+    pkg_lines.append(f"  // {zone_name.upper()} ({len(pkgs)} Paket)")
+    pkg_lines.append("  // ==========================================")
     for p in pkgs:
-        lines.append("  {")
-        lines.append(f"    id: {j(p['id'])},")
-        lines.append(f"    trackingNumber: {j(p['trackingNumber'])},")
-        lines.append(f"    recipientName: {j(p['recipientName'])},")
-        lines.append(f"    recipientPhone: {j(p['recipientPhone'])},")
-        lines.append(f"    fullAddress: {j(p['fullAddress'])},")
-        lines.append(f"    areaOrStreet: {j(p['areaOrStreet'])},")
+        pkg_lines.append("  {")
+        pkg_lines.append(f"    id: {j(p['id'])},")
+        pkg_lines.append(f"    trackingNumber: {j(p['trackingNumber'])},")
+        pkg_lines.append(f"    recipientName: {j(p['recipientName'])},")
+        pkg_lines.append(f"    recipientPhone: {j(p['recipientPhone'])},")
+        pkg_lines.append(f"    fullAddress: {j(p['fullAddress'])},")
+        pkg_lines.append(f"    areaOrStreet: {j(p['areaOrStreet'])},")
         if p.get('benchmark'):
-            lines.append(f"    benchmark: {j(p['benchmark'])},")
-        lines.append(f"    isCod: {str(p['isCod']).lower()},")
-        lines.append(f"    codAmount: {p['codAmount']},")
-        lines.append(f"    status: {j(p['status'])},")
+            pkg_lines.append(f"    benchmark: {j(p['benchmark'])},")
+        pkg_lines.append(f"    isCod: {str(p['isCod']).lower()},")
+        pkg_lines.append(f"    codAmount: {p['codAmount']},")
+        pkg_lines.append(f"    status: {j(p['status'])},")
         if p.get('statusNotes'):
-            lines.append(f"    statusNotes: {j(p['statusNotes'])},")
+            pkg_lines.append(f"    statusNotes: {j(p['statusNotes'])},")
         if p.get('deliveredAt'):
-            lines.append(f"    deliveredAt: {j(p['deliveredAt'])},")
+            pkg_lines.append(f"    deliveredAt: {j(p['deliveredAt'])},")
         if p.get('returnedAt'):
-            lines.append(f"    returnedAt: {j(p['returnedAt'])},")
+            pkg_lines.append(f"    returnedAt: {j(p['returnedAt'])},")
         if p.get('returnReason'):
-            lines.append(f"    returnReason: {j(p['returnReason'])},")
+            pkg_lines.append(f"    returnReason: {j(p['returnReason'])},")
         if p.get('deliveryAttempts'):
-            lines.append(f"    deliveryAttempts: {p['deliveryAttempts']},")
+            pkg_lines.append(f"    deliveryAttempts: {p['deliveryAttempts']},")
         if p.get('carryoverSourceDate'):
-            lines.append(f"    carryoverSourceDate: {j(p['carryoverSourceDate'])},")
+            pkg_lines.append(f"    carryoverSourceDate: {j(p['carryoverSourceDate'])},")
         if p.get('carryoverResolvedFrom'):
-            lines.append(f"    carryoverResolvedFrom: {j(p['carryoverResolvedFrom'])},")
+            pkg_lines.append(f"    carryoverResolvedFrom: {j(p['carryoverResolvedFrom'])},")
         if p.get('matchedHouseId'):
-            lines.append(f"    matchedHouseId: {j(p['matchedHouseId'])},")
+            pkg_lines.append(f"    matchedHouseId: {j(p['matchedHouseId'])},")
         if p.get('knownDeliveryCount'):
-            lines.append(f"    knownDeliveryCount: {p['knownDeliveryCount']},")
-        lines.append(f"    lat: {p['lat']},")
-        lines.append(f"    lng: {p['lng']},")
-        lines.append(f"    orderIndex: {p['orderIndex']},")
-        lines.append(f"    createdAt: {j(p['createdAt'])},")
-        lines.append("  },")
+            pkg_lines.append(f"    knownDeliveryCount: {p['knownDeliveryCount']},")
+        pkg_lines.append(f"    lat: {p['lat']},")
+        pkg_lines.append(f"    lng: {p['lng']},")
+        pkg_lines.append(f"    orderIndex: {p['orderIndex']},")
+        pkg_lines.append(f"    createdAt: {j(p['createdAt'])},")
+        pkg_lines.append("  },")
+pkg_lines.append("];")
+pkg_lines.append("")
 
 notes_07 = (
     f"Rute Branta Pesisir & Tlanakan: {len(del_07)} terkirim, {len(ret_07)} retur, "
     f"{len(pend_07)} lanjut ke 8 Des. Setoran COD kasir: Rp {cod_col_07:,}."
 ).replace(',', '.')
 
-lines.extend([
-    "];",
+hist_lines = [
+    "import type { DailyHistoryEntry } from '../types';",
     "",
     "export const INITIAL_SAMPLE_HISTORY: DailyHistoryEntry[] = [",
     "  {",
@@ -146,10 +161,12 @@ lines.extend([
     f"    packages: {json.dumps(packages_07_clean, indent=6, ensure_ascii=False)},",
     "  },",
     rest_history,
-])
+]
 
-Path('src/utils/sampleData.ts').write_text('\n'.join(lines), encoding='utf-8')
+Path('src/utils/sampleConfig.ts').write_text('\n'.join(config_lines), encoding='utf-8')
+Path('src/utils/sampleData.ts').write_text('\n'.join(pkg_lines), encoding='utf-8')
+Path('src/utils/sampleHistory.ts').write_text('\n'.join(hist_lines), encoding='utf-8')
 print(
-    f"Updated src/utils/sampleData.ts: {len(packages_08)} packages across {len(segments)} segments; "
-    f"prepended history-2026-12-07 ({len(packages_07_clean)} pkgs)."
+    f"Updated sampleConfig.ts, sampleData.ts ({len(packages_08)} pkgs / {len(segments)} segments), "
+    f"and sampleHistory.ts (prepended history-2026-12-07: {len(packages_07_clean)} pkgs)."
 )

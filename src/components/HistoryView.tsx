@@ -1,22 +1,17 @@
 import React, { useState } from 'react';
 import {
-  Calendar,
   Archive,
   ChevronDown,
   ChevronUp,
-  Check,
-  Share2,
-  Trash2,
-  RotateCcw,
   Search,
 } from 'lucide-react';
 import type { DailyHistoryEntry, DeliveryPackage, CourierSettings } from '../types';
 import { calculatePackageCodFee, formatCourierFeeBadgeLabel } from '../utils/routeOptimizer';
 import {
-  INITIAL_SAMPLE_PACKAGES,
+  ACTIVE_DELIVERY_PACKAGE_COUNT,
   ACTIVE_DELIVERY_LABEL,
   ACTIVE_DELIVERY_SHORT_LABEL,
-} from '../utils/sampleData';
+} from '../utils/sampleConfig';
 
 interface HistoryViewProps {
   history: DailyHistoryEntry[];
@@ -143,7 +138,7 @@ ${entry.notes ? `📝 Catatan: ${entry.notes}` : ''}
               ⚡ Antaran Hari Ini ({ACTIVE_DELIVERY_LABEL})
             </p>
             <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
-              Tampilkan kembali {INITIAL_SAMPLE_PACKAGES.length} kartu paket pengantaran aktif hari ini di Branta Pesisir.
+              Tampilkan kembali {ACTIVE_DELIVERY_PACKAGE_COUNT} kartu paket pengantaran aktif hari ini di Branta Pesisir.
             </p>
           </div>
           <button

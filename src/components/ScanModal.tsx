@@ -31,6 +31,10 @@ interface ScanModalProps {
   currentCount: number;
 }
 
+const createScannedPackageId = () => `pkg-${Date.now()}`;
+const createFallbackTrackingNumber = () =>
+  `JX${Math.floor(1000000000 + Math.random() * 9000000000)}`;
+
 export const ScanModal: React.FC<ScanModalProps> = ({
   isOpen,
   onClose,
@@ -131,13 +135,22 @@ export const ScanModal: React.FC<ScanModalProps> = ({
 
   // Efek pembukaan / penutupan modal & pergantian mode kamera
   useEffect(() => {
+    let cancelled = false;
     if (isOpen && mode === 'live' && !imagePreview && !isProcessingOcr) {
-      startCameraStream(facingMode);
-    } else {
-      stopCameraStream();
+      const timer = window.setTimeout(() => {
+        if (!cancelled) {
+          void startCameraStream(facingMode);
+        }
+      }, 0);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(timer);
+        stopCameraStream();
+      };
     }
 
     return () => {
+      cancelled = true;
       stopCameraStream();
     };
   }, [isOpen, mode, facingMode, imagePreview, isProcessingOcr, startCameraStream, stopCameraStream]);
@@ -341,8 +354,8 @@ export const ScanModal: React.FC<ScanModalProps> = ({
     );
 
     const newPkg: DeliveryPackage = {
-      id: `pkg-${Date.now()}`,
-      trackingNumber: trackingNumber.trim() || `JX${Math.floor(1000000000 + Math.random() * 9000000000)}`,
+      id: createScannedPackageId(),
+      trackingNumber: trackingNumber.trim() || createFallbackTrackingNumber(),
       recipientName: recipientName.trim() || 'Customer J&T',
       recipientPhone: recipientPhone.trim() || '081234567890',
       fullAddress: fullAddress.trim(),

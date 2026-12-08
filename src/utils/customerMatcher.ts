@@ -569,7 +569,7 @@ export function classifyDeliveryArea(
     if (/\bmasjid\s*al[- _.]?am[ie]+n\b/i.test(s)) return 'Masjid Al-Amin';
     if (/\b(?:sdn|sd\s*negeri)\s*branta\b/i.test(s)) return 'SDN Branta Pesisir 3';
     if (/\bnurul\s*gh[ao]mam\b/i.test(s)) return 'Musholla Nurul Ghomam';
-    if (/\b(?:al[- ]?furq[oa]n|alfurq[oa]n|furgon)\b/i.test(s)) return 'Masjid Al-Furqon';
+    if (/\b(?:al[- ]?fur[qg][oa]n|alfur[qg][oa]n|fur[qg][oa]n)\b/i.test(s)) return 'Masjid Al-Furqon';
     if (/\b(?:at[- ]?)?ta[gq]+w?a\b/i.test(s)) return 'Masjid Taqwa';
     if (/\b(?:al[- ]?)?hikmah\b/i.test(s)) return 'Masjid Al-Hikmah';
     if (/\bpegadaian\b/i.test(s)) return 'Pegadaian';

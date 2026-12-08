@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   X,
   MapPin,
   Save,
   Trash2,
-  DollarSign,
   User,
   Phone,
   Home,
@@ -35,20 +34,23 @@ export const EditPackageModal: React.FC<EditPackageModalProps> = ({
   dropPointLat = -7.2107,
   dropPointLng = 113.4493,
 }) => {
-  const [trackingNumber, setTrackingNumber] = useState('');
-  const [recipientName, setRecipientName] = useState('');
-  const [recipientPhone, setRecipientPhone] = useState('');
-  const [fullAddress, setFullAddress] = useState('');
-  const [areaOrStreet, setAreaOrStreet] = useState('');
-  const [benchmark, setBenchmark] = useState('');
-  const [isCod, setIsCod] = useState(false);
-  const [codAmount, setCodAmount] = useState<number>(0);
-  const [status, setStatus] = useState<PackageStatus>('pending');
-  const [statusNotes, setStatusNotes] = useState('');
+  const [trackingNumber, setTrackingNumber] = useState(() => pkg?.trackingNumber || '');
+  const [recipientName, setRecipientName] = useState(() => pkg?.recipientName || '');
+  const [recipientPhone, setRecipientPhone] = useState(() => pkg?.recipientPhone || '');
+  const [fullAddress, setFullAddress] = useState(() => pkg?.fullAddress || '');
+  const [areaOrStreet, setAreaOrStreet] = useState(() => pkg?.areaOrStreet || '');
+  const [benchmark, setBenchmark] = useState(() => pkg?.benchmark || '');
+  const [isCod, setIsCod] = useState(() => Boolean(pkg?.isCod));
+  const [codAmount, setCodAmount] = useState<number>(() => pkg?.codAmount || 0);
+  const [status, setStatus] = useState<PackageStatus>(() => pkg?.status || 'pending');
+  const [statusNotes, setStatusNotes] = useState(() => pkg?.statusNotes || '');
   const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => {
-    if (pkg && isOpen) {
+  const syncKey = isOpen && pkg ? `${pkg.id}|${pkg.trackingNumber}|${pkg.status}` : '__closed__';
+  const [lastSyncKey, setLastSyncKey] = useState(syncKey);
+  if (syncKey !== lastSyncKey) {
+    setLastSyncKey(syncKey);
+    if (isOpen && pkg) {
       setTrackingNumber(pkg.trackingNumber || '');
       setRecipientName(pkg.recipientName || '');
       setRecipientPhone(pkg.recipientPhone || '');
@@ -60,7 +62,7 @@ export const EditPackageModal: React.FC<EditPackageModalProps> = ({
       setStatus(pkg.status);
       setStatusNotes(pkg.statusNotes || '');
     }
-  }, [pkg, isOpen]);
+  }
 
   if (!isOpen || !pkg) return null;
 

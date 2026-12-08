@@ -1,5 +1,5 @@
 import React from 'react';
-import { RefreshCw, ExternalLink, Zap, CheckCircle2, Navigation } from 'lucide-react';
+import { ExternalLink, Zap, CheckCircle2, Navigation } from 'lucide-react';
 import type { DeliveryPackage, RouteStrategy } from '../types';
 import {
   calculateTotalRouteDistanceKm,

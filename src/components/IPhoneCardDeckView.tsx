@@ -6,13 +6,10 @@ import {
   Package as PackageIcon,
   Check,
   MapPin,
-  ChevronLeft,
   ChevronRight,
   Sparkles,
-  QrCode,
   ArrowRight,
   RotateCcw,
-  ShieldCheck,
   Sun,
   Moon,
   Home,
@@ -33,8 +30,6 @@ import {
   getSingleNavigationUrl,
   getStopLegInfo,
   calculatePackageCodFee,
-  formatCodWhatsAppInfo,
-  formatRupiah,
   generateJntDeliveryMessage,
   buildWhatsAppChatUrl,
   getSiblingPackages,
@@ -47,7 +42,7 @@ import { RecipientPackagesModal } from './RecipientPackagesModal';
 import { CodDetailModal } from './CodDetailModal';
 import { PhotoLightboxModal, type PhotoLightboxData } from './PhotoLightboxModal';
 import { CourierFeeBadge } from './CourierFeeBadge';
-import { ACTIVE_DELIVERY_DATE, ACTIVE_DELIVERY_SHORT_LABEL } from '../utils/sampleData';
+import { ACTIVE_DELIVERY_DATE, ACTIVE_DELIVERY_SHORT_LABEL } from '../utils/sampleConfig';
 
 interface IPhoneCardDeckViewProps {
   packages: DeliveryPackage[];
@@ -141,33 +136,39 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
   const cameraInputRef = React.useRef<HTMLInputElement | null>(null);
   const photoTargetPkgRef = React.useRef<DeliveryPackage | null>(null);
 
+  const activeUnfinishedPackages = packages.filter(
+    (p) => p.status !== 'delivered' && p.status !== 'returned'
+  );
+  const displayPackages =
+    filterPendingOnly && activeUnfinishedPackages.length > 0
+      ? activeUnfinishedPackages
+      : packages;
+
   // Jika app baru dibuka ATAU daftar paket berganti hari/batch baru, arahkan otomatis ke paket pending pertama
-  useEffect(() => {
-    if (packages.length === 0) return;
+  const deckSignature =
+    packages.length > 0
+      ? `${packages.length}:${packages[0]?.id?.slice(0, 12) || packages[0]?.createdAt?.slice(0, 10) || ''}`
+      : '';
+  const [lastDeckSignature, setLastDeckSignature] = useState<string>(() => {
     try {
-      const deckSignature = `${packages.length}:${packages[0]?.id?.slice(0, 12) || packages[0]?.createdAt?.slice(0, 10) || ''}`;
-      const savedSig = localStorage.getItem('kurir2_active_deck_signature');
-      const savedIdx = localStorage.getItem('kurir2_active_card_index');
+      return localStorage.getItem('kurir2_active_deck_signature') || '';
+    } catch {
+      return '';
+    }
+  });
 
-      if (savedSig !== deckSignature) {
-        localStorage.setItem('kurir2_active_deck_signature', deckSignature);
-        const firstPendingIdx = packages.findIndex(
-          (p) => p.status !== 'delivered' && p.status !== 'returned'
-        );
-        setCurrentIndex(firstPendingIdx >= 0 ? firstPendingIdx : 0);
-        return;
-      }
-
-      if (savedIdx === null) {
-        const firstPendingIdx = packages.findIndex(
-          (p) => p.status !== 'delivered' && p.status !== 'returned'
-        );
-        if (firstPendingIdx > 0) {
-          setCurrentIndex(firstPendingIdx);
-        }
-      }
+  if (packages.length > 0 && deckSignature && deckSignature !== lastDeckSignature) {
+    setLastDeckSignature(deckSignature);
+    const firstPendingIdx = packages.findIndex(
+      (p) => p.status !== 'delivered' && p.status !== 'returned'
+    );
+    const nextIdx = firstPendingIdx >= 0 ? firstPendingIdx : 0;
+    setCurrentIndexState(nextIdx);
+    try {
+      localStorage.setItem('kurir2_active_deck_signature', deckSignature);
+      localStorage.setItem('kurir2_active_card_index', String(nextIdx));
     } catch {}
-  }, [packages]);
+  }
 
   useEffect(() => {
     if (isSearchOpen && searchInputRef.current) {
@@ -275,15 +276,15 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
         setSearchQuery('');
       } else if (e.key === 'Escape' && isSearchOpen) {
         setIsSearchOpen(false);
-      } else if (!isSearchOpen && e.key === 'ArrowRight' && currentIndex < packages.length - 1) {
-        setCurrentIndex((prev) => prev + 1);
+      } else if (!isSearchOpen && e.key === 'ArrowRight' && currentIndex < displayPackages.length - 1) {
+        setCurrentIndex((prev) => Math.min(prev + 1, displayPackages.length - 1));
       } else if (!isSearchOpen && e.key === 'ArrowLeft' && currentIndex > 0) {
-        setCurrentIndex((prev) => prev - 1);
+        setCurrentIndex((prev) => Math.max(prev - 1, 0));
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, packages.length, isSearchOpen]);
+  }, [currentIndex, displayPackages.length, isSearchOpen]);
 
   if (packages.length === 0) {
     return (
@@ -307,14 +308,6 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
       </div>
     );
   }
-
-  const activeUnfinishedPackages = packages.filter(
-    (p) => p.status !== 'delivered' && p.status !== 'returned'
-  );
-  const displayPackages =
-    filterPendingOnly && activeUnfinishedPackages.length > 0
-      ? activeUnfinishedPackages
-      : packages;
 
   const safeIndex = Math.min(currentIndex, Math.max(0, displayPackages.length - 1));
   const currentPkg = displayPackages[safeIndex];
@@ -478,11 +471,18 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
 
   const handleSelectPackageFromSearch = (pkg: DeliveryPackage) => {
     // Jika paket sudah terkirim/diretur dan mode Fokus Sisa aktif, matikan Fokus Sisa agar kartu bisa ditampilkan
-    if ((pkg.status === 'delivered' || pkg.status === 'returned') && filterPendingOnly) {
+    const willStayFiltered =
+      filterPendingOnly &&
+      pkg.status !== 'delivered' &&
+      pkg.status !== 'returned' &&
+      activeUnfinishedPackages.length > 0;
+
+    if (!willStayFiltered && filterPendingOnly) {
       setFilterPendingOnly(false);
     }
 
-    const targetIdx = packages.findIndex((p) => p.id === pkg.id);
+    const searchList = willStayFiltered ? activeUnfinishedPackages : packages;
+    const targetIdx = searchList.findIndex((p) => p.id === pkg.id);
     if (targetIdx !== -1) {
       setCurrentIndex(targetIdx);
       setPinToast({
@@ -1040,12 +1040,12 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
         </div>
 
         {/* 4. Dash Pagination (Exact Refero Indicator: --- - ---) */}
-        <div className="flex items-center justify-center gap-1.5 my-3 z-10">
-          {packages.map((_, idx) => {
+        <div className="flex items-center justify-center gap-1.5 my-3 z-10 overflow-hidden">
+          {displayPackages.map((pkgItem, idx) => {
             const isActive = idx === safeIndex;
             return (
               <button
-                key={idx}
+                key={pkgItem.id}
                 onClick={() => setCurrentIndex(idx)}
                 className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
                   isActive
@@ -1056,7 +1056,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                     ? 'w-3.5 bg-white/25 hover:bg-white/50'
                     : 'w-3.5 bg-neutral-300 hover:bg-neutral-500'
                 }`}
-                title={`Pindah ke Stop #${idx + 1}`}
+                title={`Pindah ke Stop #${pkgItem.orderIndex}`}
               />
             );
           })}
