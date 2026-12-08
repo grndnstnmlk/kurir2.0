@@ -1,5 +1,11 @@
 import type { DeliveryPackage, RouteStrategy } from '../types';
-import { isMaskedPhone, isSamePackageRecipient } from './customerMatcher';
+import {
+  addressesMatchForCustomer,
+  getPhoneLast4,
+  isMaskedPhone,
+  isSamePackageRecipient,
+  normalizePersonName,
+} from './customerMatcher';
 
 /**
  * Format angka ke format mata uang Rupiah Indonesia (Rp xx.xxx)
@@ -32,14 +38,43 @@ export interface CodCalculation {
 }
 
 /**
+ * Mengekstrak nomor urut paket dari label "(Paket 1/3)" agar multi-paket 1 penerima selalu urut 1/N -> 2/N -> ...
+ */
+export function extractPackageSequenceNumber(recipientName?: string): number {
+  const match = (recipientName || '').match(/\(\s*paket\s*(\d+)\s*(?:\/\s*\d+)?\s*\)/i);
+  if (!match) return Number.MAX_SAFE_INTEGER;
+  const parsed = parseInt(match[1], 10);
+  return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
+}
+
+/**
+ * Mengurutkan paket-paket milik 1 penerima secara ketat: Paket 1/N -> 2/N -> ... -> N/N,
+ * lalu fallback deterministik berdasarkan nomor resi & ID.
+ */
+export function sortRecipientPackages(packages: DeliveryPackage[]): DeliveryPackage[] {
+  return [...packages].sort((a, b) => {
+    const seqA = extractPackageSequenceNumber(a.recipientName);
+    const seqB = extractPackageSequenceNumber(b.recipientName);
+    if (seqA !== seqB) return seqA - seqB;
+
+    const tnA = (a.trackingNumber || '').toUpperCase();
+    const tnB = (b.trackingNumber || '').toUpperCase();
+    if (tnA !== tnB) return tnA.localeCompare(tnB);
+
+    return (a.id || '').localeCompare(b.id || '');
+  });
+}
+
+/**
  * Mencari semua paket milik penerima yang sama (nama, no HP, & alamat cocok — menghindari nama sama alamat berbeda)
+ * dan mengembalikannya selalu terurut rapi (Paket 1/N, 2/N, dst).
  */
 export function getSiblingPackages(
   targetPkg: DeliveryPackage | null | undefined,
   allPackages: DeliveryPackage[]
 ): DeliveryPackage[] {
   if (!targetPkg || !allPackages || allPackages.length === 0) return [];
-  return allPackages.filter((p) => isSamePackageRecipient(targetPkg, p));
+  return sortRecipientPackages(allPackages.filter((p) => isSamePackageRecipient(targetPkg, p)));
 }
 
 /**
@@ -679,32 +714,383 @@ export function countRouteIntersections(
 }
 
 /**
- * 2-Opt Local Search Heuristic:
- * Mengeliminasi seluruh jalur bersilang (criss-crossing) sehingga rute kurir
- * tidak pernah bolak-balik di jalan yang sama.
+ * Menentukan apakah paket sudah memiliki data pendukung pengiriman
+ * (titik rumah tersimpan, foto rumah, riwayat pengantaran, atau nomor HP asli terbuka).
  */
-function solveOpenTour2Opt(
+export function hasPackageDeliveryData(pkg: DeliveryPackage): boolean {
+  return Boolean(
+    pkg.matchedHouseId ||
+      pkg.proofPhotoUrl ||
+      (pkg.knownDeliveryCount !== undefined && pkg.knownDeliveryCount > 0) ||
+      (pkg.recipientPhone && !isMaskedPhone(pkg.recipientPhone))
+  );
+}
+
+export type AreaCorridorId = 'gilin' | 'tinjang' | 'lunas' | 'bandaran' | 'mayang' | 'umum';
+
+export interface AreaCorridorInfo {
+  id: AreaCorridorId;
+  label: string;
+  shortLabel: string;
+  centerLat: number;
+  centerLng: number;
+}
+
+export const BRANTA_CORRIDORS: Record<AreaCorridorId, AreaCorridorInfo> = {
+  gilin: {
+    id: 'gilin',
+    label: 'Zona Dusun Gilin & Utara',
+    shortLabel: 'Zona Gilin',
+    centerLat: -7.2188,
+    centerLng: 113.4492,
+  },
+  tinjang: {
+    id: 'tinjang',
+    label: 'Zona Dusun Tinjang',
+    shortLabel: 'Zona Tinjang',
+    centerLat: -7.22015,
+    centerLng: 113.4508,
+  },
+  lunas: {
+    id: 'lunas',
+    label: 'Zona Dusun Lunas & Balai Desa',
+    shortLabel: 'Zona Lunas',
+    centerLat: -7.2213,
+    centerLng: 113.45075,
+  },
+  bandaran: {
+    id: 'bandaran',
+    label: 'Zona Dusun Bandaran & Dermaga',
+    shortLabel: 'Zona Bandaran',
+    centerLat: -7.22155,
+    centerLng: 113.44925,
+  },
+  mayang: {
+    id: 'mayang',
+    label: 'Zona Dusun Mayang & Gang Macho',
+    shortLabel: 'Zona Mayang',
+    centerLat: -7.22085,
+    centerLng: 113.44785,
+  },
+  umum: {
+    id: 'umum',
+    label: 'Alamat Umum Branta Pesisir',
+    shortLabel: 'Alamat Umum',
+    centerLat: -7.22105,
+    centerLng: 113.44935,
+  },
+};
+
+const AREA_CANONICAL_META: Record<
+  string,
+  { corridorId: AreaCorridorId; lat: number; lng: number }
+> = {
+  // Zona Gilin & Utara
+  'Dusun Pos': { corridorId: 'gilin', lat: -7.2174, lng: 113.4489 },
+  'Gang Pertama (Gilin)': { corridorId: 'gilin', lat: -7.21818, lng: 113.44968 },
+  'Warung Hareudang': { corridorId: 'gilin', lat: -7.21827, lng: 113.45027 },
+  'Dusun Gilin': { corridorId: 'gilin', lat: -7.21865, lng: 113.44945 },
+  'Pasar Branta': { corridorId: 'gilin', lat: -7.21888, lng: 113.44845 },
+  'SDN Branta Pesisir 3': { corridorId: 'gilin', lat: -7.21911, lng: 113.44753 },
+  'Masjid Al-Furqon': { corridorId: 'gilin', lat: -7.21935, lng: 113.44975 },
+  'TK Al-Amin': { corridorId: 'gilin', lat: -7.21985, lng: 113.4482 },
+  'Musholla Nurul Ghomam': { corridorId: 'gilin', lat: -7.21995, lng: 113.4496 },
+  'Depan Toko Apotek': { corridorId: 'gilin', lat: -7.21995, lng: 113.4487 },
+
+  // Zona Tinjang (Timur-Utara, langsung sebelah utara Lunas)
+  'Tambak Udang': { corridorId: 'tinjang', lat: -7.2197, lng: 113.45105 },
+  'Rujak Kelang Mbak Fat': { corridorId: 'tinjang', lat: -7.22015, lng: 113.45075 },
+  'Dusun Tinjang': { corridorId: 'tinjang', lat: -7.22026, lng: 113.45045 },
+  'Masjid Al-Amin': { corridorId: 'tinjang', lat: -7.22052, lng: 113.45121 },
+
+  // Zona Lunas & Balai Desa (Timur-Selatan)
+  'Jalan Bongkaran': { corridorId: 'lunas', lat: -7.22088, lng: 113.45103 },
+  'Pom Mini': { corridorId: 'lunas', lat: -7.22105, lng: 113.45105 },
+  'Outlet Nginum': { corridorId: 'lunas', lat: -7.221, lng: 113.45035 },
+  'Gang Melati': { corridorId: 'lunas', lat: -7.22115, lng: 113.45045 },
+  'Gang Ria Firda': { corridorId: 'lunas', lat: -7.22125, lng: 113.45142 },
+  'Bowo Cell': { corridorId: 'lunas', lat: -7.2213, lng: 113.45144 },
+  'Gang Es Batu': { corridorId: 'lunas', lat: -7.22133, lng: 113.45096 },
+  'Dusun Lunas': { corridorId: 'lunas', lat: -7.22135, lng: 113.45065 },
+  'Balai Desa': { corridorId: 'lunas', lat: -7.22155, lng: 113.45055 },
+  'Gang Anggrek': { corridorId: 'lunas', lat: -7.22169, lng: 113.45076 },
+  'Rujak Kelang Lek Bibeh': { corridorId: 'lunas', lat: -7.22215, lng: 113.4504 },
+
+  // Zona Bandaran & Dermaga (Selatan-Tengah)
+  'Toko Ratna Sari': { corridorId: 'bandaran', lat: -7.2211, lng: 113.44995 },
+  'Musholla Al-Kautsar': { corridorId: 'bandaran', lat: -7.2214, lng: 113.4498 },
+  'Jalan Pelabuhan': { corridorId: 'bandaran', lat: -7.2214, lng: 113.44955 },
+  'Jalan Raya Branta': { corridorId: 'bandaran', lat: -7.22095, lng: 113.44905 },
+  'Jl. Branta Pesisir No. 1': { corridorId: 'bandaran', lat: -7.22115, lng: 113.44915 },
+  'Dusun Bandaran': { corridorId: 'bandaran', lat: -7.22135, lng: 113.44895 },
+  'Dermaga Branta': { corridorId: 'bandaran', lat: -7.22165, lng: 113.44895 },
+  'Pos Portal Pelabuhan': { corridorId: 'bandaran', lat: -7.22175, lng: 113.4493 },
+  'Toko Hj. Sinol': { corridorId: 'bandaran', lat: -7.22245, lng: 113.44955 },
+
+  // Zona Mayang, Gang Macho & Dusun Tengah (Barat-Tengah)
+  'Dusun Tengah': { corridorId: 'mayang', lat: -7.22055, lng: 113.44905 },
+  'Masjid Taqwa': { corridorId: 'mayang', lat: -7.22075, lng: 113.44885 },
+  'Dusun Mayang': { corridorId: 'mayang', lat: -7.22095, lng: 113.4481 },
+  'Gang Macho': { corridorId: 'mayang', lat: -7.22098, lng: 113.44795 },
+  Pegadaian: { corridorId: 'mayang', lat: -7.22105, lng: 113.44765 },
+  'Masjid Al-Hikmah': { corridorId: 'mayang', lat: -7.22095, lng: 113.4472 },
+  'Gang Kuburan': { corridorId: 'mayang', lat: -7.22108, lng: 113.44655 },
+
+  // Alamat Umum
+  'Branta Pesisir (Alamat Umum)': { corridorId: 'umum', lat: -7.22105, lng: 113.44935 },
+};
+
+const GENERIC_AREA_NAMES = new Set([
+  '',
+  'lainnya',
+  'branta pesisir',
+  'branta pesisir (umum)',
+  'branta pesisir (alamat umum)',
+]);
+
+/**
+ * Menentukan koridor geografis (zona dusun berdekatan) dari nama area / gang / patokan,
+ * agar kartu daerah sekitar (misal Dusun Lunas + Balai Desa + Gang Melati) selalu berurutan
+ * dan tidak loncat bolak-balik antara Lunas dan Bandaran.
+ */
+export function getAreaCorridorId(
+  areaName?: string,
+  fallbackLat?: number,
+  fallbackLng?: number
+): AreaCorridorId {
+  const trimmed = (areaName || '').trim();
+  if (!trimmed) return 'umum';
+
+  const exact = AREA_CANONICAL_META[trimmed];
+  if (exact) return exact.corridorId;
+
+  const s = trimmed.toLowerCase();
+  if (GENERIC_AREA_NAMES.has(s) || /\balamat\s*umum\b|\blainnya\b/.test(s)) {
+    return 'umum';
+  }
+
+  if (
+    /\blunas\b|\blusan\b|\bbalai\s*desa\b|\bang+rek\b|\bmelati\b|\bes\s*(?:batu|balok)\b|\bria\s*firda\b|\bbowo\s*cell\b|\bbongkaran\b|\bpom\s*mini\b|\boutlet\s*nginum\b|\blek\s*bibeh\b|\bbak\s*bibah\b/.test(
+      s
+    )
+  ) {
+    return 'lunas';
+  }
+  if (/\btinjang\b|\btambak\s*udang\b|\b(?:mbak|bak)\s*fat\b|\bmasjid\s*al[- _.]?am[ie]+n\b/.test(s)) {
+    return 'tinjang';
+  }
+  if (
+    /\bgilin\b|\bgiling\b|\bdusun\s*pos\b|\bpertama\b|\bpertel+on\b|\bfurq[oa]n\b|\bgh[ao]mam\b|\bpasar\b|\btk[.\s-]*al[- _.]?am[ie]+n\b|\bsdn\b|\bapotek\b|\bhareudang\b/.test(
+      s
+    )
+  ) {
+    return 'gilin';
+  }
+  if (/\bmayang\b|\bmacho\b|\bmaco\b|\bmahco\b|\bpegadaian\b|\bkuburan\b|\bhikmah\b|\bta[gq]+w?a\b|\bdusun\s*tengah\b/.test(s)) {
+    return 'mayang';
+  }
+  if (
+    /\bbandaran\b|\bdermaga\b|\bmuhal+i\b|\bkautsar\b|\bratna\s*sari\b|\bratnasari\b|\bsinol\b|\bpelabuhan\b|\braya\s*branta\b|\bportal\b|\bno\.?\s*1\b/.test(
+      s
+    )
+  ) {
+    return 'bandaran';
+  }
+
+  // Fallback untuk nama area baru buatan kurir: pilih koridor geografis terdekat berdasarkan koordinat
+  if (
+    typeof fallbackLat === 'number' &&
+    typeof fallbackLng === 'number' &&
+    Math.abs(fallbackLat) > 1 &&
+    Math.abs(fallbackLng) > 1
+  ) {
+    const geoCorridors: AreaCorridorId[] = ['gilin', 'tinjang', 'lunas', 'bandaran', 'mayang'];
+    let nearest: AreaCorridorId = 'bandaran';
+    let minDist = Infinity;
+    for (const cid of geoCorridors) {
+      const c = BRANTA_CORRIDORS[cid];
+      const d = calculateDistanceKm(fallbackLat, fallbackLng, c.centerLat, c.centerLng);
+      if (d < minDist) {
+        minDist = d;
+        nearest = cid;
+      }
+    }
+    return nearest;
+  }
+
+  return 'umum';
+}
+
+export function getAreaCorridorInfo(
+  areaName?: string,
+  fallbackLat?: number,
+  fallbackLng?: number
+): AreaCorridorInfo {
+  return BRANTA_CORRIDORS[getAreaCorridorId(areaName, fallbackLat, fallbackLng)];
+}
+
+interface RecipientStop {
+  id: string;
+  packages: DeliveryPackage[];
+  areaKey: string;
+  hasData: boolean;
+  lat: number;
+  lng: number;
+}
+
+function areSameRecipientStop(a: DeliveryPackage, b: DeliveryPackage): boolean {
+  if (isSamePackageRecipient(a, b)) return true;
+
+  // Tangkap juga nama persis sama (termasuk nama pendek 2 huruf) dengan 4 digit akhir HP sama & alamat tidak bentrok
+  const nameA = normalizePersonName(a.recipientName);
+  const nameB = normalizePersonName(b.recipientName);
+  if (nameA.length >= 2 && nameA === nameB) {
+    const l4A = getPhoneLast4(a.recipientPhone);
+    const l4B = getPhoneLast4(b.recipientPhone);
+    if (l4A && l4B && l4A !== l4B) return false;
+    const addrCheck = addressesMatchForCustomer(a.fullAddress, b.fullAddress);
+    if (addrCheck.conflict) return false;
+    if (l4A && l4B && l4A === l4B) return true;
+  }
+
+  return false;
+}
+
+function pickCanonicalAreaForStop(pkgs: DeliveryPackage[]): string {
+  const counts = new Map<string, number>();
+  const specificOrder: string[] = [];
+
+  for (const p of pkgs) {
+    const area = (p.areaOrStreet || '').trim() || 'Lainnya';
+    const isGeneric = GENERIC_AREA_NAMES.has(area.toLowerCase());
+    if (!isGeneric) {
+      if (!counts.has(area)) specificOrder.push(area);
+      counts.set(area, (counts.get(area) || 0) + 1);
+    }
+  }
+
+  if (specificOrder.length > 0) {
+    let bestArea = specificOrder[0];
+    let bestCount = counts.get(bestArea) || 0;
+    for (const area of specificOrder) {
+      const c = counts.get(area) || 0;
+      if (c > bestCount) {
+        bestCount = c;
+        bestArea = area;
+      }
+    }
+    return bestArea;
+  }
+
+  return (pkgs[0]?.areaOrStreet || '').trim() || 'Branta Pesisir (Alamat Umum)';
+}
+
+/**
+ * Menggabungkan paket-paket milik penerima yang sama ke dalam 1 stop atomik
+ * (menggunakan connected-components agar transitivity 1/3 <-> 2/3 <-> 3/3 selalu menyatu)
+ * dengan urutan internal ketat Paket 1/N -> 2/N -> ... -> N/N.
+ */
+function groupIntoRecipientStops(packages: DeliveryPackage[]): RecipientStop[] {
+  const n = packages.length;
+  if (n === 0) return [];
+
+  const visited = new Array<boolean>(n).fill(false);
+  const stops: RecipientStop[] = [];
+
+  for (let i = 0; i < n; i++) {
+    if (visited[i]) continue;
+    visited[i] = true;
+    const queue = [i];
+    const indices: number[] = [];
+
+    while (queue.length > 0) {
+      const currIdx = queue.shift()!;
+      indices.push(currIdx);
+      for (let j = 0; j < n; j++) {
+        if (!visited[j] && areSameRecipientStop(packages[currIdx], packages[j])) {
+          visited[j] = true;
+          queue.push(j);
+        }
+      }
+    }
+
+    const rawGroup = indices.map((idx) => packages[idx]);
+    const canonicalArea = pickCanonicalAreaForStop(rawGroup);
+    const sortedPkgs = sortRecipientPackages(rawGroup).map((p) =>
+      (p.areaOrStreet || '').trim() === canonicalArea
+        ? p
+        : { ...p, areaOrStreet: canonicalArea }
+    );
+    const housePkg = sortedPkgs.find((p) => p.matchedHouseId);
+    const lat = housePkg
+      ? housePkg.lat
+      : sortedPkgs.reduce((sum, p) => sum + p.lat, 0) / sortedPkgs.length;
+    const lng = housePkg
+      ? housePkg.lng
+      : sortedPkgs.reduce((sum, p) => sum + p.lng, 0) / sortedPkgs.length;
+
+    stops.push({
+      id: sortedPkgs[0].id || sortedPkgs[0].trackingNumber,
+      packages: sortedPkgs,
+      areaKey: canonicalArea,
+      hasData: sortedPkgs.some(hasPackageDeliveryData),
+      lat,
+      lng,
+    });
+  }
+
+  return stops;
+}
+
+function medianValue(nums: number[]): number {
+  if (nums.length === 0) return 0;
+  const sorted = [...nums].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+}
+
+interface GeoPointItem {
+  lat: number;
+  lng: number;
+}
+
+/**
+ * 2-Opt Open Tour generik (bisa dengan opsional titik tujuan akhir agar transisi antar-koridor halus).
+ */
+function solveGenericOpenTour2Opt<T extends GeoPointItem>(
   originLat: number,
   originLng: number,
-  initialTour: DeliveryPackage[]
-): DeliveryPackage[] {
-  if (initialTour.length <= 2) return initialTour;
+  initialTour: T[],
+  endTarget?: GeoPointItem
+): T[] {
+  if (initialTour.length <= 2) {
+    if (initialTour.length === 2 && endTarget) {
+      const dForward =
+        calculateDistanceKm(originLat, originLng, initialTour[0].lat, initialTour[0].lng) +
+        calculateDistanceKm(initialTour[0].lat, initialTour[0].lng, initialTour[1].lat, initialTour[1].lng) +
+        calculateDistanceKm(initialTour[1].lat, initialTour[1].lng, endTarget.lat, endTarget.lng);
+      const dReverse =
+        calculateDistanceKm(originLat, originLng, initialTour[1].lat, initialTour[1].lng) +
+        calculateDistanceKm(initialTour[1].lat, initialTour[1].lng, initialTour[0].lat, initialTour[0].lng) +
+        calculateDistanceKm(initialTour[0].lat, initialTour[0].lng, endTarget.lat, endTarget.lng);
+      return dReverse < dForward - 0.0001 ? [initialTour[1], initialTour[0]] : [...initialTour];
+    }
+    return [...initialTour];
+  }
 
   let tour = [...initialTour];
   let improved = true;
   let iterations = 0;
   const maxIterations = 200;
 
-  // Evaluasi total jarak open path dari origin
-  const pathDistance = (list: DeliveryPackage[]) => {
+  const pathDistance = (list: T[]) => {
     let d = calculateDistanceKm(originLat, originLng, list[0].lat, list[0].lng);
     for (let i = 0; i < list.length - 1; i++) {
-      d += calculateDistanceKm(
-        list[i].lat,
-        list[i].lng,
-        list[i + 1].lat,
-        list[i + 1].lng
-      );
+      d += calculateDistanceKm(list[i].lat, list[i].lng, list[i + 1].lat, list[i + 1].lng);
+    }
+    if (endTarget) {
+      const last = list[list.length - 1];
+      d += calculateDistanceKm(last.lat, last.lng, endTarget.lat, endTarget.lng);
     }
     return d;
   };
@@ -717,7 +1103,6 @@ function solveOpenTour2Opt(
 
     for (let i = 0; i < tour.length - 1; i++) {
       for (let j = i + 1; j < tour.length; j++) {
-        // Balik sub-segment antara i dan j
         const newTour = [
           ...tour.slice(0, i),
           ...tour.slice(i, j + 1).reverse(),
@@ -740,30 +1125,59 @@ function solveOpenTour2Opt(
 }
 
 /**
- * Menentukan apakah paket sudah memiliki data pendukung pengiriman
- * (titik rumah tersimpan, foto rumah, riwayat pengantaran, atau nomor HP asli terbuka).
+ * Mengurutkan item titik koordinat dengan Nearest Neighbor + 2-Opt (dengan opsional target keluar).
  */
-export function hasPackageDeliveryData(pkg: DeliveryPackage): boolean {
-  return Boolean(
-    pkg.matchedHouseId ||
-      pkg.proofPhotoUrl ||
-      (pkg.knownDeliveryCount !== undefined && pkg.knownDeliveryCount > 0) ||
-      (pkg.recipientPhone && !isMaskedPhone(pkg.recipientPhone))
-  );
-}
-
-/**
- * Mengurutkan satu sub-kumpulan paket dengan Nearest Insertion + 2-Opt dari titik awal tertentu.
- */
-function solveNearestTspOpenTour(
-  packages: DeliveryPackage[],
+function solveNearestOpenTourGeneric<T extends GeoPointItem>(
+  items: T[],
   startLat: number,
-  startLng: number
-): DeliveryPackage[] {
-  if (packages.length <= 1) return [...packages];
-  const remaining = [...packages];
-  const tour: DeliveryPackage[] = [];
+  startLng: number,
+  endTarget?: GeoPointItem
+): T[] {
+  if (items.length <= 1) return [...items];
 
+  // Untuk jumlah kecil (<= 6 item seperti koridor atau sub-area dalam 1 dusun), cari jalur eksak terpendek
+  if (items.length <= 6) {
+    let bestPerm: T[] = [...items];
+    let bestDist = Infinity;
+
+    const evalPerm = (perm: T[]) => {
+      let d = calculateDistanceKm(startLat, startLng, perm[0].lat, perm[0].lng);
+      for (let i = 0; i < perm.length - 1; i++) {
+        d += calculateDistanceKm(perm[i].lat, perm[i].lng, perm[i + 1].lat, perm[i + 1].lng);
+      }
+      if (endTarget) {
+        const last = perm[perm.length - 1];
+        d += calculateDistanceKm(last.lat, last.lng, endTarget.lat, endTarget.lng);
+      }
+      return d;
+    };
+
+    const used = new Array<boolean>(items.length).fill(false);
+    const current: T[] = [];
+    const backtrack = () => {
+      if (current.length === items.length) {
+        const dist = evalPerm(current);
+        if (dist < bestDist - 1e-9) {
+          bestDist = dist;
+          bestPerm = [...current];
+        }
+        return;
+      }
+      for (let i = 0; i < items.length; i++) {
+        if (used[i]) continue;
+        used[i] = true;
+        current.push(items[i]);
+        backtrack();
+        current.pop();
+        used[i] = false;
+      }
+    };
+    backtrack();
+    return bestPerm;
+  }
+
+  const remaining = [...items];
+  const tour: T[] = [];
   let curLat = startLat;
   let curLng = startLng;
 
@@ -771,51 +1185,42 @@ function solveNearestTspOpenTour(
     let bestIdx = 0;
     let minDist = Infinity;
     for (let i = 0; i < remaining.length; i++) {
-      const d = calculateDistanceKm(
-        curLat,
-        curLng,
-        remaining[i].lat,
-        remaining[i].lng
-      );
+      const d = calculateDistanceKm(curLat, curLng, remaining[i].lat, remaining[i].lng);
       if (d < minDist) {
         minDist = d;
         bestIdx = i;
       }
     }
-    const nextPkg = remaining.splice(bestIdx, 1)[0];
-    tour.push(nextPkg);
-    curLat = nextPkg.lat;
-    curLng = nextPkg.lng;
+    const nextItem = remaining.splice(bestIdx, 1)[0];
+    tour.push(nextItem);
+    curLat = nextItem.lat;
+    curLng = nextItem.lng;
   }
 
-  return solveOpenTour2Opt(startLat, startLng, tour);
+  return solveGenericOpenTour2Opt(startLat, startLng, tour, endTarget);
 }
 
 /**
  * 1. Algoritma Optimal TSP (Hemat Waktu & Anti Bolak-Balik):
- * Mendahulukan paket yang sudah punya data rumah/HP agar cepat selesai,
- * lalu melanjutkan ke paket baru dengan Nearest Insertion + 2-Opt.
+ * Beroperasi pada stop penerima atomik agar paket 1 nama tidak pernah terpisah dan selalu urut 1/N..N/N.
  */
 function optimizeTspNoBacktrack(
   packages: DeliveryPackage[],
   dropPointLat: number,
   dropPointLng: number
 ): DeliveryPackage[] {
-  const withData = packages.filter(hasPackageDeliveryData);
-  const withoutData = packages.filter((p) => !hasPackageDeliveryData(p));
+  const stops = groupIntoRecipientStops(packages);
+  const withData = stops.filter((s) => s.hasData);
+  const withoutData = stops.filter((s) => !s.hasData);
 
   if (withData.length === 0 || withoutData.length === 0) {
-    return solveNearestTspOpenTour(packages, dropPointLat, dropPointLng);
+    return solveNearestOpenTourGeneric(stops, dropPointLat, dropPointLng).flatMap((s) => s.packages);
   }
 
-  const orderedKnown = solveNearestTspOpenTour(withData, dropPointLat, dropPointLng);
+  const orderedKnown = solveNearestOpenTourGeneric(withData, dropPointLat, dropPointLng);
   const lastKnown = orderedKnown[orderedKnown.length - 1];
-  const orderedNew = solveNearestTspOpenTour(
-    withoutData,
-    lastKnown.lat,
-    lastKnown.lng
-  );
-  return [...orderedKnown, ...orderedNew];
+  const orderedNew = solveNearestOpenTourGeneric(withoutData, lastKnown.lat, lastKnown.lng);
+  return [...orderedKnown, ...orderedNew].flatMap((s) => s.packages);
 }
 
 export interface AreaClusterGroup {
@@ -859,162 +1264,213 @@ export function groupPackagesByArea(packages: DeliveryPackage[]): AreaClusterGro
 }
 
 /**
- * Menyapu sub-kumpulan paket per cluster/area secara berantai searah dari titik awal.
+ * Menyapu paket per koridor dusun berdekatan -> per sub-area -> per stop penerima atomik.
+ * Menjamin:
+ * 1. Semua paket milik 1 penerima selalu bersebelahan dan terurut rapi (Paket 1/N -> 2/N -> ...).
+ * 2. Semua sub-area dalam 1 zona/koridor berdekatan (misal Dusun Lunas, Balai Desa, Gang Melati,
+ *    Gang Anggrek, Bowo Cell) tampil berurutan penuh sebelum berpindah ke koridor sebelah
+ *    (tidak pernah loncat Lunas -> Bandaran -> Lunas).
+ * 3. Di dalam tiap sub-area, penerima yang sudah punya data rumah/HP didahulukan, lalu tuntaskan
+ *    seluruh sisa sub-area tersebut secara searah.
  */
 function sweepClustersByArea(
   packages: DeliveryPackage[],
   startLat: number,
-  startLng: number,
-  preferMostKnownFirst: boolean
+  startLng: number
 ): DeliveryPackage[] {
   if (packages.length <= 1) return [...packages];
 
-  const clusterMap: Record<string, DeliveryPackage[]> = {};
-  packages.forEach((pkg) => {
-    const key = pkg.areaOrStreet.trim() || 'Lainnya';
-    if (!clusterMap[key]) {
-      clusterMap[key] = [];
-    }
-    clusterMap[key].push(pkg);
-  });
+  // 1. Satukan paket 1 penerima menjadi stop atomik (urut 1/N -> 2/N -> ... -> N/N)
+  const recipientStops = groupIntoRecipientStops(packages);
 
-  const clusters = Object.keys(clusterMap).map((key) => {
-    const pkgs = clusterMap[key];
-    const avgLat = pkgs.reduce((sum, p) => sum + p.lat, 0) / pkgs.length;
-    const avgLng = pkgs.reduce((sum, p) => sum + p.lng, 0) / pkgs.length;
-    const knownCount = pkgs.filter(hasPackageDeliveryData).length;
+  // 2. Kelompokkan stop berdasarkan nama area/gang spesifik
+  const areaMap = new Map<string, RecipientStop[]>();
+  for (const stop of recipientStops) {
+    const key = stop.areaKey || 'Branta Pesisir (Alamat Umum)';
+    if (!areaMap.has(key)) {
+      areaMap.set(key, []);
+    }
+    areaMap.get(key)!.push(stop);
+  }
+
+  interface AreaClusterItem {
+    key: string;
+    corridorId: AreaCorridorId;
+    stops: RecipientStop[];
+    lat: number;
+    lng: number;
+  }
+
+  const areaClusters: AreaClusterItem[] = Array.from(areaMap.entries()).map(([key, stops]) => {
+    const medLat = medianValue(stops.map((s) => s.lat));
+    const medLng = medianValue(stops.map((s) => s.lng));
+    const canonical = AREA_CANONICAL_META[key];
+    const corridorId = getAreaCorridorId(key, medLat, medLng);
     return {
       key,
-      packages: pkgs,
-      centroidLat: avgLat,
-      centroidLng: avgLng,
-      knownCount,
-      knownRatio: knownCount / Math.max(1, pkgs.length),
+      corridorId,
+      stops,
+      lat: canonical ? canonical.lat : medLat,
+      lng: canonical ? canonical.lng : medLng,
     };
   });
 
+  // 3. Kelompokkan sub-area ke dalam koridor dusun berdekatan
+  interface CorridorGroupItem {
+    id: AreaCorridorId;
+    clusters: AreaClusterItem[];
+    lat: number;
+    lng: number;
+  }
+
+  const corridorMap = new Map<AreaCorridorId, AreaClusterItem[]>();
+  for (const cluster of areaClusters) {
+    if (!corridorMap.has(cluster.corridorId)) {
+      corridorMap.set(cluster.corridorId, []);
+    }
+    corridorMap.get(cluster.corridorId)!.push(cluster);
+  }
+
+  const geoCorridors: CorridorGroupItem[] = [];
+  let umumCorridor: CorridorGroupItem | undefined;
+
+  for (const [cid, clusters] of corridorMap.entries()) {
+    const meta = BRANTA_CORRIDORS[cid];
+    const item: CorridorGroupItem = {
+      id: cid,
+      clusters,
+      lat: meta.centerLat,
+      lng: meta.centerLng,
+    };
+    if (cid === 'umum') {
+      umumCorridor = item;
+    } else {
+      geoCorridors.push(item);
+    }
+  }
+
+  // 4. Urutkan koridor geografis dengan jalur eksak terpendek (<= 5 koridor = maksimal 120 permutasi)
+  const orderedCorridors = solveNearestOpenTourGeneric(geoCorridors, startLat, startLng);
+  if (umumCorridor) {
+    orderedCorridors.push(umumCorridor);
+  }
+
+  // 5. Di dalam setiap koridor, sapu sub-area secara searah menuju koridor berikutnya
   const result: DeliveryPackage[] = [];
-  const remainingClusters = [...clusters];
   let curLat = startLat;
   let curLng = startLng;
-  let isFirstCluster = true;
 
-  while (remainingClusters.length > 0) {
-    let bestClusterIdx = 0;
-    let bestScore = Infinity;
+  for (let cIdx = 0; cIdx < orderedCorridors.length; cIdx++) {
+    const corridor = orderedCorridors[cIdx];
+    const nextCorridor = orderedCorridors[cIdx + 1];
+    const exitTarget =
+      nextCorridor && nextCorridor.id !== 'umum'
+        ? { lat: nextCorridor.lat, lng: nextCorridor.lng }
+        : undefined;
 
-    for (let i = 0; i < remainingClusters.length; i++) {
-      const cluster = remainingClusters[i];
-      const dist = calculateDistanceKm(
-        curLat,
-        curLng,
-        cluster.centroidLat,
-        cluster.centroidLng
-      );
+    const orderedSubAreas = solveNearestOpenTourGeneric(
+      corridor.clusters,
+      curLat,
+      curLng,
+      exitTarget
+    );
 
-      // Pada area pembuka yang punya data, pilih koridor utama (banyak rumah tersimpan)
-      const knownBonus =
-        preferMostKnownFirst && isFirstCluster
-          ? Math.min(cluster.knownCount, 20) * 0.25 + cluster.knownRatio * 1.2
-          : 0;
+    for (let aIdx = 0; aIdx < orderedSubAreas.length; aIdx++) {
+      const areaCluster = orderedSubAreas[aIdx];
+      const nextSubArea = orderedSubAreas[aIdx + 1];
+      const subExitTarget = nextSubArea
+        ? { lat: nextSubArea.lat, lng: nextSubArea.lng }
+        : exitTarget;
 
-      const score = dist - knownBonus;
-      if (score < bestScore) {
-        bestScore = score;
-        bestClusterIdx = i;
+      const knownStops = areaCluster.stops.filter((s) => s.hasData);
+      const newStops = areaCluster.stops.filter((s) => !s.hasData);
+
+      let orderedStops: RecipientStop[];
+      if (knownStops.length > 0 && newStops.length > 0) {
+        const sortedKnown = solveNearestOpenTourGeneric(knownStops, curLat, curLng);
+        const lastKnown = sortedKnown[sortedKnown.length - 1];
+        const sortedNew = solveNearestOpenTourGeneric(
+          newStops,
+          lastKnown.lat,
+          lastKnown.lng,
+          subExitTarget
+        );
+        orderedStops = [...sortedKnown, ...sortedNew];
+      } else {
+        orderedStops = solveNearestOpenTourGeneric(
+          areaCluster.stops,
+          curLat,
+          curLng,
+          subExitTarget
+        );
+      }
+
+      for (const stop of orderedStops) {
+        result.push(...stop.packages);
+      }
+
+      if (orderedStops.length > 0) {
+        const lastStop = orderedStops[orderedStops.length - 1];
+        curLat = lastStop.lat;
+        curLng = lastStop.lng;
       }
     }
-
-    const nextCluster = remainingClusters.splice(bestClusterIdx, 1)[0];
-    const clusterKnown = nextCluster.packages.filter(hasPackageDeliveryData);
-    const clusterNew = nextCluster.packages.filter((p) => !hasPackageDeliveryData(p));
-
-    // Di DALAM setiap daerah, utamakan paket yang sudah ada datanya dulu, lalu langsung tuntaskan
-    // sisa paket di daerah yang sama sebelum pindah ke daerah lain (1 daerah disatukan tuntas).
-    let sortedClusterPkgs: DeliveryPackage[];
-    if (clusterKnown.length > 0 && clusterNew.length > 0) {
-      const orderedKnown = solveOpenTour2Opt(curLat, curLng, clusterKnown);
-      const lastKnown = orderedKnown[orderedKnown.length - 1];
-      const orderedNew = solveOpenTour2Opt(lastKnown.lat, lastKnown.lng, clusterNew);
-      sortedClusterPkgs = [...orderedKnown, ...orderedNew];
-    } else {
-      sortedClusterPkgs = solveOpenTour2Opt(curLat, curLng, nextCluster.packages);
-    }
-
-    result.push(...sortedClusterPkgs);
-
-    if (sortedClusterPkgs.length > 0) {
-      const lastPkg = sortedClusterPkgs[sortedClusterPkgs.length - 1];
-      curLat = lastPkg.lat;
-      curLng = lastPkg.lng;
-    }
-    isFirstCluster = false;
   }
 
   return result;
 }
 
 /**
- * 2. Algoritma Cluster Sweep (Satu Daerah Disatukan Tuntas + Prioritas Data Tersimpan):
- * Menyatukan seluruh paket dalam 1 dusun/daerah (misal Dusun Lunas disatukan penuh),
- * mendahulukan paket yang sudah punya data rumah/HP di dalam daerah tersebut,
- * lalu berpindah ke daerah terdekat secara searah tanpa bolak-balik.
+ * 2. Algoritma Cluster Sweep (Zona Dusun Berdekatan + Satu Daerah Tuntas + 1 Nama Berurutan):
+ * Mengurutkan seluruh kartu per koridor geografis (misal Zona Lunas penuh sebelum Zona Bandaran),
+ * per sub-area, dan per penerima secara atomik (Paket 1/N -> 2/N -> ...).
  */
 function optimizeClusterSweep(
   packages: DeliveryPackage[],
   dropPointLat: number,
   dropPointLng: number
 ): DeliveryPackage[] {
-  return sweepClustersByArea(packages, dropPointLat, dropPointLng, true);
+  return sweepClustersByArea(packages, dropPointLat, dropPointLng);
 }
 
 /**
  * 3. Algoritma Farthest-First (Titik Terjauh Mundur Pulang - Halus):
- * Kurir langsung melaju ke titik paling ujung / batas terluar wilayah pengantaran,
- * lalu menyelesaikan antaran secara bertahap mundur kembali ke arah gudang / rumah.
- * Dioptimalkan dengan 2-Opt agar perjalanan mundur tidak zigzag.
+ * Beroperasi pada stop penerima atomik agar paket 1 nama tidak pernah terpisah dan selalu urut 1/N..N/N.
  */
 function optimizeFarthestFirst(
   packages: DeliveryPackage[],
   dropPointLat: number,
   dropPointLng: number
 ): DeliveryPackage[] {
-  // Temukan titik paling jauh dari drop point
+  const stops = groupIntoRecipientStops(packages);
+  if (stops.length <= 1) {
+    return stops.flatMap((s) => s.packages);
+  }
+
   let farthestIdx = 0;
   let maxDist = -1;
 
-  for (let i = 0; i < packages.length; i++) {
-    const d = calculateDistanceKm(
-      dropPointLat,
-      dropPointLng,
-      packages[i].lat,
-      packages[i].lng
-    );
+  for (let i = 0; i < stops.length; i++) {
+    const d = calculateDistanceKm(dropPointLat, dropPointLng, stops[i].lat, stops[i].lng);
     if (d > maxDist) {
       maxDist = d;
       farthestIdx = i;
     }
   }
 
-  const remaining = [...packages];
-  const farthestPkg = remaining.splice(farthestIdx, 1)[0];
-  const tour: DeliveryPackage[] = [farthestPkg];
+  const remaining = [...stops];
+  const farthestStop = remaining.splice(farthestIdx, 1)[0];
+  const tour: RecipientStop[] = [farthestStop];
 
-  let curLat = farthestPkg.lat;
-  let curLng = farthestPkg.lng;
+  let curLat = farthestStop.lat;
+  let curLng = farthestStop.lng;
 
-  // Dari titik terjauh, susun yang mengarah mundur ke Drop Point
   while (remaining.length > 0) {
     let bestIdx = 0;
     let minScore = Infinity;
 
     for (let i = 0; i < remaining.length; i++) {
-      const distFromCurrent = calculateDistanceKm(
-        curLat,
-        curLng,
-        remaining[i].lat,
-        remaining[i].lng
-      );
+      const distFromCurrent = calculateDistanceKm(curLat, curLng, remaining[i].lat, remaining[i].lng);
       const distToDropPoint = calculateDistanceKm(
         remaining[i].lat,
         remaining[i].lng,
@@ -1022,7 +1478,6 @@ function optimizeFarthestFirst(
         dropPointLng
       );
 
-      // Prioritaskan paket yang dekat dan semakin mendekat ke Drop Point
       const score = distFromCurrent * 1.8 + distToDropPoint * 0.8;
       if (score < minScore) {
         minScore = score;
@@ -1030,14 +1485,15 @@ function optimizeFarthestFirst(
       }
     }
 
-    const nextPkg = remaining.splice(bestIdx, 1)[0];
-    tour.push(nextPkg);
-    curLat = nextPkg.lat;
-    curLng = nextPkg.lng;
+    const nextStop = remaining.splice(bestIdx, 1)[0];
+    tour.push(nextStop);
+    curLat = nextStop.lat;
+    curLng = nextStop.lng;
   }
 
-  // Terapkan 2-Opt dari titik awal terjauh
-  return solveOpenTour2Opt(farthestPkg.lat, farthestPkg.lng, tour);
+  return solveGenericOpenTour2Opt(farthestStop.lat, farthestStop.lng, tour).flatMap(
+    (s) => s.packages
+  );
 }
 
 /**
@@ -1096,19 +1552,25 @@ export function optimizePendingRouteOnly(
   const returned = packages.filter((p) => p.status === 'returned');
   const activePending = packages.filter((p) => p.status !== 'delivered' && p.status !== 'returned');
 
+  // Kelompokkan paket retur per penerima agar 1 nama tetap berurutan rapi (Paket 1/N -> 2/N -> ...)
+  const orderedReturned = groupIntoRecipientStops(returned).flatMap((s) => s.packages);
+
   if (activePending.length <= 1) {
-    return [...delivered, ...activePending, ...returned].map((pkg, idx) => ({
+    return [...delivered, ...activePending, ...orderedReturned].map((pkg, idx) => ({
       ...pkg,
       orderIndex: idx + 1,
     }));
   }
 
   const lastDelivered = delivered.length > 0 ? delivered[delivered.length - 1] : undefined;
-  const anchorLat = lastDelivered?.lat || dropPointLat;
-  const anchorLng = lastDelivered?.lng || dropPointLng;
+  const hasValidLastCoord = Boolean(
+    lastDelivered && Math.abs(lastDelivered.lat) > 1 && Math.abs(lastDelivered.lng) > 1
+  );
+  const anchorLat = hasValidLastCoord ? lastDelivered!.lat : dropPointLat;
+  const anchorLng = hasValidLastCoord ? lastDelivered!.lng : dropPointLng;
 
   const optimizedPending = optimizeDeliveryRoute(activePending, anchorLat, anchorLng, strategy);
-  return [...delivered, ...optimizedPending, ...returned].map((pkg, idx) => ({
+  return [...delivered, ...optimizedPending, ...orderedReturned].map((pkg, idx) => ({
     ...pkg,
     orderIndex: idx + 1,
   }));

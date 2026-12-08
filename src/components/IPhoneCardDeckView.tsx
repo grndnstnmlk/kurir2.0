@@ -39,6 +39,7 @@ import {
   buildWhatsAppChatUrl,
   getSiblingPackages,
   calculateCombinedCodTotal,
+  getAreaCorridorInfo,
 } from '../utils/routeOptimizer';
 import { findMatchingHouse, isSameCustomer } from '../utils/houseManager';
 import { findHouseCandidates, isMaskedPhone, namesMatchStrict } from '../utils/customerMatcher';
@@ -545,6 +546,9 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
   const recipientSiblingPkgs = currentPkg ? getSiblingPackages(currentPkg, packages) : [];
   const recipientCombinedCod = calculateCombinedCodTotal(recipientSiblingPkgs);
   const currentCodCalc = calculatePackageCodFee(currentPkg, packages);
+  const currentCorridor = currentPkg
+    ? getAreaCorridorInfo(currentPkg.areaOrStreet, currentPkg.lat, currentPkg.lng)
+    : null;
 
   return (
     <div
@@ -974,11 +978,16 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
             {/* Bottom inside Card: COD Tag / Biaya Kurir & Destination Area */}
             <div className="flex flex-col gap-2 pt-3 border-t border-neutral-200/70">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                   <span className="text-xs text-neutral-500 font-medium">Area:</span>
                   <span className="text-xs font-bold text-neutral-800 truncate">
                     {currentPkg.areaOrStreet}
                   </span>
+                  {currentCorridor && currentCorridor.id !== 'umum' && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 shrink-0">
+                      {currentCorridor.shortLabel}
+                    </span>
+                  )}
                 </div>
 
                 {currentPkg.isCod ? (

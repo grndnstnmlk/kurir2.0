@@ -8,7 +8,6 @@ import {
   ACTIVE_DELIVERY_LABEL,
 } from './utils/sampleData';
 import {
-  optimizeDeliveryRoute,
   optimizePendingRouteOnly,
   calculateDistanceKm,
   getMultiStopNavigationUrl,
@@ -491,34 +490,28 @@ export function App() {
             parsed.length <= 6 ||
             !hasCurrentBatchPackage
           ) {
-            return applyAutoReturnRules(
-              optimizeDeliveryRoute(
-                INITIAL_SAMPLE_PACKAGES,
-                DEFAULT_SETTINGS.dropPointLat,
-                DEFAULT_SETTINGS.dropPointLng,
-                'cluster-sweep'
-              )
+            return optimizePendingRouteOnly(
+              applyAutoReturnRules(INITIAL_SAMPLE_PACKAGES),
+              DEFAULT_SETTINGS.dropPointLat,
+              DEFAULT_SETTINGS.dropPointLng,
+              'cluster-sweep'
             );
           }
           return applyAutoReturnRules(parsed);
         }
       }
-      return applyAutoReturnRules(
-        optimizeDeliveryRoute(
-          INITIAL_SAMPLE_PACKAGES,
-          DEFAULT_SETTINGS.dropPointLat,
-          DEFAULT_SETTINGS.dropPointLng,
-          'cluster-sweep'
-        )
+      return optimizePendingRouteOnly(
+        applyAutoReturnRules(INITIAL_SAMPLE_PACKAGES),
+        DEFAULT_SETTINGS.dropPointLat,
+        DEFAULT_SETTINGS.dropPointLng,
+        'cluster-sweep'
       );
     } catch {
-      return applyAutoReturnRules(
-        optimizeDeliveryRoute(
-          INITIAL_SAMPLE_PACKAGES,
-          DEFAULT_SETTINGS.dropPointLat,
-          DEFAULT_SETTINGS.dropPointLng,
-          'cluster-sweep'
-        )
+      return optimizePendingRouteOnly(
+        applyAutoReturnRules(INITIAL_SAMPLE_PACKAGES),
+        DEFAULT_SETTINGS.dropPointLat,
+        DEFAULT_SETTINGS.dropPointLng,
+        'cluster-sweep'
       );
     }
   });
@@ -570,6 +563,17 @@ export function App() {
     // Jangan push ke cloud sebelum data sesi awal dari cloud selesai ditarik (mencegah PC menimpa data iPhone)
     if (!hasLoadedInitialCloudSession.current) return;
 
+    // Jangan biarkan tampilan arsip hari kemarin menimpa sesi aktif hari ini di cloud
+    const activeDateCompact = ACTIVE_DELIVERY_DATE.replace(/-/g, '');
+    const isPastArchiveBatch =
+      packages.length > 0 &&
+      !packages.some(
+        (p) =>
+          p.id?.includes(activeDateCompact) ||
+          (p.createdAt && p.createdAt.slice(0, 10) >= ACTIVE_DELIVERY_DATE)
+      );
+    if (isPastArchiveBatch) return;
+
     const timer = setTimeout(() => {
       if (packages.length > 0) {
         pushSessionToCloud(sessionId, packages, settings);
@@ -613,7 +617,7 @@ export function App() {
     const { pkg: processedPkg } = applyAutoReturnRuleToPackage(newPkg);
     const updated = [...packages, processedPkg];
     const withCarryover = reconcilePackagesWithCarryover(updated, history).packages;
-    const reordered = optimizeDeliveryRoute(
+    const reordered = optimizePendingRouteOnly(
       applyAutoReturnRules(withCarryover),
       settings.dropPointLat,
       settings.dropPointLng,
@@ -1177,7 +1181,7 @@ export function App() {
           dropPointLng={settings.dropPointLng}
           onChangeStrategy={(newStrategy) => {
             setStrategy(newStrategy);
-            const reordered = optimizeDeliveryRoute(
+            const reordered = optimizePendingRouteOnly(
               packages,
               settings.dropPointLat,
               settings.dropPointLng,

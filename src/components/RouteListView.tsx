@@ -33,6 +33,7 @@ import {
   buildWhatsAppChatUrl,
   getSiblingPackages,
   calculateCombinedCodTotal,
+  getAreaCorridorInfo,
 } from '../utils/routeOptimizer';
 import { findMatchingHouse, isSameCustomer } from '../utils/houseManager';
 import { findHouseCandidates, isMaskedPhone, namesMatchStrict } from '../utils/customerMatcher';
@@ -768,7 +769,10 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
       {/* Mode 1: Kelompok per Area / Dusun (Bawa Sekaligus dari Motor) */}
       {groupMode === 'area' && (
         <div className="space-y-6">
-          {groupedAreas.map((group) => (
+          {groupedAreas.map((group) => {
+            const firstPkg = group.packages[0];
+            const corridor = getAreaCorridorInfo(group.areaName, firstPkg?.lat, firstPkg?.lng);
+            return (
             <div key={group.areaName} className="space-y-3">
               {/* Area Batch Header Card */}
               <div className="bg-gradient-to-r from-neutral-900 to-neutral-800 text-white rounded-[24px] p-4 sm:p-5 shadow-md border border-neutral-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -777,6 +781,11 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                     <span className="text-base sm:text-lg font-bold tracking-tight">
                       🏘️ {group.areaName}
                     </span>
+                    {corridor.id !== 'umum' && (
+                      <span className="bg-sky-500/25 text-sky-200 text-[10px] px-2 py-0.5 rounded-full font-bold border border-sky-400/30">
+                        {corridor.shortLabel}
+                      </span>
+                    )}
                     <span className="bg-white/20 text-white text-[11px] px-2.5 py-0.5 rounded-full font-bold">
                       {group.totalPackages} Paket
                     </span>
@@ -830,7 +839,8 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                 {group.packages.map((pkg) => renderPackageCard(pkg))}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

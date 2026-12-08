@@ -40,10 +40,14 @@ if "id: 'history-2026-12-07'" in rest_history[:400]:
     if idx06 != -1:
         rest_history = rest_history[idx06:]
 
-zones = {}
+segments = []
 for p in packages_08:
     z = p.get('areaOrStreet', 'Lainnya')
-    zones.setdefault(z, []).append(p)
+    label = f"{z} (Retur)" if p.get('status') == 'returned' else z
+    if not segments or segments[-1][0] != label:
+        segments.append((label, [p]))
+    else:
+        segments[-1][1].append(p)
 
 
 def j(val):
@@ -76,7 +80,7 @@ lines = [
     "export const INITIAL_SAMPLE_PACKAGES: DeliveryPackage[] = [",
 ]
 
-for zone_name, pkgs in zones.items():
+for zone_name, pkgs in segments:
     lines.append("  // ==========================================")
     lines.append(f"  // {zone_name.upper()} ({len(pkgs)} Paket)")
     lines.append("  // ==========================================")
@@ -146,6 +150,6 @@ lines.extend([
 
 Path('src/utils/sampleData.ts').write_text('\n'.join(lines), encoding='utf-8')
 print(
-    f"Updated src/utils/sampleData.ts: {len(packages_08)} packages across {len(zones)} areas; "
+    f"Updated src/utils/sampleData.ts: {len(packages_08)} packages across {len(segments)} segments; "
     f"prepended history-2026-12-07 ({len(packages_07_clean)} pkgs)."
 )
