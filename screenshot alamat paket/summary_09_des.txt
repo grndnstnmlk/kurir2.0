@@ -1,0 +1,77 @@
+001|2026-12-09 08:19:37|3936|JY2422311149 | 42218|A abrori                  |Jamu Tradisional H Miski, Gang Masjid Taqwa TLANAKAN
+002|2026-12-09 08:19:12|0712|JY2457402648 |141399|A yanik faisal            |Tinjang, Branta Pesisir, Kec. Tlanakan, Kabupaten
+003|2026-12-09 08:18:57|2396|JY2454920259 | 13938|La ROLANDDA               |rumah sebelah rujak kelang bak fat di belang rumah besar haji taufik TLANAKAN
+004|2026-12-09 08:18:19|5530|JY2492618429 | 30905|A mbku                    |Toko tegar sebelah masjid al-furqonBranta Pesisir, Jalan Raya Branta TLANAKAN
+005|2026-12-09 08:18:09|0000|JY2514431780 | 34946|A Renata                  |Branta Pasisir Kel., Jalan Raya Branta kampung gilin tengah 2 . depan foto copy , dekat jamu hj miski TLANAKAN
+006|2026-12-09 08:17:49|4109|JY2494188098 | 37917|A  putri hosnan           |dekat rumah betran dusun gilin TLANAKAN
+007|2026-12-09 08:17:43|0722|-            |     0|putra tunggal             |Jamu Tradisional H Miski, Gang Masjid Taqwa TLANAKAN
+008|2026-12-09 08:17:00|6523|JY2455984808 |200101|A abell                   |branta pesisir dusun gilin, gang pertama dari pertelon ANAK AN 1 1G) <
+009|2026-12-09 08:16:33|9190|JY2482145669 | 78829|Rn H LUKMAN               |Branta Pesisir, Dusun Tengah Dua Gang Jamu Nya Candih, Branta Pesisir DUSUN TENGAH DUA TLANAKAN
+010|2026-12-09 08:16:03|7680|JY2598823360 | 61327|A EZRIL                   |dsn tinjang di samping rumah kelang bak fat TLANAKAN
+011|2026-12-09 08:15:43|4109|JY2493002649 | 45034|A  putri hosnan           |dekat rumah betran dusun gilin TLANAKAN
+012|2026-12-09 08:15:20|7377|JY2485448519 |     0|Anisa fitri               |gang masjid al-furqan gilin branta pesisir TLANAKAN
+013|2026-12-09 08:14:58|0601|JY2586297680 | 95041|A Amalia                  |JI. Pelabuhan Branta paseser kecamatan tlanakan
+014|2026-12-09 08:14:46|0542|JY2568768140 |     0|Nuri arobiyanti fitriana  |Masjid Al-Amin Branta Pesisir, Tinjang, Branta Pesisir Di sebelah timur masjid al amien TLANAKAN
+015|2026-12-09 08:14:33|0831|JY2415405188 |     0|Aliya yulia               |Branta Pasisir Kel., Jalan Raya Branta Toko Jamalia TLANAKAN
+016|2026-12-09 08:14:13|2027|JY2417196769 |     0|A Ezzy                    |Pegadaian, Jalan Raya Tlanakan Kantor pegadaian
+017|2026-12-09 08:14:00|1516|JY2544901520 | 34745|A  firmansyah romadhani   |Masjid Al-Furgon Branta Pesisir, Branta Pesisir dusun gilin TLANAKAN
+018|2026-12-09 08:13:49|2592|JY2507249680 |  7706|A Handi Rifayatun         |Dusun gilin Gg 1 (plang NU) branta pesisir tlanakan
+019|2026-12-09 08:13:19|4109|JY2528250920 |118965|A  putri hosnan           |dekat rumah betran dusun gilin TLANAKAN
+020|2026-12-09 08:13:06|4484|JY2440414479 | 18650|A  Lailatulo307           |dusun pos lapangan Tlanakan jin raya Branta pesisir Jawa
+021|2026-12-09 08:12:38|8262|JY2580805890 | 59363|A lina wardani            |Dsn. Tinjang, Branta Pesisir, Tlanakan, Pamekasan, Tinjang,
+022|2026-12-09 08:12:30|0660|JY2536971450 |198469|A Dian                    |Tlanakan, Jalan Raya Branta Jln branta pesisir, dusuun
+023|2026-12-09 08:12:22|4061|JY2449553029 | 66053|A  yeyen toko ramdhani    |Tk. Al-Amin, Bandaran, Branta Pesisir TLANAKAN
+024|2026-12-09 08:11:55|7377|JY2581513100 |     0|A  Anisa fitri            |gang masjid al-furqan gilin branta pesisir TLANAKAN
+025|2026-12-09 08:11:48|7785|JY2574744070 | 36072|La UIfi ibuk afifah       |Pegadaian, Jalan Raya Branta di belakang pasar dekat rumah baru TLANAKAN
+026|2026-12-09 08:11:40|2526|JY2563812020 |     0|A Freya Nida              |Dsn. Gilin, Branta Pesisir, Tlanakan, Pamekasan, Gilin,
+027|2026-12-09 08:11:27|1129|JY2541895550 | 15402|“Safari Madani            |Masjid Al Amin TLANAKAN
+028|2026-12-09 08:11:18|7812|JY2434708488 | 17170|A  ibra trinanda maulidi  |Tinjang Gg kiki cell masjid al amin branta TLANAKAN
+029|2026-12-09 08:11:06|7003|JY2451638899 | 24855|A  sofiangel              |dusun gilin gang pertama dari partelon masuk trus ada perempatan pas ke selatan ngelangkahi rumah dua TLANAKAN
+030|2026-12-09 08:10:50|3476|JY2488308798 | 31664|A lidia                   |belakang masjid al-furgan jalan pelabuhan Branta pesisir, branta pesisir Tlanakan (belakang masjid) masjid Al
+031|2026-12-09 08:10:25|4971|JY2415258229 | 39289|A mamad                   |Masjid Al-Furgon Branta Pesisir, Bandaran, Branta Pesisir TLANAKAN
+032|2026-12-09 08:10:06|4084|JY2559690710 | 74449|A Amilah                  |Dsn. Gilin, Branta Pesisir, Tlanakan, Pamekasan, Gilin,
+033|2026-12-09 08:09:47|4937|JY2448897985 | 82618|A fenianis                |sdn branta 3 gang sd branta 3 TLANAKAN
+034|2026-12-09 08:09:40|6305|JY2567471120 |125219|A ach samlan arifki       |sebelah barat pegadain ke selatan sebelum toko sinab (Betor) TLANAKAN
+035|2026-12-09 08:09:24|3303|JY2498960129 |     0|A  narda nur aisyah       |Jawa timur, kabupaten Pamekasan, Tlanakan, Branta
+036|2026-12-09 08:09:03|0000|JY2501175500 | 92262|A imrotuA                 |branta paseser,dusun gilin,rt/rw 003/006kec tlanakan,kab
+037|2026-12-09 08:08:53|1176|-            |     0|sehri                     |Jamu Tradisional H Miski, Gang Masjid Taqwa Gilin TLANAKAN
+038|2026-12-09 08:08:36|0224|JY2492407809 |     0|c) 6285954892224          |Di Belakang Toko Pegadaian, Dekat Toko Zainab, Di Belakang Toko Pegadaian, Dekat Toko Zainab, Nomer Telpon +6285954892224 TLANAKAN
+039|2026-12-09 08:08:29|1625|JY2458958739 | 69084|A ade endah               |belakang Masjid Al-Furqon Branta Pesisir, dusun gilin, Branta Pesisir TLANAKAN
+040|2026-12-09 08:08:19|0953|JY2500711610 | 18180|A Desdes                  |Pegadaian dekat toko zainab pegadaian dekat toko ainah ANAKAN [1 Oo <
+041|2026-12-09 08:08:00|0601|JY2509861760 |179780|A Amalia                  |JI. Pelabuhan Branta paseser kecamatan tlanakan
+042|2026-12-09 08:07:52|3462|JY2509754230 | 13130|A Safari Ramadhani        |branta pesisir tambak udang dusun tinjang TLANAKAN
+043|2026-12-09 08:07:44|9190|-            |     0|I H. LUKMAN PENJAHIT      |Brenta pesisir, Dusun tengah dua GANG JAMU NYA CANDIH TLANAKAN
+044|2026-12-09 08:07:37|2411|JY2512280390 | 15453|A  qgiesya                |JI. Pelabuhan warung rujak kelang mbak fat tambak udang,rumah warna kuning dekat parkiran kelang TLANAKAN
+045|2026-12-09 08:07:28|7709|JY2403049418 | 23816|A  Jannatul Amalia        |Dusun Tinjang, Gang Tambak Udang (Rujak Kelang Bak Fat) TLANAKAN
+046|2026-12-09 08:07:12|3462|JY2447459269 |  9090|A Safari Ramadhani        |branta pesisir tambak udang dusun tinjang TLANAKAN
+047|2026-12-09 08:06:44|0601|JY2492353289 |105242|A Amalia                  |JI. Pelabuhan Branta paseser kecamatan tlanakan
+048|2026-12-09 08:06:34|2034|JY2503032710 | 19998|~ AFKAR                   |Jalan Pelabuhan Branta ke timur masjid Al-amien TLANAKAN
+049|2026-12-09 08:06:03|8685|JY2485852369 | 59493|A kholif ikbal            |Tinjang gang kiki cell timur masjid tri penjahit TLANAKAN
+050|2026-12-09 08:05:52|7789|JY2528518920 | 64514|A Nurul fadila            |Branta Pesisir, Kabupaten Pamekasan musholla Nurul ghomam dusun gilin TLANAKAN
+051|2026-12-09 07:56:36|2526|JY2475839709 |237552|A Freya Nida              |Dsn. Gilin, Branta Pesisir, Tlanakan, Pamekasan, Gilin,
+052|2026-12-09 07:56:23|3020|-            |     0|milanisty547              |D Dn Gilin gang iam (nya candi ANAKAN [1 Oo <
+053|2026-12-09 07:55:42|0601|JY2535767520 |     0|A Amalia                  |JI. Pelabuhan Branta paseser kecamatan tlanakan
+054|2026-12-09 07:55:09|7680|JY2421974169 | 19998|A EZRIL                   |dsn tinjang di samping rumah kelang bak fat TLANAKAN
+055|2026-12-09 07:54:44|6686|JY2522768210 |   101|A ABD ROHIM anak pantai 3d|gang musholla Nurul ghomam no 1 TLANAKAN
+056|2026-12-09 07:54:23|0953|JY2594152970 | 17781|BS Des des                |Pegadaian dekat toko zainab pegadaian dekat toko ainah ANAKAN [1 Oo <
+057|2026-12-09 07:54:18|5619|JY2412616819 | 11908|A Anisa                   |Pasar Branta, Jalan Raya Branta Belakang Pasar, Gang Pegadaian, Branta Pesisir, Tlanakan (RT.06/RW.03) ID
+058|2026-12-09 07:54:05|*549|JY2419263309 | 31915|A  samlan ali             |Jamu Tradisional H Miski, Gang Masjid Taqwa TLANAKAN
+059|2026-12-09 07:53:58|3927|JY2586368320 | 26765|A Rofi                    |Tk al amien , Branta Pesisir, Kec. Tlanakan, Kabupaten
+060|2026-12-09 07:53:47|5299|JY2445140469 |  7878|A diva azizah             |kebarat musholla nurul ghomam dusun gilin TLANAKAN
+061|2026-12-09 07:53:20|2396|JY2410208459 | 58899|A Rolanda                 |Branta Pasisir Kel., Jalan Raya Branta di sebelah Rujak kelang mbak fat Di sebelah rujak kelang mbak fattt TLANAKAN
+062|2026-12-09 07:52:08|0542|JY2435789529 |     0|A Nuri arobiyanti fitriana|Masjid Al-Amin Branta Pesisir, Tinjang, Branta Pesisir Di sebelah timur masjid al amien TLANAKAN
+063|2026-12-09 07:51:38|0507|JY2428424859 | 35981|A DevinN                  |Masjid At Taqwa, Gang Masjid Taqwa kebarat masjid at taqwa TLANAKAN
+064|2026-12-09 07:51:15|2234|JY2537865040 |  7636|A  Jordan....juli         |Branta Pasisir Kel. dsn tinjang ketimur Kiki Cell....gang masjid al.amin TLANAKAN
+065|2026-12-09 07:51:10|*454|JY2417715619 | 46406|@ Rafli punya             |Branta pasusir Dusun gilin, Gg pertama TLANAKAN
+066|2026-12-09 07:51:04|1516|JY2425919679 | 51914|A  firmansyah romadhani   |Masjid Al-Furgon Branta Pesisir, Branta Pesisir dusun gilin TLANAKAN
+067|2026-12-09 07:50:54|2766|JY2469814389 |  7070|$A  Tasyataten            |cana tala amotio ANAKAN [1 6) <
+068|2026-12-09 07:50:35|7003|JY2476658009 | 25573|A  sofi angel             |dusun gilin gang pertama dari partelon masuk trus ada perempatan pas ke selatan ngelangkahi rumah dua TLANAKAN
+069|2026-12-09 07:50:29|3335|JY2530327110 | 17751|A  fahira amalia rahman   |Branta Pesisir, Kabupaten Pamekasan TOKO VIOLET, branta pesicic ova candi TL ANAKAN [1 Oo <
+070|2026-12-09 07:50:12|1778|JY2420534019 |128371|A  Hdoni. Fia             |Sebelum masjid Al-Furqon Branta Pesisir, Bandaran, Branta Pesisir Rumahnya Pagar putih TLANAKAN
+071|2026-12-09 07:49:44|8421|JY2509610780 | 29967|A  Safiatuljannah Efiee   |Jamu Tradisional H Miski, Gang Masjid Taqwa jamu hj miski TLANAKAN
+072|2026-12-09 07:49:36|1516|JY2462951599 | 15037|[) firmansyah romadhani   |Masjid Al-Furgon Branta Pesisir, Branta Pesisir dusun gilin TLANAKAN
+073|2026-12-09 07:49:27|5831|JY2552041020 |106430|A  Rezesktor              |Masjid Al-Furgon Branta Pesisir, Bandaran, Branta Pesisir Roz ok la) ANAKAN 1 oO <
+074|2026-12-09 07:49:06|3927|JY2554485110 | 16968|A  Rofi                   |Tk al amien , Branta Pesisir, Kec. Tlanakan, Kabupaten
+075|2026-12-09 07:48:49|0953|JY2446959328 |  8977|BS Des des                |Pegadaian dekat toko zainab pegadaian dekat toko ainah ANAKAN [1 Oo <
+076|2026-12-09 07:48:31|0000|JY2406338518 | 63124|A yuyun                   |dusun Gilin desa Branta pesisir kec Tlanakan kab
+077|2026-12-08 21:20:46|4084|JY2485473518 |109154|A Amilah                  |Dsn. Gilin, Branta Pesisir, Tlanakan, Pamekasan, Gilin,

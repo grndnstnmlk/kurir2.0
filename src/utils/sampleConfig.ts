@@ -1,9 +1,9 @@
 import type { CourierSettings } from '../types';
 
-export const ACTIVE_DELIVERY_DATE = '2026-12-08';
-export const ACTIVE_DELIVERY_LABEL = 'Selasa, 8 Desember 2026';
-export const ACTIVE_DELIVERY_SHORT_LABEL = '8 Des';
-export const ACTIVE_DELIVERY_PACKAGE_COUNT = 102;
+export const ACTIVE_DELIVERY_DATE = '2026-12-09';
+export const ACTIVE_DELIVERY_LABEL = 'Rabu, 9 Desember 2026';
+export const ACTIVE_DELIVERY_SHORT_LABEL = '9 Des';
+export const ACTIVE_DELIVERY_PACKAGE_COUNT = 77;
 
 export const DEFAULT_SETTINGS: CourierSettings = {
   courierName: 'Sprinter J&T Branta Pamekasan',

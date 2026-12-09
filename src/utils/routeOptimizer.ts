@@ -794,6 +794,8 @@ const AREA_CANONICAL_META: Record<
   'SDN Branta Pesisir 3': { corridorId: 'gilin', lat: -7.21911, lng: 113.44753 },
   'Masjid Al-Furqon': { corridorId: 'gilin', lat: -7.21935, lng: 113.44975 },
   'TK Al-Amin': { corridorId: 'gilin', lat: -7.21985, lng: 113.4482 },
+  'Toko Violet': { corridorId: 'gilin', lat: -7.21955, lng: 113.44895 },
+  'Gang Jamu Ny. Candi': { corridorId: 'gilin', lat: -7.22015, lng: 113.44945 },
   'Musholla Nurul Ghomam': { corridorId: 'gilin', lat: -7.21995, lng: 113.4496 },
   'Depan Toko Apotek': { corridorId: 'gilin', lat: -7.21995, lng: 113.4487 },
 
@@ -880,7 +882,7 @@ export function getAreaCorridorId(
     return 'tinjang';
   }
   if (
-    /\bgilin\b|\bgiling\b|\bdusun\s*pos\b|\bpertama\b|\bpertel+on\b|\bfurq[oa]n\b|\bgh[ao]mam\b|\bpasar\b|\btk[.\s-]*al[- _.]?am[ie]+n\b|\bsdn\b|\bapotek\b|\bhareudang\b/.test(
+    /\bgilin\b|\bgiling\b|\bdusun\s*pos\b|\bpertama\b|\bpertel+on\b|\bfurq[oa]n\b|\bgh[ao]mam\b|\bpasar\b|\btk[.\s-]*al[- _.]?am[ie]+n\b|\bsdn\b|\bapotek\b|\bhareudang\b|\bviolet\b|\bcandih?\b/.test(
       s
     )
   ) {
