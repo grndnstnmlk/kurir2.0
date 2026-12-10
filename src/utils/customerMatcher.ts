@@ -578,7 +578,7 @@ export function classifyDeliveryArea(
     if (/\bwarung\s*hareudang\b/i.test(s)) return 'Warung Hareudang';
     if (/\bpos\s*portal\b/i.test(s)) return 'Pos Portal Pelabuhan';
     if (/\bdermaga\b|\bmuhal+i\b/i.test(s)) return 'Dermaga Branta';
-    if (/\b(?:gg|gang)\.?\s*pertama\b|\bpertel+on\b/i.test(s)) return 'Gang Pertama (Gilin)';
+    if (/\b(?:gg|gang|gag)\.?\s*(?:pertama+|1\b)|\bpertel+on\b/i.test(s)) return 'Gang Pertama (Gilin)';
     if (/\b(?:al[- ]?)?kautsar\b|\btoko\s*jamalia\b/i.test(s)) return 'Musholla Al-Kautsar';
     if (/\btoko\s*violet\b/i.test(s)) return 'Toko Violet';
     if (/\b(?:nyai?|nya)\s*candih?\b/i.test(s)) return 'Gang Jamu Ny. Candi';
