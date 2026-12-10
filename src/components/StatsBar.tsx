@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ExternalLink, Zap, CheckCircle2, Navigation } from 'lucide-react';
 import type { DeliveryPackage, RouteStrategy } from '../types';
 import {
   calculateTotalRouteDistanceKm,
   calculateEstimatedTravelTime,
   countRouteIntersections,
+  formatRupiah,
 } from '../utils/routeOptimizer';
 
 interface StatsBarProps {
@@ -26,33 +27,30 @@ export const StatsBar: React.FC<StatsBarProps> = ({
   dropPointLat = -7.2107,
   dropPointLng = 113.4493,
 }) => {
-  const total = packages.length;
-  const delivered = packages.filter((p) => p.status === 'delivered').length;
-  const pending = packages.filter((p) => p.status === 'pending').length;
-
-  const codCollected = packages
-    .filter((p) => p.status === 'delivered' && p.isCod)
-    .reduce((sum, p) => sum + p.codAmount, 0);
-
-  const formatRupiah = (val: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
-
-  const totalDistanceKm = calculateTotalRouteDistanceKm(
-    dropPointLat,
-    dropPointLng,
-    packages
-  );
-  const travelTime = calculateEstimatedTravelTime(totalDistanceKm, pending);
-  const intersections = countRouteIntersections(
-    dropPointLat,
-    dropPointLng,
-    packages
-  );
+  const { total, delivered, pending, codCollected, totalDistanceKm, travelTime, intersections } =
+    useMemo(() => {
+      let del = 0;
+      let pend = 0;
+      let cod = 0;
+      for (const p of packages) {
+        if (p.status === 'delivered') {
+          del++;
+          if (p.isCod) cod += p.codAmount;
+        } else if (p.status === 'pending') {
+          pend++;
+        }
+      }
+      const dist = calculateTotalRouteDistanceKm(dropPointLat, dropPointLng, packages);
+      return {
+        total: packages.length,
+        delivered: del,
+        pending: pend,
+        codCollected: cod,
+        totalDistanceKm: dist,
+        travelTime: calculateEstimatedTravelTime(dist, pend),
+        intersections: countRouteIntersections(dropPointLat, dropPointLng, packages),
+      };
+    }, [packages, dropPointLat, dropPointLng]);
 
   return (
     <div className="bg-[#fafafa] border-b border-[#e4e4e7] px-5 py-3 font-aspekta">

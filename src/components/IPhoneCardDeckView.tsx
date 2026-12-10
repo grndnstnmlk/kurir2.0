@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Navigation,
   MessageCircle,
@@ -29,6 +29,7 @@ import type { DeliveryPackage, PackageStatus, SavedHousePoint } from '../types';
 import {
   getSingleNavigationUrl,
   getStopLegInfo,
+  formatRupiah,
   calculatePackageCodFee,
   generateJntDeliveryMessage,
   buildWhatsAppChatUrl,
@@ -113,8 +114,9 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
     });
   };
 
-  const [touchStartX, setTouchStartX] = useState<number | null>(null);
-  const [touchStartY, setTouchStartY] = useState<number | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
+  const touchStartYRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(true); // Default dark AMOLED matching Refero screenshot
   const [isPinningGps, setIsPinningGps] = useState(false);
   const [isDeliveringWithPhoto, setIsDeliveringWithPhoto] = useState(false);
@@ -124,6 +126,25 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
   const [isCodDetailModalOpen, setIsCodDetailModalOpen] = useState(false);
   const [copiedResi, setCopiedResi] = useState<string | null>(null);
   const [zoomedPhoto, setZoomedPhoto] = useState<PhotoLightboxData | null>(null);
+
+  const showPinToast = (toast: { text: string; type: 'success' | 'error' }, durationMs = 3000) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setPinToast(toast);
+    toastTimerRef.current = window.setTimeout(() => {
+      setPinToast(null);
+      toastTimerRef.current = null;
+    }, durationMs);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleCopyResi = (resi: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -136,17 +157,29 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFilter, setSearchFilter] = useState<'all' | 'pending' | 'cod' | 'delivered' | 'returned'>('all');
-  const searchInputRef = React.useRef<HTMLInputElement | null>(null);
-  const cameraInputRef = React.useRef<HTMLInputElement | null>(null);
-  const photoTargetPkgRef = React.useRef<DeliveryPackage | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const photoTargetPkgIdRef = useRef<string | null>(null);
 
-  const activeUnfinishedPackages = packages.filter(
-    (p) => p.status !== 'delivered' && p.status !== 'returned'
+  const activeUnfinishedPackages = useMemo(
+    () => packages.filter((p) => p.status !== 'delivered' && p.status !== 'returned'),
+    [packages]
   );
-  const displayPackages =
-    filterPendingOnly && activeUnfinishedPackages.length > 0
-      ? activeUnfinishedPackages
-      : packages;
+  const displayPackages = useMemo(
+    () =>
+      filterPendingOnly && activeUnfinishedPackages.length > 0
+        ? activeUnfinishedPackages
+        : packages,
+    [filterPendingOnly, activeUnfinishedPackages, packages]
+  );
+
+  const housesById = useMemo(() => {
+    const map = new Map<string, SavedHousePoint>();
+    for (const h of savedHouses) {
+      map.set(h.id, h);
+    }
+    return map;
+  }, [savedHouses]);
 
   // Jika app baru dibuka ATAU daftar paket berganti hari/batch baru, arahkan otomatis ke paket pending pertama
   const deckSignature =
@@ -214,7 +247,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
 
   const handleTriggerCamera = () => {
     if (!currentPkg) return;
-    photoTargetPkgRef.current = currentPkg;
+    photoTargetPkgIdRef.current = currentPkg.id;
     try {
       sessionStorage.setItem('kurir2_photo_target_pkg_id', currentPkg.id);
     } catch {}
@@ -231,16 +264,16 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
       savedTargetId = sessionStorage.getItem('kurir2_photo_target_pkg_id');
     } catch {}
 
+    const resolvedTargetId = savedTargetId || photoTargetPkgIdRef.current;
     const targetPkg =
-      (savedTargetId ? packages.find((p) => p.id === savedTargetId) : null) ||
-      photoTargetPkgRef.current ||
+      (resolvedTargetId ? packages.find((p) => p.id === resolvedTargetId) : null) ||
       currentPkg;
 
     // Bersihkan kunci target setelah target berhasil dikunci
     try {
       sessionStorage.removeItem('kurir2_photo_target_pkg_id');
     } catch {}
-    photoTargetPkgRef.current = null;
+    photoTargetPkgIdRef.current = null;
 
     if (!file || !targetPkg || !onDeliverWithPhoto) return;
 
@@ -286,17 +319,21 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
     setIsPinningGps(false);
 
     if (res.success) {
-      setPinToast({
-        type: 'success',
-        text: `📍 Titik Lokasi Berhasil Dikunci! (Akurasi: ±${Math.round(res.accuracy || 4)}m)`,
-      });
-      setTimeout(() => setPinToast(null), 4000);
+      showPinToast(
+        {
+          type: 'success',
+          text: `📍 Titik Lokasi Berhasil Dikunci! (Akurasi: ±${Math.round(res.accuracy || 4)}m)`,
+        },
+        4000
+      );
     } else {
-      setPinToast({
-        type: 'error',
-        text: res.error || 'Gagal mengunci GPS. Pastikan izin lokasi HP aktif.',
-      });
-      setTimeout(() => setPinToast(null), 4000);
+      showPinToast(
+        {
+          type: 'error',
+          text: res.error || 'Gagal mengunci GPS. Pastikan izin lokasi HP aktif.',
+        },
+        4000
+      );
     }
   };
 
@@ -320,6 +357,108 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentIndex, displayPackages.length, isSearchOpen]);
 
+  const safeIndex = Math.min(currentIndex, Math.max(0, displayPackages.length - 1));
+  const {
+    currentPkg,
+    prevPkg,
+    legInfo,
+    matchingHouse,
+    houseCandidates,
+    currentPhotoUrl,
+    areaPkgs,
+    areaPendingCount,
+    areaDeliveredCount,
+    areaTotalCod,
+    recipientSiblingPkgs,
+    recipientCombinedCod,
+    currentCodCalc,
+    currentCorridor,
+  } = useMemo(() => {
+    const pkg = displayPackages[safeIndex];
+    const prev = safeIndex > 0 ? displayPackages[safeIndex - 1] : null;
+    const leg = pkg
+      ? getStopLegInfo(pkg, prev, dropPointLat, dropPointLng)
+      : { distanceKm: 0, text: '0 m' };
+
+    let matched: SavedHousePoint | undefined;
+    if (pkg) {
+      matched =
+        (pkg.matchedHouseId ? housesById.get(pkg.matchedHouseId) : undefined) ||
+        findMatchingHouse(savedHouses, pkg);
+    }
+    const candidates = !matched && pkg ? findHouseCandidates(savedHouses, pkg, 2) : [];
+    const photoUrl =
+      pkg?.proofPhotoUrl ||
+      (matched?.photoUrl && pkg && isSameCustomer(matched, pkg) ? matched.photoUrl : undefined);
+
+    const areaName = (pkg?.areaOrStreet || '').trim();
+    const areaList = pkg
+      ? displayPackages.filter((p) => (p.areaOrStreet || '').trim() === areaName)
+      : [];
+    let pending = 0;
+    let delivered = 0;
+    let totalCod = 0;
+    for (const p of areaList) {
+      if (p.status === 'pending') pending++;
+      else if (p.status === 'delivered') delivered++;
+      if (p.isCod) totalCod += p.codAmount;
+    }
+
+    const siblings = pkg ? getSiblingPackages(pkg, packages) : [];
+    const combinedCod = calculateCombinedCodTotal(siblings);
+    const codCalc = calculatePackageCodFee(pkg, packages);
+    const corridor = pkg ? getAreaCorridorInfo(pkg.areaOrStreet, pkg.lat, pkg.lng) : null;
+
+    return {
+      currentPkg: pkg,
+      prevPkg: prev,
+      legInfo: leg,
+      matchingHouse: matched,
+      houseCandidates: candidates,
+      currentPhotoUrl: photoUrl,
+      areaPkgs: areaList,
+      areaPendingCount: pending,
+      areaDeliveredCount: delivered,
+      areaTotalCod: totalCod,
+      recipientSiblingPkgs: siblings,
+      recipientCombinedCod: combinedCod,
+      currentCodCalc: codCalc,
+      currentCorridor: corridor,
+    };
+  }, [displayPackages, safeIndex, packages, savedHouses, housesById, dropPointLat, dropPointLng]);
+
+  const filteredSearchResults = useMemo(() => {
+    if (!isSearchOpen) return [];
+    const q = searchQuery.toLowerCase().trim();
+    return packages.filter((pkg) => {
+      if (searchFilter === 'pending' && pkg.status !== 'pending' && pkg.status !== 'rescheduled') {
+        return false;
+      }
+      if (searchFilter === 'cod' && !pkg.isCod) {
+        return false;
+      }
+      if (searchFilter === 'delivered' && pkg.status !== 'delivered') {
+        return false;
+      }
+      if (searchFilter === 'returned' && pkg.status !== 'returned') {
+        return false;
+      }
+      if (!q) return true;
+
+      return (
+        pkg.recipientName.toLowerCase().includes(q) ||
+        pkg.trackingNumber.toLowerCase().includes(q) ||
+        (pkg.recipientPhone ? pkg.recipientPhone.includes(q) : false) ||
+        pkg.areaOrStreet.toLowerCase().includes(q) ||
+        pkg.fullAddress.toLowerCase().includes(q) ||
+        (pkg.benchmark ? pkg.benchmark.toLowerCase().includes(q) : false) ||
+        `stop ${pkg.orderIndex}`.includes(q) ||
+        `#${pkg.orderIndex}`.includes(q) ||
+        String(pkg.orderIndex) === q
+      );
+    });
+  }, [isSearchOpen, packages, searchFilter, searchQuery]);
+
   if (packages.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[520px] px-6 text-center text-neutral-200 font-aspekta bg-[#050505] rounded-3xl m-4 border border-neutral-800">
@@ -342,27 +481,6 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
       </div>
     );
   }
-
-  const safeIndex = Math.min(currentIndex, Math.max(0, displayPackages.length - 1));
-  const currentPkg = displayPackages[safeIndex];
-  const prevPkg = safeIndex > 0 ? displayPackages[safeIndex - 1] : null;
-  const legInfo = getStopLegInfo(currentPkg, prevPkg, dropPointLat, dropPointLng);
-  const matchingHouse = currentPkg ? findMatchingHouse(savedHouses, currentPkg) : undefined;
-  const houseCandidates =
-    !matchingHouse && currentPkg ? findHouseCandidates(savedHouses, currentPkg, 2) : [];
-  const currentPhotoUrl =
-    currentPkg?.proofPhotoUrl ||
-    (matchingHouse?.photoUrl && isSameCustomer(matchingHouse, currentPkg)
-      ? matchingHouse.photoUrl
-      : undefined);
-
-  const formatRupiah = (val: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
 
   const handleOpenWhatsApp = (pkg: DeliveryPackage, includeCourierFee: boolean = true) => {
     // Jika nomor disensor oleh J&T Sprinter (mengandung bintang *) atau kurang dari 10 digit, buka modal pengisian nomor
@@ -479,16 +597,20 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    setTouchStartX(e.touches[0].clientX);
-    setTouchStartY(e.touches[0].clientY);
+    touchStartXRef.current = e.touches[0].clientX;
+    touchStartYRef.current = e.touches[0].clientY;
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX === null || touchStartY === null) return;
+    const startX = touchStartXRef.current;
+    const startY = touchStartYRef.current;
+    touchStartXRef.current = null;
+    touchStartYRef.current = null;
+    if (startX === null || startY === null) return;
     const touchEndX = e.changedTouches[0].clientX;
     const touchEndY = e.changedTouches[0].clientY;
-    const diffX = touchStartX - touchEndX;
-    const diffY = touchStartY - touchEndY;
+    const diffX = startX - touchEndX;
+    const diffY = startY - touchEndY;
 
     // Hanya geser kartu jika gerakan horizontal dominan (bukan scroll vertikal) dan minimal 70px
     if (Math.abs(diffX) >= 70 && Math.abs(diffX) > Math.abs(diffY) * 1.5) {
@@ -498,9 +620,6 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
         setCurrentIndex(safeIndex - 1);
       }
     }
-
-    setTouchStartX(null);
-    setTouchStartY(null);
   };
 
   const handleJumpToPackage = (pkg: DeliveryPackage) => {
@@ -519,11 +638,13 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
     const targetIdx = searchList.findIndex((p) => p.id === pkg.id);
     if (targetIdx !== -1) {
       setCurrentIndex(targetIdx);
-      setPinToast({
-        type: 'success',
-        text: `🎯 Menampilkan Stop #${pkg.orderIndex} (${pkg.recipientName})`,
-      });
-      setTimeout(() => setPinToast(null), 3000);
+      showPinToast(
+        {
+          type: 'success',
+          text: `🎯 Menampilkan Stop #${pkg.orderIndex} (${pkg.recipientName})`,
+        },
+        3000
+      );
     }
 
     setIsBatchAreaOpen(false);
@@ -535,59 +656,9 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
     handleJumpToPackage(pkg);
   };
 
-  const filteredSearchResults = packages.filter((pkg) => {
-    if (searchFilter === 'pending' && pkg.status !== 'pending' && pkg.status !== 'rescheduled') {
-      return false;
-    }
-    if (searchFilter === 'cod' && !pkg.isCod) {
-      return false;
-    }
-    if (searchFilter === 'delivered' && pkg.status !== 'delivered') {
-      return false;
-    }
-    if (searchFilter === 'returned' && pkg.status !== 'returned') {
-      return false;
-    }
-
-    if (!searchQuery.trim()) return true;
-
-    const q = searchQuery.toLowerCase().trim();
-    const matchName = pkg.recipientName.toLowerCase().includes(q);
-    const matchResi = pkg.trackingNumber.toLowerCase().includes(q);
-    const matchPhone = pkg.recipientPhone ? pkg.recipientPhone.includes(q) : false;
-    const matchArea = pkg.areaOrStreet.toLowerCase().includes(q);
-    const matchAddress = pkg.fullAddress.toLowerCase().includes(q);
-    const matchBenchmark = pkg.benchmark ? pkg.benchmark.toLowerCase().includes(q) : false;
-    const matchIndex =
-      `stop ${pkg.orderIndex}`.includes(q) ||
-      `#${pkg.orderIndex}`.includes(q) ||
-      String(pkg.orderIndex) === q;
-
-    return matchName || matchResi || matchPhone || matchArea || matchAddress || matchBenchmark || matchIndex;
-  });
-
   const isDelivered = currentPkg?.status === 'delivered';
   const isReturned = currentPkg?.status === 'returned';
   const isProblem = currentPkg?.status === 'rescheduled' || currentPkg?.status === 'failed';
-
-  const areaPkgs = currentPkg
-    ? displayPackages.filter(
-        (p) => (p.areaOrStreet || '').trim() === (currentPkg.areaOrStreet || '').trim()
-      )
-    : [];
-  const areaPendingCount = areaPkgs.filter((p) => p.status === 'pending').length;
-  const areaDeliveredCount = areaPkgs.filter((p) => p.status === 'delivered').length;
-  const areaTotalCod = areaPkgs
-    .filter((p) => p.isCod)
-    .reduce((sum, p) => sum + p.codAmount, 0);
-
-  // Paket-paket milik penerima yang sama (untuk multi-paket 1 orang)
-  const recipientSiblingPkgs = currentPkg ? getSiblingPackages(currentPkg, packages) : [];
-  const recipientCombinedCod = calculateCombinedCodTotal(recipientSiblingPkgs);
-  const currentCodCalc = calculatePackageCodFee(currentPkg, packages);
-  const currentCorridor = currentPkg
-    ? getAreaCorridorInfo(currentPkg.areaOrStreet, currentPkg.lat, currentPkg.lng)
-    : null;
 
   return (
     <div
@@ -844,9 +915,11 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                     <img
                       src={currentPhotoUrl}
                       alt="Foto Rumah"
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     />
-                    <div className="absolute bottom-1 bg-black/75 backdrop-blur-xs text-white text-[9px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow-xs">
+                    <div className="absolute bottom-1 bg-black/80 text-white text-[9px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow-xs">
                       <span>🏡 Buka Foto</span>
                     </div>
                   </div>
@@ -1378,7 +1451,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
       {/* 9. Modal Bottom Sheet: Bawa Sekaligus Paket di Area Ini */}
       {isBatchAreaOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 animate-in fade-in duration-150"
           onClick={() => setIsBatchAreaOpen(false)}
         >
           <div
@@ -1609,7 +1682,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
       {/* 10. Modal Pencarian Cepat (Quick Search Resi / Nama / HP / Dusun) */}
       {isSearchOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-xs animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 animate-in fade-in duration-150"
           onClick={() => setIsSearchOpen(false)}
         >
           <div

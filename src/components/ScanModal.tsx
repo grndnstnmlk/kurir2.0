@@ -44,6 +44,15 @@ export const ScanModal: React.FC<ScanModalProps> = ({
 }) => {
   const [mode, setMode] = useState<'live' | 'upload' | 'manual'>('live');
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  // Bebaskan memori blob URL kamera/foto agar tidak bocor di HP RAM 3GB
+  useEffect(() => {
+    return () => {
+      if (imagePreview && imagePreview.startsWith('blob:')) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
   const [isProcessingOcr, setIsProcessingOcr] = useState(false);
   const [ocrProgress, setOcrProgress] = useState<number>(0);
   const [detectedBarcode, setDetectedBarcode] = useState<string | null>(null);
@@ -246,7 +255,7 @@ export const ScanModal: React.FC<ScanModalProps> = ({
       } finally {
         isScanningFrameRef.current = false;
       }
-    }, 180);
+    }, 320);
 
     return () => {
       if (scanIntervalRef.current) {
@@ -405,7 +414,7 @@ export const ScanModal: React.FC<ScanModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto font-aspekta">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 overflow-y-auto font-aspekta">
       <div className="bg-[#fafafa] rounded-[32px] w-full max-w-lg shadow-deep border border-[#e4e4e7] overflow-hidden my-auto max-h-[95vh] flex flex-col text-[#222222]">
         
         {/* Header Modal */}
@@ -498,11 +507,11 @@ export const ScanModal: React.FC<ScanModalProps> = ({
                   <div className="absolute inset-x-2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_8px_#10b981] animate-bounce top-1/2" />
 
                   {/* Petunjuk Arah */}
-                  <div className="bg-black/60 backdrop-blur-xs text-white text-[11px] font-medium px-3 py-1 rounded-full border border-white/10 mt-1">
+                  <div className="bg-black/60 text-white text-[11px] font-medium px-3 py-1 rounded-full border border-white/10 mt-1">
                     Arahkan Barcode Resi ke Dalam Kotak
                   </div>
 
-                  <div className="bg-black/60 backdrop-blur-xs text-emerald-400 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/30 mb-1">
+                  <div className="bg-black/60 text-emerald-400 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/30 mb-1">
                     ⚡ Auto-Detect Code 128 / QR
                   </div>
                 </div>
@@ -514,7 +523,7 @@ export const ScanModal: React.FC<ScanModalProps> = ({
                   <button
                     type="button"
                     onClick={handleToggleTorch}
-                    className={`p-2.5 rounded-full backdrop-blur-md transition cursor-pointer ${
+                    className={`p-2.5 rounded-full transition cursor-pointer ${
                       isTorchOn
                         ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/40'
                         : 'bg-black/50 text-white border border-white/20 hover:bg-black/70'
@@ -528,7 +537,7 @@ export const ScanModal: React.FC<ScanModalProps> = ({
                 <button
                   type="button"
                   onClick={handleFlipCamera}
-                  className="p-2.5 rounded-full bg-black/50 text-white border border-white/20 hover:bg-black/70 backdrop-blur-md transition cursor-pointer"
+                  className="p-2.5 rounded-full bg-black/50 text-white border border-white/20 hover:bg-black/70 transition cursor-pointer"
                   title="Balik Kamera"
                 >
                   <RotateCcw className="w-4 h-4" />
@@ -540,7 +549,7 @@ export const ScanModal: React.FC<ScanModalProps> = ({
                 <button
                   type="button"
                   onClick={handleManualSnap}
-                  className="bg-white/90 hover:bg-white text-black text-xs font-bold py-2.5 px-5 rounded-full shadow-lg backdrop-blur-md flex items-center gap-2 transition active:scale-95 cursor-pointer border border-white"
+                  className="bg-white/90 hover:bg-white text-black text-xs font-bold py-2.5 px-5 rounded-full shadow-lg flex items-center gap-2 transition active:scale-95 cursor-pointer border border-white"
                 >
                   <Camera className="w-4 h-4 text-emerald-600" />
                   <span>Jepret & Baca Teks</span>
@@ -614,7 +623,7 @@ export const ScanModal: React.FC<ScanModalProps> = ({
                 <button
                   type="button"
                   onClick={handleRetakeScan}
-                  className="absolute top-2 right-2 bg-black/70 hover:bg-black text-white text-[10px] font-bold px-3 py-1.5 rounded-full backdrop-blur-md transition flex items-center gap-1 cursor-pointer"
+                  className="absolute top-2 right-2 bg-black/70 hover:bg-black text-white text-[10px] font-bold px-3 py-1.5 rounded-full transition flex items-center gap-1 cursor-pointer"
                 >
                   <RefreshCw className="w-3 h-3" />
                   <span>Scan Ulang</span>

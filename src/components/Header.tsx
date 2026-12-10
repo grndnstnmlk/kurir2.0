@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Plus,
   Settings,
@@ -48,26 +48,42 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const isDarkTab = activeTab === 'deck';
   const [clickCount, setClickCount] = useState(0);
+  const clickTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (clickTimerRef.current !== null) {
+        window.clearTimeout(clickTimerRef.current);
+      }
+    };
+  }, []);
 
   const isValid = isLicenseValid(license);
   const daysLeft = license ? getDaysRemaining(license.expiresAt) : 0;
 
   const handleWordmarkClick = () => {
+    if (clickTimerRef.current !== null) {
+      window.clearTimeout(clickTimerRef.current);
+      clickTimerRef.current = null;
+    }
     const next = clickCount + 1;
     if (next >= 4) {
       setClickCount(0);
       onOpenAdminPanel();
     } else {
       setClickCount(next);
-      setTimeout(() => setClickCount(0), 2000);
+      clickTimerRef.current = window.setTimeout(() => {
+        setClickCount(0);
+        clickTimerRef.current = null;
+      }, 2000);
     }
   };
 
   return (
     <header
-      className={`sticky top-0 z-40 transition-colors duration-300 backdrop-blur-md border-b select-none font-aspekta ${isDarkTab
-          ? 'bg-[#000000]/95 border-neutral-800 text-white'
-          : 'bg-[#fafafa]/95 border-[#e4e4e7] text-[#222222]'
+      className={`sticky top-0 z-40 transition-colors duration-200 border-b select-none font-aspekta ${isDarkTab
+          ? 'bg-[#050505] border-neutral-800 text-white'
+          : 'bg-[#fafafa] border-[#e4e4e7] text-[#222222]'
         }`}
     >
       {/* Three-Zone Navigation Bar */}

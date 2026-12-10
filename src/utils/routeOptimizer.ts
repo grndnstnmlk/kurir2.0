@@ -7,24 +7,28 @@ import {
   normalizePersonName,
 } from './customerMatcher';
 
+const RUPIAH_FORMATTER = new Intl.NumberFormat('id-ID', {
+  style: 'currency',
+  currency: 'IDR',
+  maximumFractionDigits: 0,
+});
+
+const JNT_NUMBER_FORMATTER = new Intl.NumberFormat('en-US', {
+  maximumFractionDigits: 0,
+});
+
 /**
  * Format angka ke format mata uang Rupiah Indonesia (Rp xx.xxx)
  */
 export function formatRupiah(val: number): string {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(val);
+  return RUPIAH_FORMATTER.format(val);
 }
 
 /**
  * Format angka nominal ala J&T Sprinter (pemisah ribuan koma, contoh: 94,939)
  */
 export function formatJntNumber(val: number): string {
-  return new Intl.NumberFormat('en-US', {
-    maximumFractionDigits: 0,
-  }).format(Math.round(val || 0));
+  return JNT_NUMBER_FORMATTER.format(Math.round(val || 0));
 }
 
 export interface CodCalculation {

@@ -90,7 +90,7 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
@@ -130,7 +130,7 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {/* Hero Card Total Tagihan Gabungan */}
           <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-neutral-950 via-neutral-900 to-neutral-950 text-white shadow-lg border border-neutral-800 relative overflow-hidden">
-            <div className="absolute top-0 right-0 -mr-6 -mt-6 w-28 h-28 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
+            <div className="absolute top-0 right-0 -mr-6 -mt-6 w-28 h-28 bg-amber-500/10 rounded-full pointer-events-none" />
 
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <span className="text-[11px] uppercase tracking-wider font-bold text-amber-400 flex items-center gap-1.5">

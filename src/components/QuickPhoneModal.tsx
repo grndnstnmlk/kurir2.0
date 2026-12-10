@@ -80,7 +80,7 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200">
       <div
         className="bg-white text-[#080808] w-full max-w-md rounded-[28px] border border-[#e4e4e7] p-5 sm:p-6 shadow-2xl relative font-aspekta"
         onClick={(e) => e.stopPropagation()}

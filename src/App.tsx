@@ -106,21 +106,48 @@ const STORAGE_KEY_PACKAGES = 'kurir2_packages_v1';
 const STORAGE_KEY_SETTINGS = 'kurir2_settings_v1';
 const STORAGE_KEY_HISTORY = 'kurir2_history_v1';
 
+const stripInlinePhotoDataUrls = (pkgs: DeliveryPackage[]): DeliveryPackage[] =>
+  pkgs.map((p) =>
+    p.proofPhotoUrl && p.proofPhotoUrl.startsWith('data:')
+      ? { ...p, proofPhotoUrl: undefined }
+      : p
+  );
+
 const savePackagesToLocalStorageSafely = (pkgs: DeliveryPackage[]): void => {
   try {
-    localStorage.setItem(STORAGE_KEY_PACKAGES, JSON.stringify(pkgs));
-  } catch {
-    try {
-      const compact = pkgs.map((p) =>
-        p.proofPhotoUrl && p.proofPhotoUrl.startsWith('data:')
-          ? { ...p, proofPhotoUrl: undefined }
-          : p
-      );
-      localStorage.setItem(STORAGE_KEY_PACKAGES, JSON.stringify(compact));
-    } catch (e) {
-      console.error('Failed to save packages to localStorage', e);
+    // Selalu simpan tanpa foto base64 inline di localStorage agar tidak membekukan eMMC HP low-end
+    // (Foto lengkap tetap aman di IndexedDB photoCache & Supabase Storage URL)
+    localStorage.setItem(STORAGE_KEY_PACKAGES, JSON.stringify(stripInlinePhotoDataUrls(pkgs)));
+  } catch (e) {
+    console.error('Failed to save packages to localStorage', e);
+  }
+};
+
+const arePackageListsEquivalent = (a: DeliveryPackage[], b: DeliveryPackage[]): boolean => {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const pa = a[i];
+    const pb = b[i];
+    if (
+      pa.id !== pb.id ||
+      pa.status !== pb.status ||
+      pa.trackingNumber !== pb.trackingNumber ||
+      pa.codAmount !== pb.codAmount ||
+      pa.isCod !== pb.isCod ||
+      pa.recipientName !== pb.recipientName ||
+      pa.recipientPhone !== pb.recipientPhone ||
+      pa.areaOrStreet !== pb.areaOrStreet ||
+      pa.orderIndex !== pb.orderIndex ||
+      pa.lat !== pb.lat ||
+      pa.lng !== pb.lng ||
+      pa.proofPhotoUrl !== pb.proofPhotoUrl ||
+      pa.statusNotes !== pb.statusNotes
+    ) {
+      return false;
     }
   }
+  return true;
 };
 
 const jitterAroundReferencePin = (lat: number, lng: number, seedStr: string): [number, number] => {
@@ -147,8 +174,14 @@ const mergePackagesWithHouses = (
 
   let hasChange = carryoverResult.changed;
   let coordChanged = false;
+  const housesById = new Map<string, SavedHousePoint>();
+  for (const h of houses) {
+    housesById.set(h.id, h);
+  }
+
   const updated = workingPackages.map((p) => {
-    const match = findMatchingHouse(houses, p);
+    const directHouse = p.matchedHouseId ? housesById.get(p.matchedHouseId) : undefined;
+    const match = directHouse && isSameCustomer(directHouse, p) ? directHouse : findMatchingHouse(houses, p);
     const resolvedPhone = isMaskedPhone(p.recipientPhone)
       ? autoResolveUnmaskedPhone(p, houses, historyEntries, workingPackages)
       : undefined;
@@ -459,6 +492,13 @@ export function App() {
     historyRef.current = history;
   }, [history]);
 
+  const packagesRef = useRef<DeliveryPackage[]>(packages);
+  useEffect(() => {
+    packagesRef.current = packages;
+  }, [packages]);
+
+  const skipNextDebouncedCloudPushRef = useRef(false);
+
   // Muat arsip bawaan secara lazy di background agar tidak memperlambat tampilan awal di HP
   useEffect(() => {
     let cancelled = false;
@@ -485,17 +525,39 @@ export function App() {
 
   // Sinkronisasi Sesi Realtime Supabase (PC & iPhone otomatis tersambung)
   useEffect(() => {
+    let cancelled = false;
     let latestHouses: SavedHousePoint[] = getSavedHousePoints();
     let latestHistory: DailyHistoryEntry[] = historyRef.current;
+    let housesMergeTimer: number | null = null;
 
-    const applyHousesUpdate = (houses: SavedHousePoint[]) => {
+    const scheduleHousesMerge = (houses: SavedHousePoint[], immediate = false) => {
+      if (cancelled) return;
       latestHouses = houses;
       setSavedHouses(houses);
-      setPackages((prev) => mergePackagesWithHouses(prev, houses, latestHistory));
+
+      const runMerge = () => {
+        if (cancelled) return;
+        setPackages((prev) => mergePackagesWithHouses(prev, latestHouses, latestHistory));
+      };
+
+      if (housesMergeTimer !== null) {
+        window.clearTimeout(housesMergeTimer);
+        housesMergeTimer = null;
+      }
+
+      if (immediate) {
+        runMerge();
+      } else {
+        housesMergeTimer = window.setTimeout(() => {
+          housesMergeTimer = null;
+          runMerge();
+        }, 300);
+      }
     };
 
     // 1. Ambil sesi aktif terkini dari Supabase
     fetchSessionFromCloud(sessionId).then((res) => {
+      if (cancelled) return;
       hasLoadedInitialCloudSession.current = true;
       if (res.success && res.packages && res.packages.length > 0) {
         setPackages(mergePackagesWithHouses(res.packages, latestHouses, latestHistory));
@@ -504,6 +566,7 @@ export function App() {
 
     // 2. Ambil riwayat gabungan dari Supabase
     fetchHistoryFromCloud(sessionId).then((res) => {
+      if (cancelled) return;
       if (res.success && res.history && res.history.length > 0) {
         setHistory((prev) => {
           const map = new Map<string, DailyHistoryEntry>();
@@ -515,30 +578,43 @@ export function App() {
           latestHistory = mergedHist;
           return mergedHist;
         });
-        setPackages((prev) => mergePackagesWithHouses(prev, latestHouses, latestHistory));
+        scheduleHousesMerge(latestHouses, false);
       }
     });
 
     // 3. Isi foto rumah dari IndexedDB secara instan, lalu tarik update dari Supabase per batch ringan
     hydrateHousesWithCachedPhotos(latestHouses).then((hydrated) => {
-      applyHousesUpdate(hydrated);
+      if (!cancelled) {
+        scheduleHousesMerge(hydrated, false);
+      }
     });
 
-    fetchHousesFromSupabase(sessionId, applyHousesUpdate).then((res) => {
-      if (res.houses && res.houses.length > 0) {
-        applyHousesUpdate(res.houses);
+    fetchHousesFromSupabase(sessionId, (partialHouses) => {
+      if (!cancelled) {
+        latestHouses = partialHouses;
+        setSavedHouses(partialHouses);
+      }
+    }).then((res) => {
+      if (!cancelled && res.houses && res.houses.length > 0) {
+        scheduleHousesMerge(res.houses, true);
       }
     });
 
     // 4. Berlangganan Realtime Supabase (Paket & Pengaturan)
     const unsubscribe = subscribeToSessionRealtime(sessionId, (remotePkgs, remoteSettings) => {
+      if (cancelled) return;
       setPackages((curr) => {
-        if (JSON.stringify(curr) === JSON.stringify(remotePkgs)) return curr;
+        if (arePackageListsEquivalent(curr, remotePkgs)) return curr;
 
         // Smart merge: jika paket lokal baru saja diselesaikan / diretur di perangkat ini,
         // jangan biarkan status remote yang tertinggal menimpanya kembali ke pending
+        const localById = new Map<string, DeliveryPackage>();
+        for (const l of curr) {
+          localById.set(l.id, l);
+        }
+
         const merged = remotePkgs.map((rPkg) => {
-          const localPkg = curr.find((l) => l.id === rPkg.id);
+          const localPkg = localById.get(rPkg.id);
           if (!localPkg) return rPkg;
 
           if (
@@ -579,43 +655,83 @@ export function App() {
 
     // 5. Berlangganan Realtime Supabase untuk Titik Rumah (saved_houses)
     const unsubHouses = subscribeToSavedHousesRealtime(sessionId, () => {
-      fetchHousesFromSupabase(sessionId, applyHousesUpdate).then((res) => {
-        if (res.houses) {
-          applyHousesUpdate(res.houses);
+      fetchHousesFromSupabase(sessionId).then((res) => {
+        if (!cancelled && res.houses) {
+          scheduleHousesMerge(res.houses, false);
         }
       });
     });
 
     return () => {
+      cancelled = true;
+      if (housesMergeTimer !== null) {
+        window.clearTimeout(housesMergeTimer);
+      }
       unsubscribe();
       unsubHouses();
     };
   }, [sessionId]);
 
+  // Debounce penulisan localStorage agar storage eMMC HP Android low-end tidak tersendat setiap ketukan,
+  // sekaligus tetap flush instan saat tab ditutup / berpindah ke aplikasi lain
   useEffect(() => {
-    savePackagesToLocalStorageSafely(packages);
+    const timer = window.setTimeout(() => {
+      savePackagesToLocalStorageSafely(packages);
+    }, 350);
+    return () => window.clearTimeout(timer);
   }, [packages]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
-    } catch (e) {
-      console.error('Failed to save settings to localStorage', e);
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+      } catch (e) {
+        console.error('Failed to save settings to localStorage', e);
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
   }, [settings]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history));
-    } catch (e) {
-      console.error('Failed to save history to localStorage', e);
-    }
+    if (history.length === 0) return;
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history));
+      } catch (e) {
+        console.error('Failed to save history to localStorage', e);
+      }
+    }, 500);
+    return () => window.clearTimeout(timer);
   }, [history]);
+
+  useEffect(() => {
+    const flushLocalStorage = () => {
+      if (packagesRef.current.length > 0) {
+        savePackagesToLocalStorageSafely(packagesRef.current);
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushLocalStorage();
+      }
+    };
+    window.addEventListener('pagehide', flushLocalStorage);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', flushLocalStorage);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
 
   // Otomatis push update sesi ke cloud saat ada perubahan data di PC atau iPhone
   useEffect(() => {
     // Jangan push ke cloud sebelum data sesi awal dari cloud selesai ditarik (mencegah PC menimpa data iPhone)
     if (!hasLoadedInitialCloudSession.current) return;
+
+    if (skipNextDebouncedCloudPushRef.current) {
+      skipNextDebouncedCloudPushRef.current = false;
+      return;
+    }
 
     // Jangan biarkan tampilan arsip hari kemarin menimpa sesi aktif hari ini di cloud
     const activeDateCompact = ACTIVE_DELIVERY_DATE.replace(/-/g, '');
@@ -628,12 +744,12 @@ export function App() {
       );
     if (isPastArchiveBatch) return;
 
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       if (packages.length > 0) {
         pushSessionToCloud(sessionId, packages, settings);
       }
     }, 600);
-    return () => clearTimeout(timer);
+    return () => window.clearTimeout(timer);
   }, [packages, sessionId, settings]);
 
   // Special Admin URL access via hash (#admin) or query (?admin=1)
@@ -688,36 +804,34 @@ export function App() {
     returnReason?: string
   ) => {
     const now = new Date().toISOString();
-    let updatedList: DeliveryPackage[] = [];
-    setPackages((prev) => {
-      updatedList = prev.map((pkg) => {
-        if (pkg.id === id) {
-          const isMatchedAutoReturn = Boolean(findAutoReturnRule(pkg));
-          return {
-            ...pkg,
-            status,
-            statusNotes: notes !== undefined ? notes : pkg.statusNotes,
-            deliveredAt: status === 'delivered' ? now : undefined,
-            returnedAt: status === 'returned' ? now : undefined,
-            returnReason:
-              status === 'returned'
-                ? returnReason || notes || 'Permintaan Penerima (Retur Saja)'
-                : pkg.returnReason,
-            autoReturnBypassed:
-              status === 'pending' && isMatchedAutoReturn
-                ? true
-                : status === 'returned'
-                ? undefined
-                : pkg.autoReturnBypassed,
-          };
-        }
-        return pkg;
-      });
-      savePackagesToLocalStorageSafely(updatedList);
-      return updatedList;
+    const updatedList = packagesRef.current.map((pkg) => {
+      if (pkg.id === id) {
+        const isMatchedAutoReturn = Boolean(findAutoReturnRule(pkg));
+        return {
+          ...pkg,
+          status,
+          statusNotes: notes !== undefined ? notes : pkg.statusNotes,
+          deliveredAt: status === 'delivered' ? now : undefined,
+          returnedAt: status === 'returned' ? now : undefined,
+          returnReason:
+            status === 'returned'
+              ? returnReason || notes || 'Permintaan Penerima (Retur Saja)'
+              : pkg.returnReason,
+          autoReturnBypassed:
+            status === 'pending' && isMatchedAutoReturn
+              ? true
+              : status === 'returned'
+              ? undefined
+              : pkg.autoReturnBypassed,
+        };
+      }
+      return pkg;
     });
 
-    // Push seketika ke cloud database tanpa menunggu timer debounce
+    packagesRef.current = updatedList;
+    skipNextDebouncedCloudPushRef.current = true;
+    setPackages(updatedList);
+    // Push seketika ke cloud database tanpa double push
     pushSessionToCloud(sessionId, updatedList, settings);
   };
 
@@ -790,22 +904,20 @@ export function App() {
       setSavedHouses(updatedList);
 
       // Perbarui koordinat paket saat ini agar navigasi maps langsung akurat
-      setPackages((prev) => {
-        const next = prev.map((p) => {
-          if (p.id === pkg.id) {
-            return {
-              ...p,
-              lat: savedHouse.lat,
-              lng: savedHouse.lng,
-              areaOrStreet: savedHouse.areaOrStreet || p.areaOrStreet,
-              benchmark: savedHouse.benchmark || p.benchmark,
-            };
-          }
-          return p;
-        });
-        savePackagesToLocalStorageSafely(next);
-        return next;
+      const next = packagesRef.current.map((p) => {
+        if (p.id === pkg.id) {
+          return {
+            ...p,
+            lat: savedHouse.lat,
+            lng: savedHouse.lng,
+            areaOrStreet: savedHouse.areaOrStreet || p.areaOrStreet,
+            benchmark: savedHouse.benchmark || p.benchmark,
+          };
+        }
+        return p;
       });
+      packagesRef.current = next;
+      setPackages(next);
 
       return { success: true, accuracy: savedHouse.accuracyMeters };
     } catch (err: any) {
@@ -828,26 +940,25 @@ export function App() {
       const { savedHouse, updatedHouses } = await deliverWithHousePhoto(pkg, photoFile, undefined, sessionId);
       setSavedHouses(updatedHouses);
 
-      setPackages((prev) => {
-        const next = prev.map((p) => {
-          if (p.id === pkg.id) {
-            return {
-              ...p,
-              status: 'delivered' as PackageStatus,
-              deliveredAt: new Date().toISOString(),
-              lat: savedHouse.lat,
-              lng: savedHouse.lng,
-              areaOrStreet: savedHouse.areaOrStreet || p.areaOrStreet,
-              benchmark: savedHouse.benchmark || p.benchmark,
-              proofPhotoUrl: savedHouse.photoUrl || p.proofPhotoUrl,
-            };
-          }
-          return p;
-        });
-        pushSessionToCloud(sessionId, next, settings);
-        savePackagesToLocalStorageSafely(next);
-        return next;
+      const next = packagesRef.current.map((p) => {
+        if (p.id === pkg.id) {
+          return {
+            ...p,
+            status: 'delivered' as PackageStatus,
+            deliveredAt: new Date().toISOString(),
+            lat: savedHouse.lat,
+            lng: savedHouse.lng,
+            areaOrStreet: savedHouse.areaOrStreet || p.areaOrStreet,
+            benchmark: savedHouse.benchmark || p.benchmark,
+            proofPhotoUrl: savedHouse.photoUrl || p.proofPhotoUrl,
+          };
+        }
+        return p;
       });
+      packagesRef.current = next;
+      skipNextDebouncedCloudPushRef.current = true;
+      setPackages(next);
+      pushSessionToCloud(sessionId, next, settings);
 
       return { success: true };
     } catch (err: any) {
@@ -994,21 +1105,20 @@ export function App() {
     }
 
     // 3. Perbarui semua paket hari ini milik orang yang sama atau punya 4 digit akhir & nama sama
-    setPackages((prev) => {
-      const updated = prev.map((p) => {
-        if (p.id === pkgId) {
-          return targetWithPhone;
-        }
-        if (isMaskedPhone(p.recipientPhone) && isSamePackageRecipient(p, baseTarget)) {
-          return { ...p, recipientPhone: newPhone };
-        }
-        return p;
-      });
-      const finalMerged = mergePackagesWithHouses(updated, latestHouseList, history);
-      pushSessionToCloud(sessionId, finalMerged, settings);
-      savePackagesToLocalStorageSafely(finalMerged);
-      return finalMerged;
+    const updated = packagesRef.current.map((p) => {
+      if (p.id === pkgId) {
+        return targetWithPhone;
+      }
+      if (isMaskedPhone(p.recipientPhone) && isSamePackageRecipient(p, baseTarget)) {
+        return { ...p, recipientPhone: newPhone };
+      }
+      return p;
     });
+    const finalMerged = mergePackagesWithHouses(updated, latestHouseList, history);
+    packagesRef.current = finalMerged;
+    skipNextDebouncedCloudPushRef.current = true;
+    setPackages(finalMerged);
+    pushSessionToCloud(sessionId, finalMerged, settings);
 
     if (action === 'whatsapp' || action === 'whatsapp-no-fee' || action === 'sms') {
       const includeFee = action === 'whatsapp-no-fee' ? false : true;

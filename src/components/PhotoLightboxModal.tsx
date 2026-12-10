@@ -47,7 +47,7 @@ export const PhotoLightboxModal: React.FC<PhotoLightboxModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-60 bg-black/92 backdrop-blur-md flex flex-col items-center justify-center p-3 sm:p-5 select-none animate-in fade-in duration-200"
+      className="fixed inset-0 z-60 bg-black/92 flex flex-col items-center justify-center p-3 sm:p-5 select-none animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div

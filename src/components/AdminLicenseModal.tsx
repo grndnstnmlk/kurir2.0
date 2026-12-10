@@ -216,7 +216,7 @@ Aplikasi akan otomatis menyusun rute tanpa bolak-balik & scan resi via kamera. S
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-md overflow-y-auto font-aspekta">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 overflow-y-auto font-aspekta">
       <div className="bg-[#fafafa] rounded-[32px] w-full max-w-xl shadow-2xl border border-[#e4e4e7] overflow-hidden my-auto max-h-[92vh] flex flex-col text-[#222222]">
 
         {/* Header */}

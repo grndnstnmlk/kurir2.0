@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Calculator,
   Check,
@@ -98,36 +98,60 @@ export const CodSummaryView: React.FC<CodSummaryViewProps> = ({
     }
   }, [cashCounts]);
 
-  const codPackages = packages.filter((p) => p.isCod);
-  const activeCodPackages = codPackages.filter((p) => p.status !== 'returned');
-  const deliveredCod = codPackages.filter((p) => p.status === 'delivered');
-  const pendingCod = codPackages.filter((p) => p.status === 'pending' || p.status === 'rescheduled');
+  const {
+    activeCodPackages,
+    deliveredCod,
+    totalCollected,
+    totalPending,
+    totalActiveCodBase,
+    totalDeliveredCourierFees,
+    feeBreakdownRows,
+    totalTargetCourierFees,
+    remainingCourierFees,
+    totalBilledDelivered,
+    totalBilledActiveTarget,
+  } = useMemo(() => {
+    const codPkgs = packages.filter((p) => p.isCod);
+    const activeCod = codPkgs.filter((p) => p.status !== 'returned');
+    const delCod = codPkgs.filter((p) => p.status === 'delivered');
+    const pendCod = codPkgs.filter((p) => p.status === 'pending' || p.status === 'rescheduled');
 
-  // 1. Setoran ke Kantor J&T (Harga Asli Paket Tanpa Biaya Tambahan Kurir)
-  const totalCollected = deliveredCod.reduce((sum, p) => sum + p.codAmount, 0);
-  const totalPending = pendingCod.reduce((sum, p) => sum + p.codAmount, 0);
-  const totalActiveCodBase = activeCodPackages.reduce((sum, p) => sum + p.codAmount, 0);
+    const collected = delCod.reduce((sum, p) => sum + p.codAmount, 0);
+    const pending = pendCod.reduce((sum, p) => sum + p.codAmount, 0);
+    const activeBase = activeCod.reduce((sum, p) => sum + p.codAmount, 0);
 
-  // 2. Pendapatan Tambahan Biaya Pengantaran Kurir (10% Dibulatkan ke Ribuan, 1x per penerima, maks Rp 9.000)
-  const totalDeliveredCourierFees = deliveredCod.reduce(
-    (sum, p) => sum + calculatePackageCodFee(p, packages).courierFee,
-    0
-  );
-  const feeBreakdownRows = activeCodPackages
-    .map((p) => ({
-      pkg: p,
-      calc: calculatePackageCodFee(p, packages),
-    }))
-    .filter((item) => item.calc.courierFee > 0);
-  const totalTargetCourierFees = feeBreakdownRows.reduce(
-    (sum, item) => sum + item.calc.courierFee,
-    0
-  );
-  const remainingCourierFees = Math.max(0, totalTargetCourierFees - totalDeliveredCourierFees);
+    const calcById = new Map<string, ReturnType<typeof calculatePackageCodFee>>();
+    for (const p of activeCod) {
+      calcById.set(p.id, calculatePackageCodFee(p, packages));
+    }
 
-  // 3. Total Fisik Tagihan yang Ditarik dari Pembeli (Setoran J&T + Ongkir Kurir)
-  const totalBilledDelivered = totalCollected + totalDeliveredCourierFees;
-  const totalBilledActiveTarget = totalActiveCodBase + totalTargetCourierFees;
+    const delFees = delCod.reduce(
+      (sum, p) => sum + (calcById.get(p.id)?.courierFee ?? calculatePackageCodFee(p, packages).courierFee),
+      0
+    );
+    const rows = activeCod
+      .map((p) => ({
+        pkg: p,
+        calc: calcById.get(p.id)!,
+      }))
+      .filter((item) => item.calc.courierFee > 0);
+    const targetFees = rows.reduce((sum, item) => sum + item.calc.courierFee, 0);
+    const remFees = Math.max(0, targetFees - delFees);
+
+    return {
+      activeCodPackages: activeCod,
+      deliveredCod: delCod,
+      totalCollected: collected,
+      totalPending: pending,
+      totalActiveCodBase: activeBase,
+      totalDeliveredCourierFees: delFees,
+      feeBreakdownRows: rows,
+      totalTargetCourierFees: targetFees,
+      remainingCourierFees: remFees,
+      totalBilledDelivered: collected + delFees,
+      totalBilledActiveTarget: activeBase + targetFees,
+    };
+  }, [packages]);
 
   const physicalCashTotal = Object.entries(cashCounts).reduce(
     (sum, [denom, count]) => sum + Number(denom) * (count || 0),
@@ -463,7 +487,7 @@ Terima kasih 🙏 (Laporan via Kurir 2.0)`;
 
         {/* Feedback Notifikasi Simpan */}
         {saveSuccessMsg && (
-          <div className="p-3 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-950 text-xs font-bold flex items-center gap-2 animate-bounce">
+          <div className="p-3 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-950 text-xs font-bold flex items-center gap-2">
             <Check className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{saveSuccessMsg}</span>
           </div>

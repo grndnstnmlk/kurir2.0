@@ -173,7 +173,7 @@ export const SaveHouseModal: React.FC<SaveHouseModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto font-aspekta">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 overflow-y-auto font-aspekta">
       <div className="bg-[#fafafa] rounded-[32px] w-full max-w-lg shadow-2xl border border-[#e4e4e7] overflow-hidden my-auto max-h-[92vh] flex flex-col text-[#222222]">
         
         {/* Header */}
@@ -288,7 +288,7 @@ export const SaveHouseModal: React.FC<SaveHouseModalProps> = ({
                   alt="Foto Rumah"
                   className="w-full h-full object-cover max-h-52"
                 />
-                <label className="absolute bottom-2.5 right-2.5 bg-black/75 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-[10px] font-bold cursor-pointer hover:bg-black transition flex items-center gap-1">
+                <label className="absolute bottom-2.5 right-2.5 bg-black/75 text-white px-3 py-1.5 rounded-full text-[10px] font-bold cursor-pointer hover:bg-black transition flex items-center gap-1">
                   <Camera className="w-3 h-3" />
                   <span>Ganti Foto</span>
                   <input

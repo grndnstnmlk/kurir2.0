@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Home,
   Search,
@@ -59,6 +59,7 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedArea, setSelectedArea] = useState<string>('all');
+  const [visibleCount, setVisibleCount] = useState(30);
   const [zoomedPhoto, setZoomedPhoto] = useState<PhotoLightboxData | null>(null);
   const [isPinningSpot, setIsPinningSpot] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -77,6 +78,45 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
       onRefreshHousesRef.current().catch(() => {});
     }
   }, [isOpen]);
+
+  const { base64PhotoCount, storagePhotoCount, areas } = useMemo(() => {
+    let base64Cnt = 0;
+    let storageCnt = 0;
+    const areaSet = new Set<string>();
+    for (const h of houses) {
+      if (isDataImageUrl(h.photoUrl)) base64Cnt++;
+      else if (isStoragePhotoUrl(h.photoUrl)) storageCnt++;
+      if (h.areaOrStreet && h.areaOrStreet.trim().length > 0) {
+        areaSet.add(h.areaOrStreet);
+      }
+    }
+    return {
+      base64PhotoCount: base64Cnt,
+      storagePhotoCount: storageCnt,
+      areas: Array.from(areaSet),
+    };
+  }, [houses]);
+
+  const filteredHouses = useMemo(() => {
+    if (!isOpen) return [];
+    const q = searchQuery.toLowerCase().trim();
+    const selArea = selectedArea.toLowerCase();
+    return houses.filter((h) => {
+      const matchesSearch =
+        !q ||
+        h.recipientName.toLowerCase().includes(q) ||
+        (h.aliases && h.aliases.some((a) => a.toLowerCase().includes(q))) ||
+        h.fullAddress.toLowerCase().includes(q) ||
+        h.benchmark.toLowerCase().includes(q) ||
+        (h.recipientPhone && h.recipientPhone.includes(q)) ||
+        (h.notes && h.notes.toLowerCase().includes(q));
+
+      const matchesArea =
+        selectedArea === 'all' || h.areaOrStreet.toLowerCase().includes(selArea);
+
+      return matchesSearch && matchesArea;
+    });
+  }, [isOpen, houses, searchQuery, selectedArea]);
 
   if (!isOpen) return null;
 
@@ -109,9 +149,6 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
       alert(res.error || 'Gagal mengunci GPS. Pastikan izin lokasi HP aktif.');
     }
   };
-
-  const base64PhotoCount = houses.filter((h) => isDataImageUrl(h.photoUrl)).length;
-  const storagePhotoCount = houses.filter((h) => isStoragePhotoUrl(h.photoUrl)).length;
 
   const handleMigrateToStorage = async () => {
     if (!onMigratePhotosToStorage || isMigrating || base64PhotoCount === 0) return;
@@ -155,32 +192,6 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
     }
   };
 
-  // Extract unique areas/dusuns
-  const areas = Array.from(
-    new Set(
-      houses
-        .map((h) => h.areaOrStreet)
-        .filter((a) => a && a.trim().length > 0)
-    )
-  );
-
-  const filteredHouses = houses.filter((h) => {
-    const q = searchQuery.toLowerCase();
-    const matchesSearch =
-      h.recipientName.toLowerCase().includes(q) ||
-      (h.aliases && h.aliases.some((a) => a.toLowerCase().includes(q))) ||
-      h.fullAddress.toLowerCase().includes(q) ||
-      h.benchmark.toLowerCase().includes(q) ||
-      (h.recipientPhone && h.recipientPhone.includes(q)) ||
-      (h.notes && h.notes.toLowerCase().includes(q));
-
-    const matchesArea =
-      selectedArea === 'all' ||
-      h.areaOrStreet.toLowerCase().includes(selectedArea.toLowerCase());
-
-    return matchesSearch && matchesArea;
-  });
-
   const handleOpenWhatsApp = (phone: string, name: string) => {
     let clean = phone.replace(/\D/g, '');
     if (clean.startsWith('08')) {
@@ -191,7 +202,7 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto font-aspekta">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 overflow-y-auto font-aspekta">
       <div className="bg-[#fafafa] rounded-[32px] w-full max-w-2xl shadow-2xl border border-[#e4e4e7] overflow-hidden my-auto max-h-[92vh] flex flex-col text-[#222222]">
         
         {/* Header */}
@@ -261,7 +272,10 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
               type="text"
               placeholder="Cari nama pelanggan, alamat, patokan warna rumah, atau no HP..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setVisibleCount(30);
+              }}
               className="w-full bg-[#f4f4f5] border border-[#e4e4e7] rounded-full pl-10 pr-4 py-2.5 text-xs text-[#080808] focus:outline-none focus:border-black"
             />
           </div>
@@ -269,7 +283,10 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
           {/* Area Chips */}
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 text-xs">
             <button
-              onClick={() => setSelectedArea('all')}
+              onClick={() => {
+                setSelectedArea('all');
+                setVisibleCount(30);
+              }}
               className={`px-3 py-1 rounded-full whitespace-nowrap transition cursor-pointer text-[11px] font-semibold ${
                 selectedArea === 'all'
                   ? 'bg-[#080808] text-white shadow-xs'
@@ -282,7 +299,10 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
             {areas.map((area) => (
               <button
                 key={area}
-                onClick={() => setSelectedArea(area)}
+                onClick={() => {
+                  setSelectedArea(area);
+                  setVisibleCount(30);
+                }}
                 className={`px-3 py-1 rounded-full whitespace-nowrap transition cursor-pointer text-[11px] font-semibold ${
                   selectedArea === area
                     ? 'bg-[#080808] text-white shadow-xs'
@@ -419,13 +439,13 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
               </button>
             </div>
           ) : (
-            filteredHouses.map((house) => {
+            filteredHouses.slice(0, visibleCount).map((house) => {
               const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${house.lat},${house.lng}`;
 
               return (
                 <div
                   key={house.id}
-                  className="bg-white p-4 sm:p-5 rounded-[24px] border border-[#e4e4e7] shadow-subtle hover:border-black/30 transition-all space-y-3"
+                  className="route-card-opt bg-white p-4 sm:p-5 rounded-[24px] border border-[#e4e4e7] shadow-subtle hover:border-black/30 transition-colors space-y-3"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     
@@ -450,6 +470,8 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
                           <img
                             src={house.photoUrl}
                             alt={house.recipientName}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                           <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white">
@@ -564,6 +586,15 @@ export const SavedHousesModal: React.FC<SavedHousesModalProps> = ({
                 </div>
               );
             })
+          )}
+          {filteredHouses.length > visibleCount && (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((c) => c + 30)}
+              className="w-full py-3 rounded-2xl bg-white hover:bg-[#f4f4f5] border border-[#e4e4e7] text-xs font-bold text-[#080808] cursor-pointer active:scale-98 transition shadow-2xs"
+            >
+              Muat 30 Rumah Berikutnya (Sisa {filteredHouses.length - visibleCount} rumah)
+            </button>
           )}
         </div>
 

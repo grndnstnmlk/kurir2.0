@@ -1,0 +1,19 @@
+{
+  "name": "Kurir 2.0 — Asisten Rute J&T Branta",
+  "short_name": "Kurir 2.0",
+  "description": "Asisten pengantaran paket, peta titik rumah, dan rekonsiliasi COD untuk Sprinter J&T Branta Pamekasan.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

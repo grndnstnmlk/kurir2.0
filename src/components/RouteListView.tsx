@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Navigation,
   MessageCircle,
@@ -85,6 +85,8 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
   const [codDetailTargetPkg, setCodDetailTargetPkg] = useState<DeliveryPackage | null>(null);
   const [copiedResi, setCopiedResi] = useState<string | null>(null);
   const [zoomedPhoto, setZoomedPhoto] = useState<PhotoLightboxData | null>(null);
+  const [expandedAreas, setExpandedAreas] = useState<Record<string, boolean>>({});
+  const [visibleSequenceCount, setVisibleSequenceCount] = useState(30);
 
   const handleCopyResi = (resi: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -172,25 +174,84 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
     window.location.href = `tel:${pkg.recipientPhone}`;
   };
 
-  const filteredPackages = packages.filter((p) => {
-    if (filter === 'all') return true;
-    if (filter === 'pending') return p.status === 'pending';
-    if (filter === 'delivered') return p.status === 'delivered';
-    if (filter === 'problem') return p.status === 'rescheduled' || p.status === 'failed';
-    if (filter === 'returned') return p.status === 'returned';
-    return true;
-  });
+  const housesById = useMemo(() => {
+    const map = new Map<string, SavedHousePoint>();
+    for (const h of savedHouses) {
+      map.set(h.id, h);
+    }
+    return map;
+  }, [savedHouses]);
+
+  const indexById = useMemo(() => {
+    const map = new Map<string, number>();
+    packages.forEach((p, idx) => map.set(p.id, idx));
+    return map;
+  }, [packages]);
+
+  const statusCounts = useMemo(() => {
+    let pending = 0;
+    let delivered = 0;
+    let problem = 0;
+    let returned = 0;
+    for (const p of packages) {
+      if (p.status === 'pending') pending++;
+      else if (p.status === 'delivered') delivered++;
+      else if (p.status === 'rescheduled' || p.status === 'failed') problem++;
+      else if (p.status === 'returned') returned++;
+    }
+    return { pending, delivered, problem, returned };
+  }, [packages]);
+
+  const filteredPackages = useMemo(
+    () =>
+      packages.filter((p) => {
+        if (filter === 'all') return true;
+        if (filter === 'pending') return p.status === 'pending';
+        if (filter === 'delivered') return p.status === 'delivered';
+        if (filter === 'problem') return p.status === 'rescheduled' || p.status === 'failed';
+        if (filter === 'returned') return p.status === 'returned';
+        return true;
+      }),
+    [packages, filter]
+  );
+
+  const groupedAreas = useMemo(() => groupPackagesByArea(filteredPackages), [filteredPackages]);
+
+  const isAreaExpanded = (areaName: string, areaIdx: number) => {
+    if (expandedAreas[areaName] !== undefined) return expandedAreas[areaName];
+    // Secara default, buka semua jika paket sedikit (<=20), atau buka 2 area teratas agar HP RAM 3GB sangat ringan
+    return filteredPackages.length <= 20 || areaIdx < 2;
+  };
+
+  const toggleAreaExpanded = (areaName: string, currentlyExpanded: boolean) => {
+    setExpandedAreas((prev) => ({ ...prev, [areaName]: !currentlyExpanded }));
+  };
+
+  const allAreasExpanded =
+    groupedAreas.length > 0 && groupedAreas.every((g, idx) => isAreaExpanded(g.areaName, idx));
+
+  const handleToggleAllAreas = () => {
+    const nextState: Record<string, boolean> = {};
+    const target = !allAreasExpanded;
+    for (const g of groupedAreas) {
+      nextState[g.areaName] = target;
+    }
+    setExpandedAreas(nextState);
+  };
 
   const renderPackageCard = (pkg: DeliveryPackage) => {
-    const originalIndex = packages.findIndex((p) => p.id === pkg.id);
+    const originalIndex = indexById.get(pkg.id) ?? -1;
     const isDelivered = pkg.status === 'delivered';
     const isReturned = pkg.status === 'returned';
     const isProblem = pkg.status === 'rescheduled' || pkg.status === 'failed';
     const prevPkg = originalIndex > 0 ? packages[originalIndex - 1] : null;
     const legInfo = getStopLegInfo(pkg, prevPkg, dropPointLat, dropPointLng);
-    const matchingHouse = savedHouses ? findMatchingHouse(savedHouses, pkg) : undefined;
+    const matchingHouse =
+      (pkg.matchedHouseId ? housesById.get(pkg.matchedHouseId) : undefined) ||
+      (savedHouses.length > 0 ? findMatchingHouse(savedHouses, pkg) : undefined);
     const isCustomerMatch = matchingHouse ? isSameCustomer(matchingHouse, pkg) : false;
-    const houseCandidates = !matchingHouse ? findHouseCandidates(savedHouses, pkg, 1) : [];
+    const houseCandidates =
+      !matchingHouse && savedHouses.length > 0 ? findHouseCandidates(savedHouses, pkg, 1) : [];
     const pkgPhotoUrl =
       pkg.proofPhotoUrl ||
       (matchingHouse?.photoUrl && isCustomerMatch
@@ -200,7 +261,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
     return (
       <div
         key={pkg.id}
-        className={`rounded-[28px] p-4 sm:p-5 transition-all shadow-subtle border ${
+        className={`route-card-opt rounded-[28px] p-4 sm:p-5 transition-colors shadow-subtle border ${
           isDelivered
             ? 'bg-[#fafafa] opacity-60 border-[#e4e4e7]'
             : isReturned
@@ -239,6 +300,8 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                 <img
                   src={pkgPhotoUrl}
                   alt="Foto Rumah"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition"
                 />
               </div>
@@ -674,8 +737,6 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
     );
   };
 
-  const groupedAreas = groupPackagesByArea(filteredPackages);
-
   return (
     <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-4 font-aspekta bg-[#fafafa]">
       {/* Input kamera tersembunyi untuk foto rumah */}
@@ -731,10 +792,13 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
               : 'bg-[#f4f4f5] text-[#222222] hover:bg-[#e4e4e7]'
           }`}
         >
-          Belum Diantar ({packages.filter((p) => p.status === 'pending').length})
+          Belum Diantar ({statusCounts.pending})
         </button>
         <button
-          onClick={() => setFilter('all')}
+          onClick={() => {
+            setFilter('all');
+            setVisibleSequenceCount(30);
+          }}
           className={`px-4 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer ${
             filter === 'all'
               ? 'bg-[#292929] text-[#fafafa]'
@@ -744,34 +808,43 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
           Semua ({packages.length})
         </button>
         <button
-          onClick={() => setFilter('delivered')}
+          onClick={() => {
+            setFilter('delivered');
+            setVisibleSequenceCount(30);
+          }}
           className={`px-4 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer ${
             filter === 'delivered'
               ? 'bg-[#292929] text-[#fafafa]'
               : 'bg-[#f4f4f5] text-[#222222] hover:bg-[#e4e4e7]'
           }`}
         >
-          Terkirim ({packages.filter((p) => p.status === 'delivered').length})
+          Terkirim ({statusCounts.delivered})
         </button>
         <button
-          onClick={() => setFilter('problem')}
+          onClick={() => {
+            setFilter('problem');
+            setVisibleSequenceCount(30);
+          }}
           className={`px-4 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer ${
             filter === 'problem'
               ? 'bg-[#292929] text-[#fafafa]'
               : 'bg-[#f4f4f5] text-[#222222] hover:bg-[#e4e4e7]'
           }`}
         >
-          Kendala ({packages.filter((p) => p.status === 'rescheduled' || p.status === 'failed').length})
+          Kendala ({statusCounts.problem})
         </button>
         <button
-          onClick={() => setFilter('returned')}
+          onClick={() => {
+            setFilter('returned');
+            setVisibleSequenceCount(30);
+          }}
           className={`px-4 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer ${
             filter === 'returned'
               ? 'bg-red-600 text-white font-bold'
               : 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200'
           }`}
         >
-          Retur ({packages.filter((p) => p.status === 'returned').length})
+          Retur ({statusCounts.returned})
         </button>
       </div>
 
@@ -787,14 +860,31 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
 
       {/* Mode 1: Kelompok per Area / Dusun (Bawa Sekaligus dari Motor) */}
       {groupMode === 'area' && (
-        <div className="space-y-6">
-          {groupedAreas.map((group) => {
+        <div className="space-y-4">
+          {groupedAreas.length > 2 && (
+            <div className="flex items-center justify-between text-[11px] text-[#696969] px-1">
+              <span>⚡ Mode hemat RAM: ketuk header area untuk buka/lipat daftar paket</span>
+              <button
+                type="button"
+                onClick={handleToggleAllAreas}
+                className="font-bold text-[#080808] bg-white hover:bg-[#f4f4f5] border border-[#e4e4e7] px-3 py-1 rounded-full cursor-pointer transition active:scale-95 shrink-0"
+              >
+                {allAreasExpanded ? 'Lipat Semua' : `Buka Semua (${groupedAreas.length} Area)`}
+              </button>
+            </div>
+          )}
+
+          {groupedAreas.map((group, areaIdx) => {
             const firstPkg = group.packages[0];
             const corridor = getAreaCorridorInfo(group.areaName, firstPkg?.lat, firstPkg?.lng);
+            const expanded = isAreaExpanded(group.areaName, areaIdx);
             return (
             <div key={group.areaName} className="space-y-3">
               {/* Area Batch Header Card */}
-              <div className="bg-gradient-to-r from-neutral-900 to-neutral-800 text-white rounded-[24px] p-4 sm:p-5 shadow-md border border-neutral-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div
+                onClick={() => toggleAreaExpanded(group.areaName, expanded)}
+                className="bg-neutral-900 text-white rounded-[24px] p-4 sm:p-5 shadow-md border border-neutral-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer select-none active:scale-[0.99] transition"
+              >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-base sm:text-lg font-bold tracking-tight">
@@ -819,7 +909,10 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                     )}
                   </div>
                   <p className="text-xs text-neutral-300">
-                    🎒 <strong>Bawa Sekaligus:</strong> Parkir motor di area ini, ambil {group.totalPackages} paket di bawah ini ke tas kurir agar hemat waktu tanpa bolak-balik.
+                    🎒 <strong>Bawa Sekaligus:</strong>{' '}
+                    {expanded
+                      ? `Ambil ${group.totalPackages} paket di bawah ini ke tas kurir agar hemat waktu.`
+                      : `Ketuk untuk melihat ${group.totalPackages} paket di area ini.`}
                   </p>
                 </div>
 
@@ -831,7 +924,9 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                   )}
                   {group.pendingCount > 0 && (
                     <button
-                      onClick={() => {
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
                         if (
                           confirm(
                             `Tandai semua (${group.pendingCount}) paket pending di area "${group.areaName}" sebagai terkirim?`
@@ -850,23 +945,37 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                       <span>Selesaikan Area ({group.pendingCount})</span>
                     </button>
                   )}
+                  <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white shrink-0">
+                    {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </span>
                 </div>
               </div>
 
-              {/* Paket-Paket di Dalam Area Ini */}
-              <div className="space-y-3 sm:pl-3 border-l-0 sm:border-l-2 sm:border-neutral-200">
-                {group.packages.map((pkg) => renderPackageCard(pkg))}
-              </div>
+              {/* Paket-Paket di Dalam Area Ini (Hanya dirender saat area dibuka agar sangat ringan di Android) */}
+              {expanded && (
+                <div className="space-y-3 sm:pl-3 border-l-0 sm:border-l-2 sm:border-neutral-200">
+                  {group.packages.map((pkg) => renderPackageCard(pkg))}
+                </div>
+              )}
             </div>
             );
           })}
         </div>
       )}
 
-      {/* Mode 2: Urutan Stop Linear 1..36 */}
+      {/* Mode 2: Urutan Stop Linear (Render bertahap agar ringan di RAM 3GB) */}
       {groupMode === 'sequence' && (
         <div className="space-y-3.5">
-          {filteredPackages.map((pkg) => renderPackageCard(pkg))}
+          {filteredPackages.slice(0, visibleSequenceCount).map((pkg) => renderPackageCard(pkg))}
+          {filteredPackages.length > visibleSequenceCount && (
+            <button
+              type="button"
+              onClick={() => setVisibleSequenceCount((c) => c + 30)}
+              className="w-full py-3 rounded-2xl bg-white hover:bg-[#f4f4f5] border border-[#e4e4e7] text-xs font-bold text-[#080808] cursor-pointer active:scale-98 transition shadow-2xs"
+            >
+              Muat 30 Stop Berikutnya (Sisa {filteredPackages.length - visibleSequenceCount} paket)
+            </button>
+          )}
         </div>
       )}
 

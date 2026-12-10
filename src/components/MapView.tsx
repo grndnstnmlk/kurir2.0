@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import type { DeliveryPackage, CourierSettings, SavedHousePoint } from '../types';
 import {
@@ -16,6 +16,14 @@ interface MapViewProps {
   savedHouses?: SavedHousePoint[];
 }
 
+const escapeHtml = (value?: string): string =>
+  (value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 export const MapView: React.FC<MapViewProps> = ({
   packages,
   settings,
@@ -25,14 +33,36 @@ export const MapView: React.FC<MapViewProps> = ({
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const routeLineRef = useRef<L.Polyline | null>(null);
+  const [showAllSavedHouses, setShowAllSavedHouses] = useState(false);
 
-  const totalDist = calculateTotalRouteDistanceKm(
-    settings.dropPointLat,
-    settings.dropPointLng,
-    packages
+  const totalDist = useMemo(
+    () =>
+      calculateTotalRouteDistanceKm(
+        settings.dropPointLat,
+        settings.dropPointLng,
+        packages
+      ),
+    [settings.dropPointLat, settings.dropPointLng, packages]
   );
-  const pendingCount = packages.filter((p) => p.status === 'pending').length;
-  const estTime = calculateEstimatedTravelTime(totalDist, pendingCount);
+  const pendingCount = useMemo(
+    () => packages.filter((p) => p.status === 'pending').length,
+    [packages]
+  );
+  const estTime = useMemo(
+    () => calculateEstimatedTravelTime(totalDist, pendingCount),
+    [totalDist, pendingCount]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+        markersLayerRef.current = null;
+        routeLineRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!mapContainerRef.current) return;
@@ -42,6 +72,7 @@ export const MapView: React.FC<MapViewProps> = ({
         center: [settings.dropPointLat, settings.dropPointLng],
         zoom: 14,
         zoomControl: false,
+        preferCanvas: true,
       });
 
       // OpenStreetMap Official Free Tile Server (Tanpa perlu API key apapun)
@@ -61,8 +92,8 @@ export const MapView: React.FC<MapViewProps> = ({
     if (!map || !markersLayer) return;
 
     // Refresh ukuran peta agar tile termuat sempurna seketika
-    setTimeout(() => {
-      map.invalidateSize();
+    const invalidateTimer = window.setTimeout(() => {
+      mapInstanceRef.current?.invalidateSize();
     }, 200);
 
     markersLayer.clearLayers();
@@ -90,8 +121,8 @@ export const MapView: React.FC<MapViewProps> = ({
       icon: dpIcon,
     }).bindPopup(`
       <div style="font-family: system-ui, sans-serif; padding: 4px; color: #222222;">
-        <b style="color: #080808; font-size: 14px;">🏢 ${settings.dropPointName}</b>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #696969;">${settings.dropPointAddress}</p>
+        <b style="color: #080808; font-size: 14px;">🏢 ${escapeHtml(settings.dropPointName)}</b>
+        <p style="margin: 4px 0 0; font-size: 12px; color: #696969;">${escapeHtml(settings.dropPointAddress)}</p>
         <div style="margin-top: 6px; font-size: 11px; background: #f4f4f5; color: #080808; padding: 2px 10px; border-radius: 999px; display: inline-block; font-weight: 600;">
           Gudang Asal
         </div>
@@ -125,10 +156,10 @@ export const MapView: React.FC<MapViewProps> = ({
             <span style="background: ${bgColor}; color: white; font-weight: 600; font-size: 11px; padding: 2px 8px; border-radius: 999px;">
               STOP #${pkg.orderIndex}
             </span>
-            <span style="font-size: 10px; color: #696969;">${pkg.trackingNumber}</span>
+            <span style="font-size: 10px; color: #696969;">${escapeHtml(pkg.trackingNumber)}</span>
           </div>
-          <b style="font-size: 14px; color: #080808;">${pkg.recipientName}</b>
-          <p style="margin: 4px 0 2px; font-size: 12px; color: #696969; line-height: 1.3;">${pkg.fullAddress}</p>
+          <b style="font-size: 14px; color: #080808;">${escapeHtml(pkg.recipientName)}</b>
+          <p style="margin: 4px 0 2px; font-size: 12px; color: #696969; line-height: 1.3;">${escapeHtml(pkg.fullAddress)}</p>
           ${(() => {
             if (!pkg.isCod) {
               return `<div style="background: #f4f4f5; color: #696969; font-weight: 500; font-size: 11px; padding: 2px 8px; border-radius: 999px; margin: 6px 0;">
@@ -153,8 +184,8 @@ export const MapView: React.FC<MapViewProps> = ({
       latLngs.push([pkg.lat, pkg.lng]);
     });
 
-    // Saved Customer House Markers (🏡 Amber Icon)
-    if (savedHouses && savedHouses.length > 0) {
+    // Saved Customer House Markers (🏡 Amber Icon — hanya dimuat saat diaktifkan agar hemat RAM di HP low-end)
+    if (showAllSavedHouses && savedHouses && savedHouses.length > 0) {
       savedHouses.forEach((house) => {
         const houseIcon = L.divIcon({
           className: 'custom-house-marker',
@@ -171,11 +202,11 @@ export const MapView: React.FC<MapViewProps> = ({
           icon: houseIcon,
         }).bindPopup(`
           <div style="font-family: system-ui, sans-serif; padding: 4px; min-width: 170px; color: #222222;">
-            ${house.photoUrl ? `<img src="${house.photoUrl}" style="width: 100%; height: 95px; object-fit: cover; border-radius: 12px; margin-bottom: 6px; border: 1px solid #e4e4e7;" />` : ''}
-            <b style="color: #080808; font-size: 13px;">🏡 ${house.recipientName}</b>
-            <p style="margin: 2px 0 0; font-size: 11px; color: #696969;">${house.areaOrStreet}</p>
-            ${house.benchmark ? `<div style="margin-top: 5px; font-size: 11px; background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 8px;"><b>Patokan:</b> ${house.benchmark}</div>` : ''}
-            ${house.notes ? `<p style="margin-top: 4px; font-size: 10px; color: #696969; font-style: italic;">"${house.notes}"</p>` : ''}
+            ${house.photoUrl ? `<img src="${escapeHtml(house.photoUrl)}" loading="lazy" decoding="async" style="width: 100%; height: 95px; object-fit: cover; border-radius: 12px; margin-bottom: 6px; border: 1px solid #e4e4e7;" />` : ''}
+            <b style="color: #080808; font-size: 13px;">🏡 ${escapeHtml(house.recipientName)}</b>
+            <p style="margin: 2px 0 0; font-size: 11px; color: #696969;">${escapeHtml(house.areaOrStreet)}</p>
+            ${house.benchmark ? `<div style="margin-top: 5px; font-size: 11px; background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 8px;"><b>Patokan:</b> ${escapeHtml(house.benchmark)}</div>` : ''}
+            ${house.notes ? `<p style="margin-top: 4px; font-size: 10px; color: #696969; font-style: italic;">"${escapeHtml(house.notes)}"</p>` : ''}
             <div style="margin-top: 8px;">
               <a href="https://www.google.com/maps/dir/?api=1&destination=${house.lat},${house.lng}" target="_blank" style="display: block; text-align: center; background: #080808; color: #ffffff; padding: 5px 10px; border-radius: 999px; text-decoration: none; font-size: 11px; font-weight: bold;">
                 Buka di Google Maps 🧭
@@ -200,7 +231,11 @@ export const MapView: React.FC<MapViewProps> = ({
       const bounds = L.latLngBounds(latLngs);
       map.fitBounds(bounds, { padding: [40, 40] });
     }
-  }, [packages, settings, savedHouses]);
+
+    return () => {
+      window.clearTimeout(invalidateTimer);
+    };
+  }, [packages, settings, savedHouses, showAllSavedHouses]);
 
   const handleCenterMap = () => {
     if (!mapInstanceRef.current) return;
@@ -219,7 +254,7 @@ export const MapView: React.FC<MapViewProps> = ({
     <div className="relative w-full h-[calc(100vh-190px)] min-h-[480px]">
       {/* Floating Route Efficiency Banner at Top */}
       <div className="absolute top-4 left-4 right-4 z-10 flex justify-center pointer-events-none">
-        <div className="bg-[#ffffff]/95 backdrop-blur-md border border-[#e4e4e7] rounded-full px-4 py-2 shadow-subtle flex items-center gap-2 text-xs font-semibold text-[#080808] pointer-events-auto">
+        <div className="bg-white/95 border border-[#e4e4e7] rounded-full px-4 py-2 shadow-subtle flex items-center gap-2 text-xs font-semibold text-[#080808] pointer-events-auto">
           <span className="text-blue-600">📍 {totalDist.toFixed(1)} km</span>
           <span className="text-[#cccccc]">•</span>
           <span>⏱️ {estTime.displayText}</span>
@@ -243,10 +278,19 @@ export const MapView: React.FC<MapViewProps> = ({
             <span className="w-2.5 h-2.5 rounded-full bg-[#696969] inline-block"></span>
             <span className="text-[#696969]">Terkirim</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[12px]">🏡</span>
-            <span className="text-amber-800 font-semibold">{savedHouses.length} Titik Rumah</span>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowAllSavedHouses((v) => !v)}
+            title="Tampilkan atau sembunyikan seluruh pin titik rumah tersimpan"
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition active:scale-95 ${
+              showAllSavedHouses
+                ? 'bg-amber-500 text-neutral-950 border-amber-600'
+                : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+            }`}
+          >
+            <span>🏡</span>
+            <span>{showAllSavedHouses ? `Sembunyikan (${savedHouses.length})` : `Tampilkan ${savedHouses.length} Rumah`}</span>
+          </button>
         </div>
 
         <button

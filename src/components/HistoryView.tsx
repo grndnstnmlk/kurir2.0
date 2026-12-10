@@ -6,7 +6,11 @@ import {
   Search,
 } from 'lucide-react';
 import type { DailyHistoryEntry, DeliveryPackage, CourierSettings } from '../types';
-import { calculatePackageCodFee, formatCourierFeeBadgeLabel } from '../utils/routeOptimizer';
+import {
+  calculatePackageCodFee,
+  formatCourierFeeBadgeLabel,
+  formatRupiah,
+} from '../utils/routeOptimizer';
 import {
   ACTIVE_DELIVERY_PACKAGE_COUNT,
   ACTIVE_DELIVERY_LABEL,
@@ -35,14 +39,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  const formatRupiah = (val: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
 
   const handleCopyDayReport = (entry: DailyHistoryEntry) => {
     const reportText = `📋 *ARSIP LAPORAN PENGANTARAN J&T*
