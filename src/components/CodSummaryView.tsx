@@ -286,7 +286,7 @@ ${items}
 💰 *REKAP KASIR & ONGKIR KURIR:*
 • Total Paket COD Selesai: ${deliveredCod.length}/${activeCodPackages.length} paket
 • Setoran Kasir J&T (Harga Paket Asli): *${formatRupiah(totalCollected)}*
-• Pendapatan Biaya Kurir Masuk (+10%/Paket, Maks 9rb/Orang): *${formatRupiah(totalDeliveredCourierFees)}*
+• Pendapatan Biaya Kurir Masuk (+10%/Paket, Maks ${Math.round(MAX_COURIER_FEE_PER_PACKAGE / 1000)}rb/Orang): *${formatRupiah(totalDeliveredCourierFees)}*
 • Target Total 10% Hari Ini (${feeBreakdownRows.length} Paket): *${formatRupiah(totalTargetCourierFees)}*
 👉 *Total Fisik Diterima Pembeli: ${formatRupiah(totalBilledDelivered)}*
 • Sisa COD Pending: ${formatRupiah(totalPending)} (Sisa 10% Kurir: ${formatRupiah(remainingCourierFees)})

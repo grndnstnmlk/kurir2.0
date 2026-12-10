@@ -122,9 +122,10 @@ export function calculateCombinedCodTotal(packages: DeliveryPackage[]): {
 
 /**
  * Konstanta Biaya Pengantaran Kurir Maksimal per Penerima (Default Umum)
- * Sesuai aturan: biaya ongkir kurir maksimal Rp 9.000.
+ * Sesuai aturan: biaya ongkir kurir maksimal Rp 3.000.
  */
-export const MAX_COURIER_FEE_PER_PACKAGE = 9000;
+export const MAX_COURIER_FEE_PER_PACKAGE = 3000;
+export const MAX_COURIER_FEE_SHORT_LABEL = `${Math.round(MAX_COURIER_FEE_PER_PACKAGE / 1000)}rb`;
 
 export interface CustomCourierFeeRule {
   id: string;
@@ -287,7 +288,7 @@ export function applyAutoReturnRules(
 /**
  * Menghitung Biaya Pengantaran Kurir + Total Tagihan untuk satu paket spesifik.
  * Dihitung PER PAKET (10% dibulatkan ke ribuan terdekat, min Rp 1.000), namun total
- * biaya kurir untuk 1 penerima yang sama dibatasi maksimal Rp 9.000 (atau Toko Sumber Jaya Rp 2.000).
+ * biaya kurir untuk 1 penerima yang sama dibatasi maksimal Rp 3.000 (atau Toko Sumber Jaya Rp 2.000).
  */
 export function calculatePackageCodFee(
   pkg?: Partial<DeliveryPackage> | null,
@@ -358,18 +359,18 @@ export function calculatePackageCodFee(
 export function formatCourierFeeBadgeLabel(calc: CodCalculation): string {
   if (calc.baseAmount <= 0) return 'Biaya Kurir: Rp 0';
   if (calc.isCapReachedByPerson || calc.courierFee === 0) {
-    return 'Biaya Kurir: Rp 0 (Maks 9rb/orang)';
+    return `Biaya Kurir: Rp 0 (Maks ${MAX_COURIER_FEE_SHORT_LABEL}/orang)`;
   }
   return `Biaya Kurir: +${calc.formattedFee}`;
 }
 
 /**
- * Menghitung Biaya Pengantaran Kurir (10% dari harga COD, dibulatkan ke ribuan terdekat, maksimal Rp 9.000)
+ * Menghitung Biaya Pengantaran Kurir (10% dari harga COD, dibulatkan ke ribuan terdekat, maksimal Rp 3.000)
  * Contoh:
- * - Rp 45.000 -> 10% = Rp 4.500 -> dibulatkan jadi Rp 5.000 -> Total Tagihan: Rp 50.000
- * - Rp 68.000 -> 10% = Rp 6.800 -> dibulatkan jadi Rp 7.000 -> Total Tagihan: Rp 75.000
- * - Rp 35.000 -> 10% = Rp 3.500 -> dibulatkan jadi Rp 4.000 -> Total Tagihan: Rp 39.000
- * - Rp 261.590 -> 10% = Rp 26.159 -> Rp 26.000 -> karena > 9.000, ongkir dibatasi jadi Rp 9.000 -> Total Tagihan: Rp 270.590
+ * - Rp 18.000 -> 10% = Rp 1.800 -> dibulatkan jadi Rp 2.000 -> Total Tagihan: Rp 20.000
+ * - Rp 26.000 -> 10% = Rp 2.600 -> dibulatkan jadi Rp 3.000 -> Total Tagihan: Rp 29.000
+ * - Rp 45.000 -> 10% = Rp 4.500 -> karena > 3.000, ongkir dibatasi jadi Rp 3.000 -> Total Tagihan: Rp 48.000
+ * - Rp 261.590 -> 10% = Rp 26.159 -> dibatasi jadi Rp 3.000 -> Total Tagihan: Rp 264.590
  */
 export function calculateCodWithCourierFee(
   baseCodAmount: number,
@@ -397,7 +398,7 @@ export function calculateCodWithCourierFee(
     courierFee = Math.round(rawFee);
   }
 
-  // Batasi biaya ongkir maksimal Rp 9.000 (atau aturan khusus penerima)
+  // Batasi biaya ongkir maksimal Rp 3.000 (atau aturan khusus penerima)
   if (courierFee > maxCourierFee) {
     courierFee = maxCourierFee;
   }
@@ -487,7 +488,7 @@ export function generateJntDeliveryMessage(
       : calc.courierFee > 0
       ? `Totalnya Rp【${formattedCodNumber}】 (COD Rp【${formattedBaseNumber}】 + Biaya Kurir Rp【${formattedFeeNumber}】)`
       : calc.isCapReachedByPerson
-      ? `Totalnya Rp【${formattedCodNumber}】 (COD Rp【${formattedBaseNumber}】, Biaya Kurir Rp【0】 — maks Rp 9.000/orang tercapai)`
+      ? `Totalnya Rp【${formattedCodNumber}】 (COD Rp【${formattedBaseNumber}】, Biaya Kurir Rp【0】 — maks ${formatRupiah(MAX_COURIER_FEE_PER_PACKAGE)}/orang tercapai)`
       : `Totalnya Rp【${formattedCodNumber}】`
     : 'Paket Non-COD (Sudah Lunas)';
 

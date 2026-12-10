@@ -31,19 +31,19 @@ const mkPkg = (overrides) => ({
   ...overrides,
 });
 
-// 1. Single COD courier fee calculation (10% rounded to nearest Rp 1.000, min Rp 1.000, max Rp 9.000)
+// 1. Single COD courier fee calculation (10% rounded to nearest Rp 1.000, min Rp 1.000, max Rp 3.000)
 {
-  const c1 = calculateCodWithCourierFee(45000);
-  assert.equal(c1.courierFee, 5000);
-  assert.equal(c1.totalAmount, 50000);
+  const c1 = calculateCodWithCourierFee(18000); // 10% = 1.800 -> rounded to Rp 2.000
+  assert.equal(c1.courierFee, 2000);
+  assert.equal(c1.totalAmount, 20000);
 
   const c2 = calculateCodWithCourierFee(3000); // 10% = 300 -> min Rp 1.000
   assert.equal(c2.courierFee, 1000);
   assert.equal(c2.totalAmount, 4000);
 
-  const c3 = calculateCodWithCourierFee(261590); // 10% = 26.159 -> capped at Rp 9.000
-  assert.equal(c3.courierFee, 9000);
-  assert.equal(c3.totalAmount, 270590);
+  const c3 = calculateCodWithCourierFee(261590); // 10% = 26.159 -> capped at Rp 3.000
+  assert.equal(c3.courierFee, 3000);
+  assert.equal(c3.totalAmount, 264590);
 
   const c0 = calculateCodWithCourierFee(0);
   assert.equal(c0.courierFee, 0);
@@ -63,14 +63,14 @@ const mkPkg = (overrides) => ({
   assert.equal(calc.totalAmount, 87000);
 }
 
-// 3. Shared Rp 9.000 per-person cap across multiple COD packages (delivered priority + returned Rp 0)
+// 3. Shared Rp 3.000 per-person cap across multiple COD packages (delivered priority + returned Rp 0)
 {
   const p1 = mkPkg({
     id: 'multi-1',
     trackingNumber: 'JY111',
     recipientName: 'Atan Jaya (Paket 1/3)',
     recipientPhone: '087759102580',
-    codAmount: 60000, // fee 6.000
+    codAmount: 20000, // fee 2.000
     status: 'delivered',
   });
   const p2 = mkPkg({
@@ -78,7 +78,7 @@ const mkPkg = (overrides) => ({
     trackingNumber: 'JY222',
     recipientName: 'Atan Jaya (Paket 2/3)',
     recipientPhone: '087759102580',
-    codAmount: 50000, // remaining cap = 3.000
+    codAmount: 50000, // remaining cap = 1.000
     status: 'pending',
   });
   const p3 = mkPkg({
@@ -99,17 +99,17 @@ const mkPkg = (overrides) => ({
   });
 
   const all = [p1, p2, p3, pRet];
-  assert.equal(calculatePackageCodFee(p1, all).courierFee, 6000);
-  assert.equal(calculatePackageCodFee(p2, all).courierFee, 3000);
+  assert.equal(calculatePackageCodFee(p1, all).courierFee, 2000);
+  assert.equal(calculatePackageCodFee(p2, all).courierFee, 1000);
   const c3 = calculatePackageCodFee(p3, all);
   assert.equal(c3.courierFee, 0);
   assert.equal(c3.isCapReachedByPerson, true);
   assert.equal(calculatePackageCodFee(pRet, all).courierFee, 0);
 
   const combined = calculateCombinedCodTotal([p1, p2, p3]);
-  assert.equal(combined.totalBaseCod, 150000);
-  assert.equal(combined.totalCourierFee, 9000);
-  assert.equal(combined.totalCodAmount, 159000);
+  assert.equal(combined.totalBaseCod, 110000);
+  assert.equal(combined.totalCourierFee, 3000);
+  assert.equal(combined.totalCodAmount, 113000);
 }
 
 // 4. WhatsApp message generation: WITH courier fee vs WITHOUT courier fee
@@ -122,8 +122,8 @@ const mkPkg = (overrides) => ({
   });
 
   const msgWithFee = generateJntDeliveryMessage(pkg, undefined, [pkg], true);
-  assert.ok(msgWithFee.includes('55,000'), 'WA + Ongkir must include Rp 55,000 total');
-  assert.ok(msgWithFee.includes('Biaya Kurir Rp【5,000】'), 'WA + Ongkir must show courier fee');
+  assert.ok(msgWithFee.includes('53,000'), 'WA + Ongkir must include Rp 53,000 total');
+  assert.ok(msgWithFee.includes('Biaya Kurir Rp【3,000】'), 'WA + Ongkir must show capped Rp 3,000 courier fee');
 
   const msgNoFee = generateJntDeliveryMessage(pkg, undefined, [pkg], false);
   assert.ok(msgNoFee.includes('Totalnya Rp【50,000】'), 'WA Tanpa Ongkir must show pure COD');
@@ -136,7 +136,7 @@ const mkPkg = (overrides) => ({
     codAmount: 30000,
   });
   const multiWithFee = generateMultiPackageJntMessage([pkg, pkg2], true);
-  assert.ok(multiWithFee.includes('88,000'), 'Multi WA + Ongkir must total 88,000');
+  assert.ok(multiWithFee.includes('83,000'), 'Multi WA + Ongkir must total 83,000 (capped Rp 3,000/person)');
   const multiNoFee = generateMultiPackageJntMessage([pkg, pkg2], false);
   assert.ok(multiNoFee.includes('80,000'), 'Multi WA Tanpa Ongkir must total 80,000');
   assert.equal(multiNoFee.includes('Biaya Kurir'), false);

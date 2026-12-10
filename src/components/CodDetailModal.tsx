@@ -265,7 +265,7 @@ export const CodDetailModal: React.FC<CodDetailModalProps> = ({
                       <span>{isCodPkg ? formatJntNumber(calc.courierFee) : '0'}</span>
                       {isCodPkg && calc.isCapReachedByPerson && (
                         <span className="text-[10px] font-sans font-semibold px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                          Maks Rp 9rb/orang
+                          Maks Rp 3rb/orang
                         </span>
                       )}
                     </div>
