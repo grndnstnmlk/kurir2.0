@@ -20,6 +20,7 @@ import {
   RotateCcw,
   Boxes,
   Copy,
+  ArrowRight,
 } from 'lucide-react';
 import type { DeliveryPackage, PackageStatus, SavedHousePoint } from '../types';
 import {
@@ -55,6 +56,7 @@ interface RouteListViewProps {
   onEditPackage?: (pkg: DeliveryPackage) => void;
   onQuickEditPhone?: (pkg: DeliveryPackage, includeCourierFee?: boolean) => void;
   onLinkAliasToHouse?: (pkg: DeliveryPackage, house: SavedHousePoint) => void;
+  onOpenCard?: (pkg: DeliveryPackage) => void;
 }
 
 export const RouteListView: React.FC<RouteListViewProps> = ({
@@ -71,6 +73,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
   onEditPackage,
   onQuickEditPhone,
   onLinkAliasToHouse,
+  onOpenCard,
 }) => {
   const [filter, setFilter] = useState<'all' | 'pending' | 'delivered' | 'problem' | 'returned'>('pending');
   const [groupMode, setGroupMode] = useState<'area' | 'sequence'>('area');
@@ -336,6 +339,17 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                 <h3 className="text-base sm:text-lg font-bold text-[#080808] tracking-[-0.015em]">
                   {pkg.recipientName}
                 </h3>
+                {onOpenCard && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenCard(pkg)}
+                    title={`Buka kartu paket #${pkg.orderIndex} di tampilan Kartu`}
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-neutral-900 hover:bg-black text-white transition cursor-pointer active:scale-95 shadow-2xs"
+                  >
+                    <span>Buka Kartu</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                )}
                 {matchingHouse && isCustomerMatch && (
                   <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full text-[10px] font-bold">
                     🏡 {pkgPhotoUrl ? 'Ada Foto' : 'Titik GPS'}
@@ -863,6 +877,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
         targetPackage={siblingTargetPkg}
         allPackages={packages}
         onUpdateStatus={onUpdateStatus}
+        onSelectPackage={onOpenCard}
         onEditPackage={onEditPackage}
         onQuickEditPhone={onQuickEditPhone}
       />

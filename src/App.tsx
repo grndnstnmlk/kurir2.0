@@ -254,6 +254,11 @@ const mergePackagesWithHouses = (
 
 export function App() {
   const [activeTab, setActiveTab] = useState<'deck' | 'route' | 'map' | 'scan' | 'cod' | 'history'>('deck');
+  const [focusPackageRequest, setFocusPackageRequest] = useState<{ id: string; nonce: number } | null>(null);
+  const handleOpenPackageCard = (pkg: DeliveryPackage) => {
+    setFocusPackageRequest({ id: pkg.id, nonce: Date.now() });
+    setActiveTab('deck');
+  };
   const [isScanOpen, setIsScanOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
@@ -1260,6 +1265,8 @@ export function App() {
             onQuickEditPhone={handleOpenQuickPhone}
             onLinkAliasToHouse={handleLinkAliasToHouse}
             onResetToToday={handleLoadSampleData}
+            focusPackageRequest={focusPackageRequest}
+            onFocusPackageConsumed={() => setFocusPackageRequest(null)}
           />
         )}
 
@@ -1285,6 +1292,7 @@ export function App() {
               onEditPackage={handleOpenEditPackage}
               onQuickEditPhone={handleOpenQuickPhone}
               onLinkAliasToHouse={handleLinkAliasToHouse}
+              onOpenCard={handleOpenPackageCard}
             />
           )}
 

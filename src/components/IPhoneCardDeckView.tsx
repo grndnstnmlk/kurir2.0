@@ -60,6 +60,8 @@ interface IPhoneCardDeckViewProps {
   onQuickEditPhone?: (pkg: DeliveryPackage, includeCourierFee?: boolean) => void;
   onLinkAliasToHouse?: (pkg: DeliveryPackage, house: SavedHousePoint) => void;
   onResetToToday?: () => void;
+  focusPackageRequest?: { id: string; nonce: number } | null;
+  onFocusPackageConsumed?: () => void;
 }
 
 export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
@@ -78,6 +80,8 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
   onQuickEditPhone,
   onLinkAliasToHouse,
   onResetToToday,
+  focusPackageRequest = null,
+  onFocusPackageConsumed,
 }) => {
   const activeDateCompact = ACTIVE_DELIVERY_DATE.replace(/-/g, '');
   const isViewingPastArchive =
@@ -169,6 +173,36 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
       localStorage.setItem('kurir2_active_card_index', String(nextIdx));
     } catch {}
   }
+
+  const [lastFocusNonce, setLastFocusNonce] = useState<number>(0);
+  if (focusPackageRequest && focusPackageRequest.nonce !== lastFocusNonce && packages.length > 0) {
+    setLastFocusNonce(focusPackageRequest.nonce);
+    const targetPkg = packages.find((p) => p.id === focusPackageRequest.id);
+    if (targetPkg) {
+      const willStayFiltered =
+        filterPendingOnly &&
+        targetPkg.status !== 'delivered' &&
+        targetPkg.status !== 'returned' &&
+        activeUnfinishedPackages.length > 0;
+      if (!willStayFiltered && filterPendingOnly) {
+        setFilterPendingOnly(false);
+      }
+      const list = willStayFiltered ? activeUnfinishedPackages : packages;
+      const targetIdx = list.findIndex((p) => p.id === targetPkg.id);
+      if (targetIdx !== -1) {
+        setCurrentIndexState(targetIdx);
+        try {
+          localStorage.setItem('kurir2_active_card_index', String(targetIdx));
+        } catch {}
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (focusPackageRequest && onFocusPackageConsumed) {
+      onFocusPackageConsumed();
+    }
+  }, [focusPackageRequest, onFocusPackageConsumed]);
 
   useEffect(() => {
     if (isSearchOpen && searchInputRef.current) {
@@ -469,7 +503,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
     setTouchStartY(null);
   };
 
-  const handleSelectPackageFromSearch = (pkg: DeliveryPackage) => {
+  const handleJumpToPackage = (pkg: DeliveryPackage) => {
     // Jika paket sudah terkirim/diretur dan mode Fokus Sisa aktif, matikan Fokus Sisa agar kartu bisa ditampilkan
     const willStayFiltered =
       filterPendingOnly &&
@@ -492,8 +526,13 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
       setTimeout(() => setPinToast(null), 3000);
     }
 
+    setIsBatchAreaOpen(false);
     setIsSearchOpen(false);
     setSearchQuery('');
+  };
+
+  const handleSelectPackageFromSearch = (pkg: DeliveryPackage) => {
+    handleJumpToPackage(pkg);
   };
 
   const filteredSearchResults = packages.filter((pkg) => {
@@ -1338,7 +1377,10 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
 
       {/* 9. Modal Bottom Sheet: Bawa Sekaligus Paket di Area Ini */}
       {isBatchAreaOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200"
+          onClick={() => setIsBatchAreaOpen(false)}
+        >
           <div
             className="bg-white text-[#080808] w-full max-w-lg rounded-t-[32px] sm:rounded-[32px] border border-[#e4e4e7] p-5 sm:p-6 shadow-2xl max-h-[85vh] flex flex-col font-aspekta animate-in slide-in-from-bottom duration-300"
             onClick={(e) => e.stopPropagation()}
@@ -1382,11 +1424,14 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
             <div className="mt-3 flex-1 overflow-y-auto space-y-2.5 pr-1">
               {areaPkgs.map((pkg) => {
                 const isPkgDelivered = pkg.status === 'delivered';
+                const isCurrentCard = pkg.id === currentPkg.id;
                 return (
                   <div
                     key={pkg.id}
                     className={`p-3.5 rounded-2xl border transition ${
-                      isPkgDelivered
+                      isCurrentCard
+                        ? 'bg-amber-50/35 border-amber-400 ring-1 ring-amber-200/80 shadow-xs'
+                        : isPkgDelivered
                         ? 'bg-[#f4f4f5] opacity-65 border-[#e4e4e7]'
                         : 'bg-white border-[#e4e4e7] shadow-2xs'
                     }`}
@@ -1399,9 +1444,24 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                             #{pkg.orderIndex}
                           </span>
                           <div className="min-w-0 flex-1 space-y-1">
-                            <p className="font-bold text-sm text-[#080808] leading-snug break-words">
-                              {pkg.recipientName}
-                            </p>
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="font-bold text-sm text-[#080808] leading-snug break-words min-w-0 flex-1">
+                                {pkg.recipientName}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => handleJumpToPackage(pkg)}
+                                title={`Buka kartu paket #${pkg.orderIndex} (${pkg.recipientName})`}
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 transition cursor-pointer active:scale-95 shrink-0 ${
+                                  isCurrentCard
+                                    ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300'
+                                    : 'bg-neutral-900 hover:bg-black text-white shadow-2xs'
+                                }`}
+                              >
+                                <span>{isCurrentCard ? 'Kartu Aktif' : 'Buka Kartu'}</span>
+                                <ArrowRight className="w-3 h-3 shrink-0" />
+                              </button>
+                            </div>
                             <div className="flex flex-wrap items-center gap-1.5">
                               {pkg.isCod ? (() => {
                                 const pkgCodCalc = calculatePackageCodFee(pkg, packages);
@@ -1860,10 +1920,8 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
         allPackages={packages}
         onUpdateStatus={onUpdateStatus}
         onSelectPackage={(pkg) => {
-          const idx = packages.findIndex((p) => p.id === pkg.id);
-          if (idx !== -1) {
-            setCurrentIndex(idx);
-          }
+          handleJumpToPackage(pkg);
+          setIsRecipientPackagesModalOpen(false);
         }}
         onEditPackage={onEditPackage}
         onQuickEditPhone={onQuickEditPhone}
