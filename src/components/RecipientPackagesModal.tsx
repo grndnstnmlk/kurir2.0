@@ -251,8 +251,8 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
                               {formatJntNumber(calc.totalAmount)}
                             </div>
                             <div className="text-[10px] text-neutral-500 dark:text-neutral-400 font-mono">
-                              {calc.isCapReachedByPerson || calc.courierFee === 0
-                                ? `COD ${formatJntNumber(calc.baseAmount)} • Kurir 0 (Maks 3rb/orang)`
+                              {calc.courierFee === 0
+                                ? `COD ${formatJntNumber(calc.baseAmount)} • Kurir 0`
                                 : `COD ${formatJntNumber(calc.baseAmount)} + Kurir ${formatJntNumber(calc.courierFee)}`}
                             </div>
                           </div>

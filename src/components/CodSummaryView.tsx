@@ -286,7 +286,7 @@ ${items}
 💰 *REKAP KASIR & ONGKIR KURIR:*
 • Total Paket COD Selesai: ${deliveredCod.length}/${activeCodPackages.length} paket
 • Setoran Kasir J&T (Harga Paket Asli): *${formatRupiah(totalCollected)}*
-• Pendapatan Biaya Kurir Masuk (+10%/Paket, Maks ${Math.round(MAX_COURIER_FEE_PER_PACKAGE / 1000)}rb/Orang): *${formatRupiah(totalDeliveredCourierFees)}*
+• Pendapatan Biaya Kurir Masuk (+10%/Paket, Maks ${Math.round(MAX_COURIER_FEE_PER_PACKAGE / 1000)}rb/Paket): *${formatRupiah(totalDeliveredCourierFees)}*
 • Target Total 10% Hari Ini (${feeBreakdownRows.length} Paket): *${formatRupiah(totalTargetCourierFees)}*
 👉 *Total Fisik Diterima Pembeli: ${formatRupiah(totalBilledDelivered)}*
 • Sisa COD Pending: ${formatRupiah(totalPending)} (Sisa 10% Kurir: ${formatRupiah(remainingCourierFees)})
@@ -325,7 +325,7 @@ Terima kasih 🙏 (Laporan via Kurir 2.0)`;
               {formatRupiah(totalTargetCourierFees)}
             </div>
             <p className="text-[11px] text-emerald-800 mt-0.5 leading-snug">
-              Estimasi total biaya kurir 10% per paket (maks {formatRupiah(MAX_COURIER_FEE_PER_PACKAGE)}/orang) dari{' '}
+              Estimasi total biaya kurir 10% per paket (maks {formatRupiah(MAX_COURIER_FEE_PER_PACKAGE)}/paket) dari{' '}
               <strong>{feeBreakdownRows.length} paket bertarif</strong> ({activeCodPackages.length} paket COD aktif • target tagih {formatRupiah(totalBilledActiveTarget)}).
             </p>
           </div>

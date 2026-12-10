@@ -13,7 +13,7 @@ interface CourierFeeBadgeProps {
 }
 
 /**
- * Pill ringkas untuk menampilkan biaya kurir per paket (maksimal Rp 3.000 per penerima).
+ * Pill ringkas untuk menampilkan biaya kurir per paket (maksimal Rp 3.000 per paket).
  */
 export const CourierFeeBadge: React.FC<CourierFeeBadgeProps> = ({
   calc,
@@ -28,7 +28,7 @@ export const CourierFeeBadge: React.FC<CourierFeeBadgeProps> = ({
       : 'text-[11px] px-2.5 py-0.5 rounded-full';
 
   const toneClass =
-    calc.isCapReachedByPerson || calc.courierFee === 0
+    calc.courierFee === 0
       ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60'
       : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60';
 
@@ -38,9 +38,9 @@ export const CourierFeeBadge: React.FC<CourierFeeBadgeProps> = ({
     <span
       className={`inline-flex items-center font-bold border whitespace-nowrap ${sizeClass} ${toneClass} ${className}`}
       title={
-        calc.isCapReachedByPerson || calc.courierFee === 0
-          ? `Batas maksimal biaya kurir ${maxLabel} per orang sudah terpenuhi di paket lain`
-          : `Biaya kurir paket ini: ${calc.formattedFee} (maks ${maxLabel}/orang)`
+        calc.courierFee === 0
+          ? 'Biaya kurir paket ini Rp 0'
+          : `Biaya kurir paket ini: ${calc.formattedFee} (maks ${maxLabel}/paket)`
       }
     >
       {formatCourierFeeBadgeLabel(calc)}

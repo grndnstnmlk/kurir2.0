@@ -121,8 +121,8 @@ export function calculateCombinedCodTotal(packages: DeliveryPackage[]): {
 }
 
 /**
- * Konstanta Biaya Pengantaran Kurir Maksimal per Penerima (Default Umum)
- * Sesuai aturan: biaya ongkir kurir maksimal Rp 3.000.
+ * Konstanta Biaya Pengantaran Kurir Maksimal per Paket (Default Umum)
+ * Sesuai aturan: biaya ongkir kurir 10% per paket, dibulatkan ke ribuan terdekat, maksimal Rp 3.000/paket.
  */
 export const MAX_COURIER_FEE_PER_PACKAGE = 3000;
 export const MAX_COURIER_FEE_SHORT_LABEL = `${Math.round(MAX_COURIER_FEE_PER_PACKAGE / 1000)}rb`;
@@ -287,69 +287,31 @@ export function applyAutoReturnRules(
 
 /**
  * Menghitung Biaya Pengantaran Kurir + Total Tagihan untuk satu paket spesifik.
- * Dihitung PER PAKET (10% dibulatkan ke ribuan terdekat, min Rp 1.000), namun total
- * biaya kurir untuk 1 penerima yang sama dibatasi maksimal Rp 3.000 (atau Toko Sumber Jaya Rp 2.000).
+ * Dihitung PER PAKET secara mandiri (10% dibulatkan ke ribuan terdekat, min Rp 1.000,
+ * maksimal Rp 3.000 per paket — atau Toko Sumber Jaya maksimal Rp 2.000 per paket).
+ * Paket berstatus retur dikenakan Rp 0.
  */
 export function calculatePackageCodFee(
   pkg?: Partial<DeliveryPackage> | null,
-  allPackages?: DeliveryPackage[]
+  _allPackages?: DeliveryPackage[]
 ): CodCalculation {
   if (!pkg || !pkg.codAmount || pkg.codAmount <= 0) {
     return calculateCodWithCourierFee(0);
   }
 
-  const maxFeeForPkg = getMaxCourierFeeForPackage(pkg);
-
-  if (allPackages && allPackages.length > 1) {
-    const siblings = getSiblingPackages(pkg as DeliveryPackage, allPackages);
-    const codSiblings = siblings.filter((s) => s.isCod && s.codAmount > 0);
-    if (codSiblings.length > 1) {
-      const activeCod = codSiblings.filter((s) => s.status !== 'returned');
-      const isSameAsPkg = (s: DeliveryPackage) =>
-        pkg.id ? s.id === pkg.id : s.trackingNumber === pkg.trackingNumber;
-
-      if (pkg.status === 'returned' && activeCod.length > 0) {
-        return {
-          baseAmount: pkg.codAmount,
-          courierFee: 0,
-          totalAmount: pkg.codAmount,
-          formattedBase: formatRupiah(pkg.codAmount),
-          formattedFee: 'Rp 0',
-          formattedTotal: formatRupiah(pkg.codAmount),
-          isCapReachedByPerson: false,
-        };
-      }
-
-      const poolBase = activeCod.length > 0 ? activeCod : codSiblings;
-      // Prioritaskan paket yang sudah delivered lebih dulu agar nominalnya stabil
-      const orderedPool = [
-        ...poolBase.filter((s) => s.status === 'delivered'),
-        ...poolBase.filter((s) => s.status !== 'delivered'),
-      ];
-      const personMaxCap = Math.min(...orderedPool.map((s) => getMaxCourierFeeForPackage(s)));
-      let remainingCap = personMaxCap;
-
-      for (const s of orderedPool) {
-        const indivFee = calculateCodWithCourierFee(s.codAmount, 10, true, personMaxCap).courierFee;
-        const allocatedFee = Math.min(indivFee, remainingCap);
-        remainingCap = Math.max(0, remainingCap - allocatedFee);
-
-        if (isSameAsPkg(s)) {
-          const totalAmount = s.codAmount + allocatedFee;
-          return {
-            baseAmount: s.codAmount,
-            courierFee: allocatedFee,
-            totalAmount,
-            formattedBase: formatRupiah(s.codAmount),
-            formattedFee: formatRupiah(allocatedFee),
-            formattedTotal: formatRupiah(totalAmount),
-            isCapReachedByPerson: allocatedFee === 0,
-          };
-        }
-      }
-    }
+  if (pkg.status === 'returned') {
+    return {
+      baseAmount: pkg.codAmount,
+      courierFee: 0,
+      totalAmount: pkg.codAmount,
+      formattedBase: formatRupiah(pkg.codAmount),
+      formattedFee: 'Rp 0',
+      formattedTotal: formatRupiah(pkg.codAmount),
+      isCapReachedByPerson: false,
+    };
   }
 
+  const maxFeeForPkg = getMaxCourierFeeForPackage(pkg);
   return calculateCodWithCourierFee(pkg.codAmount, 10, true, maxFeeForPkg);
 }
 
@@ -357,10 +319,7 @@ export function calculatePackageCodFee(
  * Format label ringkas biaya kurir untuk ditampilkan di kartu/daftar setiap paket.
  */
 export function formatCourierFeeBadgeLabel(calc: CodCalculation): string {
-  if (calc.baseAmount <= 0) return 'Biaya Kurir: Rp 0';
-  if (calc.isCapReachedByPerson || calc.courierFee === 0) {
-    return `Biaya Kurir: Rp 0 (Maks ${MAX_COURIER_FEE_SHORT_LABEL}/orang)`;
-  }
+  if (calc.baseAmount <= 0 || calc.courierFee === 0) return 'Biaya Kurir: Rp 0';
   return `Biaya Kurir: +${calc.formattedFee}`;
 }
 
@@ -488,7 +447,7 @@ export function generateJntDeliveryMessage(
       : calc.courierFee > 0
       ? `Totalnya Rp【${formattedCodNumber}】 (COD Rp【${formattedBaseNumber}】 + Biaya Kurir Rp【${formattedFeeNumber}】)`
       : calc.isCapReachedByPerson
-      ? `Totalnya Rp【${formattedCodNumber}】 (COD Rp【${formattedBaseNumber}】, Biaya Kurir Rp【0】 — maks ${formatRupiah(MAX_COURIER_FEE_PER_PACKAGE)}/orang tercapai)`
+      ? `Totalnya Rp【${formattedCodNumber}】 (COD Rp【${formattedBaseNumber}】, Biaya Kurir Rp【0】)`
       : `Totalnya Rp【${formattedCodNumber}】`
     : 'Paket Non-COD (Sudah Lunas)';
 
