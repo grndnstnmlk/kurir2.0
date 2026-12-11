@@ -13,6 +13,10 @@ import {
   classifyDeliveryArea,
   isSamePackageRecipient,
 } from '../src/utils/customerMatcher';
+import {
+  calculateChangeSummary,
+  getQuickCashSuggestions,
+} from '../src/utils/changeCalculator';
 
 const mkPkg = (overrides) => ({
   id: 'pkg-1',
@@ -213,4 +217,29 @@ const mkPkg = (overrides) => ({
   assert.equal(autoResolveUnmaskedPhone(sitiBandaran, houses, [], []), undefined);
 }
 
-console.log('ALL COD, WA, AUTO-RETURN & CUSTOMER MATCHER TESTS PASSED!');
+// 8. Change calculator: shortage, exact, change + round-down without small coins + banknote breakdown
+{
+  const low = calculateChangeSummary(46879, 40000);
+  assert.equal(low.status, 'insufficient');
+  assert.equal(low.shortage, 6879);
+
+  const exact = calculateChangeSummary(46879, 46879);
+  assert.equal(exact.status, 'exact');
+  assert.equal(exact.exactChange, 0);
+
+  const chg = calculateChangeSummary(46879, 100000);
+  assert.equal(chg.status, 'change');
+  assert.equal(chg.exactChange, 53121);
+  assert.equal(chg.roundedChangeDown, 53000);
+  assert.equal(chg.smallCoinLeftover, 121);
+  assert.deepEqual(chg.banknotes, [
+    { denom: 50000, count: 1 },
+    { denom: 2000, count: 1 },
+    { denom: 1000, count: 1 },
+  ]);
+
+  const sug = getQuickCashSuggestions(46879);
+  assert.deepEqual(sug, [50000, 60000, 100000]);
+}
+
+console.log('ALL COD, WA, AUTO-RETURN, CHANGE CALCULATOR & CUSTOMER MATCHER TESTS PASSED!');

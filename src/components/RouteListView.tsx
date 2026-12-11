@@ -21,6 +21,7 @@ import {
   Boxes,
   Copy,
   ArrowRight,
+  Calculator,
 } from 'lucide-react';
 import type { DeliveryPackage, PackageStatus, SavedHousePoint } from '../types';
 import {
@@ -39,6 +40,7 @@ import { findMatchingHouse, isSameCustomer } from '../utils/houseManager';
 import { findHouseCandidates, isMaskedPhone, namesMatchStrict } from '../utils/customerMatcher';
 import { RecipientPackagesModal } from './RecipientPackagesModal';
 import { CodDetailModal } from './CodDetailModal';
+import { ChangeCalculatorModal } from './ChangeCalculatorModal';
 import { PhotoLightboxModal, type PhotoLightboxData } from './PhotoLightboxModal';
 import { CourierFeeBadge } from './CourierFeeBadge';
 
@@ -83,6 +85,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
   const [targetPhotoPkg, setTargetPhotoPkg] = useState<DeliveryPackage | null>(null);
   const [siblingTargetPkg, setSiblingTargetPkg] = useState<DeliveryPackage | null>(null);
   const [codDetailTargetPkg, setCodDetailTargetPkg] = useState<DeliveryPackage | null>(null);
+  const [changeCalcPkg, setChangeCalcPkg] = useState<DeliveryPackage | null>(null);
   const [copiedResi, setCopiedResi] = useState<string | null>(null);
   const [zoomedPhoto, setZoomedPhoto] = useState<PhotoLightboxData | null>(null);
   const [expandedAreas, setExpandedAreas] = useState<Record<string, boolean>>({});
@@ -368,6 +371,15 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                         COD: {codCalc.formattedTotal}
                       </button>
                       <CourierFeeBadge calc={codCalc} size="sm" />
+                      <button
+                        type="button"
+                        onClick={() => setChangeCalcPkg(pkg)}
+                        className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1 cursor-pointer active:scale-95 transition"
+                        title="Buka kalkulator uang kembalian"
+                      >
+                        <Calculator className="w-3 h-3" />
+                        <span>Kembalian</span>
+                      </button>
                     </>
                   );
                 })() : (
@@ -1000,6 +1012,14 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
         whatsAppTemplate={whatsAppTemplate}
         savedHouses={savedHouses}
         onQuickEditPhone={onQuickEditPhone}
+      />
+
+      {/* Modal Kalkulator Uang Kembalian */}
+      <ChangeCalculatorModal
+        isOpen={Boolean(changeCalcPkg)}
+        onClose={() => setChangeCalcPkg(null)}
+        targetPackage={changeCalcPkg}
+        allPackages={packages}
       />
 
       {/* Lightbox Preview Foto Rumah Ukuran Penuh */}

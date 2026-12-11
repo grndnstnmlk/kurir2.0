@@ -24,6 +24,7 @@ import {
   Search,
   Boxes,
   Copy,
+  Calculator,
 } from 'lucide-react';
 import type { DeliveryPackage, PackageStatus, SavedHousePoint } from '../types';
 import {
@@ -41,6 +42,7 @@ import { findMatchingHouse, isSameCustomer } from '../utils/houseManager';
 import { findHouseCandidates, isMaskedPhone, namesMatchStrict } from '../utils/customerMatcher';
 import { RecipientPackagesModal } from './RecipientPackagesModal';
 import { CodDetailModal } from './CodDetailModal';
+import { ChangeCalculatorModal } from './ChangeCalculatorModal';
 import { PhotoLightboxModal, type PhotoLightboxData } from './PhotoLightboxModal';
 import { CourierFeeBadge } from './CourierFeeBadge';
 import { ACTIVE_DELIVERY_DATE, ACTIVE_DELIVERY_SHORT_LABEL } from '../utils/sampleConfig';
@@ -124,6 +126,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
   const [isBatchAreaOpen, setIsBatchAreaOpen] = useState(false);
   const [isRecipientPackagesModalOpen, setIsRecipientPackagesModalOpen] = useState(false);
   const [isCodDetailModalOpen, setIsCodDetailModalOpen] = useState(false);
+  const [changeCalcPkg, setChangeCalcPkg] = useState<DeliveryPackage | null>(null);
   const [copiedResi, setCopiedResi] = useState<string | null>(null);
   const [zoomedPhoto, setZoomedPhoto] = useState<PhotoLightboxData | null>(null);
 
@@ -1118,6 +1121,15 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                         </span>
                       )}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setChangeCalcPkg(currentPkg)}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-xs transition cursor-pointer active:scale-95"
+                      title="Buka kalkulator uang kembalian untuk paket COD ini"
+                    >
+                      <Calculator className="w-3.5 h-3.5" />
+                      <span>Kembalian</span>
+                    </button>
                   </div>
                 ) : (
                   <button
@@ -1544,6 +1556,15 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                                       COD {pkgCodCalc.formattedTotal}
                                     </span>
                                     <CourierFeeBadge calc={pkgCodCalc} size="xs" />
+                                    <button
+                                      type="button"
+                                      onClick={() => setChangeCalcPkg(pkg)}
+                                      className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] px-2 py-0.5 rounded-md font-bold transition cursor-pointer active:scale-95"
+                                      title="Hitung uang kembalian paket ini"
+                                    >
+                                      <Calculator className="w-3 h-3" />
+                                      <span>Kembalian</span>
+                                    </button>
                                   </>
                                 );
                               })() : (
@@ -2009,6 +2030,14 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
         whatsAppTemplate={whatsAppTemplate}
         savedHouses={savedHouses}
         onQuickEditPhone={onQuickEditPhone}
+      />
+
+      {/* Modal Kalkulator Uang Kembalian per Kartu COD */}
+      <ChangeCalculatorModal
+        isOpen={Boolean(changeCalcPkg)}
+        onClose={() => setChangeCalcPkg(null)}
+        targetPackage={changeCalcPkg}
+        allPackages={packages}
       />
 
       {/* Lightbox Preview Foto Rumah Ukuran Penuh */}
