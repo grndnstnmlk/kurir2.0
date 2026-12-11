@@ -18,6 +18,28 @@ export interface ChangeSummary {
 export const RUPIAH_BANKNOTES = [100000, 50000, 20000, 10000, 5000, 2000, 1000] as const;
 
 /**
+ * Membulatkan tagihan ke atas ke kelipatan Rp 1.000 terdekat (jika ada ratusan)
+ * agar uang kembalian selalu bersih dalam ribuan dan sisa ratusan masuk ke kurir.
+ * Contoh: Rp 23.333 -> Rp 24.000 (selisih +Rp 667), Rp 24.000 -> tetap Rp 24.000.
+ */
+export function roundBillUpToThousand(rawBillAmount: number): {
+  rawBill: number;
+  roundedBill: number;
+  roundingExtra: number;
+} {
+  const rawBill = Math.max(0, Math.round(rawBillAmount || 0));
+  if (rawBill <= 0) {
+    return { rawBill: 0, roundedBill: 0, roundingExtra: 0 };
+  }
+  const roundedBill = Math.ceil(rawBill / 1000) * 1000;
+  return {
+    rawBill,
+    roundedBill,
+    roundingExtra: roundedBill - rawBill,
+  };
+}
+
+/**
  * Memecah nominal bulat (kelipatan Rp 1.000) menjadi saran lembaran uang kertas Indonesia
  * agar kurir tidak salah mengambil kembalian di jalan.
  */
@@ -110,16 +132,20 @@ export function getQuickCashSuggestions(billAmount: number): number[] {
 
   const candidates = new Set<number>();
 
-  // Kelipatan Rp 5.000, Rp 10.000, Rp 20.000, Rp 50.000, Rp 100.000 terdekat di atas tagihan
-  const steps = [5000, 10000, 20000, 50000, 100000];
+  // Prioritaskan pecahan uang kertas paling umum di atas tagihan (5rb, 10rb, 50rb, 100rb)
+  const steps = [5000, 10000, 50000, 100000];
   for (const step of steps) {
     const next = Math.ceil(bill / step) * step;
     if (next > bill) {
       candidates.add(next);
-    } else if (next === bill) {
+    } else if (next === bill && step >= 50000) {
       candidates.add(next + step);
     }
   }
+
+  // Pastikan 50rb dan 100rb ikut muncul jika masih di atas tagihan
+  if (50000 > bill) candidates.add(50000);
+  if (100000 > bill) candidates.add(100000);
 
   return Array.from(candidates)
     .sort((a, b) => a - b)

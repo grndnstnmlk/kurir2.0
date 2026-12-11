@@ -10,6 +10,7 @@ import {
 import {
   calculateChangeSummary,
   getQuickCashSuggestions,
+  roundBillUpToThousand,
 } from '../utils/changeCalculator';
 
 interface ChangeCalculatorModalProps {
@@ -30,6 +31,7 @@ export const ChangeCalculatorModal: React.FC<ChangeCalculatorModalProps> = ({
   allPackages,
 }) => {
   const [includeFee, setIncludeFee] = useState(true);
+  const [roundUpToThousand, setRoundUpToThousand] = useState(true);
   const [combineSiblings, setCombineSiblings] = useState(false);
   const [cashInputStr, setCashInputStr] = useState('');
   const [lastTargetId, setLastTargetId] = useState<string | null>(null);
@@ -41,6 +43,7 @@ export const ChangeCalculatorModal: React.FC<ChangeCalculatorModalProps> = ({
     setCashInputStr('');
     setCombineSiblings(false);
     setIncludeFee(true);
+    setRoundUpToThousand(true);
   }
 
   const activeCodSiblings = useMemo(() => {
@@ -50,27 +53,40 @@ export const ChangeCalculatorModal: React.FC<ChangeCalculatorModalProps> = ({
     );
   }, [isOpen, targetPackage, allPackages]);
 
-  const { baseAmount, courierFee, billAmount } = useMemo(() => {
+  const { baseAmount, courierFee, rawBillAmount, roundingExtra, billAmount } = useMemo(() => {
     if (!targetPackage) {
-      return { baseAmount: 0, courierFee: 0, billAmount: 0 };
+      return { baseAmount: 0, courierFee: 0, rawBillAmount: 0, roundingExtra: 0, billAmount: 0 };
     }
+    let base = 0;
+    let fee = 0;
     if (combineSiblings && activeCodSiblings.length > 1) {
       const comb = calculateCombinedCodTotal(activeCodSiblings);
-      const fee = includeFee ? comb.totalCourierFee : 0;
+      base = comb.totalBaseCod;
+      fee = includeFee ? comb.totalCourierFee : 0;
+    } else {
+      const calc = calculatePackageCodFee(targetPackage, allPackages);
+      base = calc.baseAmount;
+      fee = includeFee ? calc.courierFee : 0;
+    }
+    const rawBill = base + fee;
+    if (roundUpToThousand) {
+      const rounded = roundBillUpToThousand(rawBill);
       return {
-        baseAmount: comb.totalBaseCod,
+        baseAmount: base,
         courierFee: fee,
-        billAmount: comb.totalBaseCod + fee,
+        rawBillAmount: rawBill,
+        roundingExtra: rounded.roundingExtra,
+        billAmount: rounded.roundedBill,
       };
     }
-    const calc = calculatePackageCodFee(targetPackage, allPackages);
-    const fee = includeFee ? calc.courierFee : 0;
     return {
-      baseAmount: calc.baseAmount,
+      baseAmount: base,
       courierFee: fee,
-      billAmount: calc.baseAmount + fee,
+      rawBillAmount: rawBill,
+      roundingExtra: 0,
+      billAmount: rawBill,
     };
-  }, [targetPackage, allPackages, combineSiblings, activeCodSiblings, includeFee]);
+  }, [targetPackage, allPackages, combineSiblings, activeCodSiblings, includeFee, roundUpToThousand]);
 
   const cashReceived = useMemo(() => {
     const digits = cashInputStr.replace(/\D/g, '');
@@ -180,23 +196,54 @@ export const ChangeCalculatorModal: React.FC<ChangeCalculatorModalProps> = ({
               COD Asli (Tanpa Biaya)
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setRoundUpToThousand((v) => !v)}
+            className={`w-full py-1.5 px-3 rounded-xl text-[11px] font-bold flex items-center justify-between border transition cursor-pointer ${
+              roundUpToThousand
+                ? 'bg-amber-50 text-amber-950 border-amber-300'
+                : 'bg-[#f4f4f5] text-[#52525b] border-[#e4e4e7]'
+            }`}
+          >
+            <span>🪙 Bulatkan Ratusan ke Ribuan (Ambil Kurir)</span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                roundUpToThousand
+                  ? 'bg-amber-500 text-neutral-950'
+                  : 'bg-neutral-300 text-neutral-700'
+              }`}
+            >
+              {roundUpToThousand ? 'AKTIF' : 'MATI'}
+            </span>
+          </button>
         </div>
 
         {/* Ringkasan Tagihan */}
         <div className="bg-neutral-950 text-white rounded-2xl p-3.5 flex items-center justify-between gap-2">
           <div>
             <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-semibold block">
-              Total Tagihan Pembeli
+              Total Tagihan Pembeli {roundUpToThousand && roundingExtra > 0 ? '(Bulat Ribuan)' : ''}
             </span>
             <span className="text-2xl font-extrabold font-mono tracking-tight text-amber-300">
               {formatRupiah(billAmount)}
             </span>
+            {roundUpToThousand && roundingExtra > 0 && (
+              <span className="text-[10px] text-neutral-400 font-mono block">
+                Dari {formatRupiah(rawBillAmount)} → dibulatkan +{formatRupiah(roundingExtra)}
+              </span>
+            )}
           </div>
-          <div className="text-right text-[11px] font-mono text-neutral-300 leading-snug">
+          <div className="text-right text-[11px] font-mono text-neutral-300 leading-snug shrink-0">
             <div>COD: {formatRupiah(baseAmount)}</div>
             <div className={courierFee > 0 ? 'text-emerald-400 font-bold' : 'text-neutral-500'}>
               Kurir: +{formatRupiah(courierFee)}
             </div>
+            {roundUpToThousand && roundingExtra > 0 && (
+              <div className="text-amber-300 font-bold">
+                Bulat: +{formatRupiah(roundingExtra)}
+              </div>
+            )}
           </div>
         </div>
 

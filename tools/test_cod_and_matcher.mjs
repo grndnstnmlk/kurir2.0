@@ -16,6 +16,7 @@ import {
 import {
   calculateChangeSummary,
   getQuickCashSuggestions,
+  roundBillUpToThousand,
 } from '../src/utils/changeCalculator';
 
 const mkPkg = (overrides) => ({
@@ -217,29 +218,37 @@ const mkPkg = (overrides) => ({
   assert.equal(autoResolveUnmaskedPhone(sitiBandaran, houses, [], []), undefined);
 }
 
-// 8. Change calculator: shortage, exact, change + round-down without small coins + banknote breakdown
+// 8. Change calculator: round-up hundreds to nearest 1.000, shortage, exact, change + banknote breakdown
 {
-  const low = calculateChangeSummary(46879, 40000);
-  assert.equal(low.status, 'insufficient');
-  assert.equal(low.shortage, 6879);
+  const r1 = roundBillUpToThousand(23333);
+  assert.equal(r1.roundedBill, 24000);
+  assert.equal(r1.roundingExtra, 667);
 
-  const exact = calculateChangeSummary(46879, 46879);
-  assert.equal(exact.status, 'exact');
-  assert.equal(exact.exactChange, 0);
+  const rExact = roundBillUpToThousand(24000);
+  assert.equal(rExact.roundedBill, 24000);
+  assert.equal(rExact.roundingExtra, 0);
 
-  const chg = calculateChangeSummary(46879, 100000);
-  assert.equal(chg.status, 'change');
-  assert.equal(chg.exactChange, 53121);
-  assert.equal(chg.roundedChangeDown, 53000);
-  assert.equal(chg.smallCoinLeftover, 121);
-  assert.deepEqual(chg.banknotes, [
-    { denom: 50000, count: 1 },
-    { denom: 2000, count: 1 },
+  // Tar Islah scenario: 23.333 rounded up to 24.000, paid 50.000 -> clean change 26.000 (20rb + 5rb + 1rb)
+  const tarChg = calculateChangeSummary(r1.roundedBill, 50000);
+  assert.equal(tarChg.status, 'change');
+  assert.equal(tarChg.exactChange, 26000);
+  assert.equal(tarChg.smallCoinLeftover, 0);
+  assert.deepEqual(tarChg.banknotes, [
+    { denom: 20000, count: 1 },
+    { denom: 5000, count: 1 },
     { denom: 1000, count: 1 },
   ]);
 
-  const sug = getQuickCashSuggestions(46879);
-  assert.deepEqual(sug, [50000, 60000, 100000]);
+  const low = calculateChangeSummary(24000, 20000);
+  assert.equal(low.status, 'insufficient');
+  assert.equal(low.shortage, 4000);
+
+  const exact = calculateChangeSummary(24000, 24000);
+  assert.equal(exact.status, 'exact');
+  assert.equal(exact.exactChange, 0);
+
+  const sug = getQuickCashSuggestions(24000);
+  assert.deepEqual(sug, [25000, 30000, 50000]);
 }
 
 console.log('ALL COD, WA, AUTO-RETURN, CHANGE CALCULATOR & CUSTOMER MATCHER TESTS PASSED!');
