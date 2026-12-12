@@ -590,12 +590,12 @@ export function classifyDeliveryArea(
     if (/\b(lunas|lusan)\b/i.test(s)) return 'Dusun Lunas';
     if (/\bbalai\s*desa\b/i.test(s)) return 'Balai Desa';
     if (/\btinjang\b/i.test(s)) return 'Dusun Tinjang';
-    if (/\b(gilin|giling)\b/i.test(s)) return 'Dusun Gilin';
+    if (/\b(?:gilin|giling|dusungilin)\b/i.test(s)) return 'Dusun Gilin';
     if (/\bmayang\b/i.test(s)) return 'Dusun Mayang';
     if (/\b(?:jalan|jl|jln)\.?\s*raya\s*branta\b/i.test(s)) return 'Jalan Raya Branta';
     if (/\bpasar\s*branta\b/i.test(s)) return 'Pasar Branta';
     if (/\bpegadai?n\b|\bpegadaian\b/i.test(s)) return 'Pegadaian';
-    if (/\bbandaran\b/i.test(s)) return 'Dusun Bandaran';
+    if (/\b(?:bandaran|syahbandar|sebandar)\b/i.test(s)) return 'Dusun Bandaran';
     if (/\b(?:dusun|dsn)\.?\s*tengah\b/i.test(s)) return 'Dusun Tengah';
     if (/\bpelabuhan\b/i.test(s)) return 'Jalan Pelabuhan';
 
