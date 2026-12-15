@@ -157,11 +157,23 @@ const mkPkg = (overrides) => ({
     autoReturnBypassed: true,
   });
   const normal = mkPkg({ id: 'ar-3', recipientName: 'Darussalam', status: 'pending' });
+  const revi = mkPkg({ id: 'ar-4', recipientName: 'Revi', status: 'pending' });
+  const revia = mkPkg({ id: 'ar-5', recipientName: 'Revia Qonita', status: 'pending' });
+  const salamCoy = mkPkg({ id: 'ar-6', recipientName: 'Salam Deri Pong Berek Coy', status: 'pending' });
+  const salamCoyyy = mkPkg({
+    id: 'ar-7',
+    recipientName: 'Salam Deri Pong Berek Coyyy',
+    status: 'pending',
+  });
 
-  const after = applyAutoReturnRules([wilda, wildaBypassed, normal]);
+  const after = applyAutoReturnRules([wilda, wildaBypassed, normal, revi, revia, salamCoy, salamCoyyy]);
   assert.equal(after[0].status, 'returned');
   assert.equal(after[1].status, 'pending', 'Bypassed auto-return must remain pending');
   assert.equal(after[2].status, 'pending');
+  assert.equal(after[3].status, 'returned', 'Revi must auto-return');
+  assert.equal(after[4].status, 'pending', 'Revia Qonita must NOT match whole-word Revi rule');
+  assert.equal(after[5].status, 'returned', 'Salam Deri Pong Berek Coy must auto-return');
+  assert.equal(after[6].status, 'returned', 'Salam Deri Pong Berek Coyyy must auto-return');
 }
 
 // 6. Delivery area classification (exact labels, typo handling, NEVER merged with '&')
