@@ -588,7 +588,7 @@ export function classifyDeliveryArea(
 
     // Dusun & jalan utama (masing-masing berdiri sendiri)
     if (/\b(lunas|lusan)\b/i.test(s)) return 'Dusun Lunas';
-    if (/\bbalai\s*desa\b/i.test(s)) return 'Balai Desa';
+    if (/\b(?:balai\s*desa|gang\s*balai|gg\.?\s*balai)\b/i.test(s)) return 'Balai Desa';
     if (/\btinjang\b/i.test(s)) return 'Dusun Tinjang';
     if (/\b(?:gilin|giling|dusungilin)\b/i.test(s)) return 'Dusun Gilin';
     if (/\bmayang\b/i.test(s)) return 'Dusun Mayang';
