@@ -581,7 +581,7 @@ export function classifyDeliveryArea(
     if (/\b(?:gg|gang|gag)\.?\s*(?:pertama+|1\b)|\bpertel+on\b/i.test(s)) return 'Gang Pertama (Gilin)';
     if (/\b(?:al[- ]?)?kautsar\b|\btoko\s*jamalia\b/i.test(s)) return 'Musholla Al-Kautsar';
     if (/\btoko\s*violet\b/i.test(s)) return 'Toko Violet';
-    if (/\b(?:nyai?|nyah?)\s*candih?\b/i.test(s)) return 'Gang Jamu Ny. Candi';
+    if (/\b(?:nyai?|nyah?|ni)\s*candih?\b/i.test(s)) return 'Gang Jamu Ny. Candi';
     if (/\btoko\s*apotek\b/i.test(s)) return 'Depan Toko Apotek';
     if (/\bbranta\s*p[ae]s[iu]sir\s*no\.?\s*1\b/i.test(s)) return 'Jl. Branta Pesisir No. 1';
     if (/\b(?:dusun|dsn)\.?\s*pos\b/i.test(s)) return 'Dusun Pos';
@@ -590,7 +590,7 @@ export function classifyDeliveryArea(
     if (/\b(lunas|lusan)\b/i.test(s)) return 'Dusun Lunas';
     if (/\b(?:balai\s*desa|gang\s*balai|gg\.?\s*balai)\b/i.test(s)) return 'Balai Desa';
     if (/\btinjang\b/i.test(s)) return 'Dusun Tinjang';
-    if (/\b(?:gilin|giling|dusungilin)\b/i.test(s)) return 'Dusun Gilin';
+    if (/\b(?:gilin|giling|ghilin|dusungilin)\b/i.test(s)) return 'Dusun Gilin';
     if (/\bmayang\b/i.test(s)) return 'Dusun Mayang';
     if (/\b(?:jalan|jl|jln)\.?\s*raya\s*branta\b/i.test(s)) return 'Jalan Raya Branta';
     if (/\bpasar\s*branta\b/i.test(s)) return 'Pasar Branta';
