@@ -224,6 +224,12 @@ export const AUTO_RETURN_RULES: AutoReturnRule[] = [
     ],
     reason: 'Otomatis Retur (Daftar Otomatis Retur: Salam Deri Pong Berek Coy)',
   },
+  {
+    id: 'andini-putri',
+    label: 'Andini Putri / Andiniputri',
+    recipientKeywords: ['andini putri', 'andiniputri'],
+    reason: 'Otomatis Retur (Daftar Otomatis Retur: Andini Putri)',
+  },
 ];
 
 const normalizeRuleRecipientName = (name?: string): string =>

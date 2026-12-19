@@ -165,8 +165,22 @@ const mkPkg = (overrides) => ({
     recipientName: 'Salam Deri Pong Berek Coyyy',
     status: 'pending',
   });
+  const andiniPutri = mkPkg({ id: 'ar-8', recipientName: 'Andini Putri', status: 'pending' });
+  const andiniputri = mkPkg({ id: 'ar-9', recipientName: 'Andiniputri', status: 'pending' });
+  const putriHosnan = mkPkg({ id: 'ar-10', recipientName: 'Putri Hosnan', status: 'pending' });
 
-  const after = applyAutoReturnRules([wilda, wildaBypassed, normal, revi, revia, salamCoy, salamCoyyy]);
+  const after = applyAutoReturnRules([
+    wilda,
+    wildaBypassed,
+    normal,
+    revi,
+    revia,
+    salamCoy,
+    salamCoyyy,
+    andiniPutri,
+    andiniputri,
+    putriHosnan,
+  ]);
   assert.equal(after[0].status, 'returned');
   assert.equal(after[1].status, 'pending', 'Bypassed auto-return must remain pending');
   assert.equal(after[2].status, 'pending');
@@ -174,6 +188,9 @@ const mkPkg = (overrides) => ({
   assert.equal(after[4].status, 'pending', 'Revia Qonita must NOT match whole-word Revi rule');
   assert.equal(after[5].status, 'returned', 'Salam Deri Pong Berek Coy must auto-return');
   assert.equal(after[6].status, 'returned', 'Salam Deri Pong Berek Coyyy must auto-return');
+  assert.equal(after[7].status, 'returned', 'Andini Putri must auto-return');
+  assert.equal(after[8].status, 'returned', 'Andiniputri (no space) must auto-return');
+  assert.equal(after[9].status, 'pending', 'Putri Hosnan must NOT match Andini Putri rule');
 }
 
 // 6. Delivery area classification (exact labels, typo handling, NEVER merged with '&')
