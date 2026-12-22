@@ -503,19 +503,22 @@ export function mergeGeminiBatchExtractions(
     });
   }
 
-  // Keep any list rows that the courier didn't tap open (so nothing gets silently dropped)
+  // Keep any list rows that didn't match an opened card (never silently drop a missed package!)
   for (const row of resolvedListRows) {
     const rk = row.deliveryTime || row.bestName;
     if (matchedRowKeys.has(rk)) continue;
-    // Skip if another opened card already matched same name + same address
     const rowNameKey = normalizeNameKey(row.bestName);
-    const alreadyCovered = items.some(
+    const samePersonItems = items.filter(
       (it) =>
         rowNameKey.length >= 3 &&
         normalizeNameKey(it.recipientName) === rowNameKey &&
-        (!row.phoneLast4 || it.phoneLast4 === row.phoneLast4)
+        (!row.phoneLast4 || !it.phoneLast4 || it.phoneLast4 === row.phoneLast4)
     );
-    if (alreadyCovered) continue;
+    // Hanya lewati jika deliveryTime persis sudah tercakup oleh kartu yang terbuka
+    const exactTimeCovered =
+      Boolean(row.deliveryTime) &&
+      samePersonItems.some((it) => it.deliveryTime === row.deliveryTime);
+    if (exactTimeCovered) continue;
 
     const timeDigits = (row.deliveryTime || '').slice(11).replace(/:/g, '') || String(items.length + 1);
     const skipTn = `JY-SKIP-${timeDigits}`;
@@ -945,13 +948,19 @@ export async function extractSmartKeyframesFromVideo(
     const probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
     if (!probeCtx) throw new Error('Canvas browser tidak tersedia.');
 
-    const targetW = Math.min(480, vw);
+    const targetW = Math.min(560, vw);
     const targetH = Math.round((targetW * vh) / vw);
     const captureCanvas = document.createElement('canvas');
     captureCanvas.width = targetW;
     captureCanvas.height = targetH;
     const captureCtx = captureCanvas.getContext('2d');
     if (!captureCtx) throw new Error('Canvas capture tidak tersedia.');
+
+    // Canvas buffer khusus untuk menyimpan frame puncak kartu (peak red TTD) sebelum kartu ditutup
+    const peakCanvas = document.createElement('canvas');
+    peakCanvas.width = targetW;
+    peakCanvas.height = targetH;
+    const peakCtx = peakCanvas.getContext('2d');
 
     // ROI tombol merah TTD pada kartu detail J&T Sprinter
     const ttdY1 = Math.floor(probeH * 0.875);
@@ -962,17 +971,29 @@ export async function extractSmartKeyframesFromVideo(
     const contentY1 = Math.floor(probeH * 0.14);
     const contentY2 = Math.floor(probeH * 0.86);
 
-    const stepSec = duration <= 140 ? 0.45 : duration <= 280 ? 0.55 : 0.65;
+    // Sampling cepat 0.25s (4x/detik) agar bukaan kartu singkat (~0.4s) tidak pernah terlewat
+    const stepSec = duration <= 260 ? 0.25 : 0.3;
     const totalSteps = Math.max(1, Math.ceil(duration / stepSec));
 
     const frames: ExtractedVideoFrame[] = [];
-    let lastCardProbe: Uint8ClampedArray | null = null;
-    let lastListProbe: Uint8ClampedArray | null = null;
     let totalSizeBytes = 0;
+    let cardOpenCount = 0;
 
-    const captureCurrent = (timeSec: number, kind: 'card' | 'list') => {
-      captureCtx.drawImage(video, 0, 0, targetW, targetH);
-      const dataUrl = captureCanvas.toDataURL('image/jpeg', kind === 'card' ? 0.76 : 0.72);
+    let inCard = false;
+    let cardBestRg = -1;
+    let cardBestTime = 0;
+    let hasPeakBuffered = false;
+    let lastCardSavedInOpen: Uint8ClampedArray | null = null;
+
+    let lastListProbe: Uint8ClampedArray | null = null;
+    let prevStepProbe: Uint8ClampedArray | null = null;
+
+    const pushCanvasFrame = (
+      sourceCanvas: HTMLCanvasElement,
+      timeSec: number,
+      kind: 'card' | 'list'
+    ) => {
+      const dataUrl = sourceCanvas.toDataURL('image/jpeg', kind === 'card' ? 0.82 : 0.78);
       const base64Jpeg = dataUrl.split(',')[1] || '';
       const approxBytes = Math.round((base64Jpeg.length * 3) / 4);
       totalSizeBytes += approxBytes;
@@ -983,6 +1004,11 @@ export async function extractSmartKeyframesFromVideo(
         base64Jpeg,
         sizeBytes: approxBytes,
       });
+    };
+
+    const captureCurrent = (timeSec: number, kind: 'card' | 'list') => {
+      captureCtx.drawImage(video, 0, 0, targetW, targetH);
+      pushCanvasFrame(captureCanvas, timeSec, kind);
     };
 
     for (let step = 0; step <= totalSteps; step++) {
@@ -1009,18 +1035,66 @@ export async function extractSmartKeyframesFromVideo(
       }
       const rMean = ttdPixels > 0 ? rSum / ttdPixels : 0;
       const gMean = ttdPixels > 0 ? gSum / ttdPixels : 0;
-      const isRedTtd = rMean - gMean > 28 && rMean > 130;
+      const rg = rMean - gMean;
+      const isRedTtd = rg > 28 && rMean > 130;
 
       if (isRedTtd) {
-        const diff = lastCardProbe
-          ? regionMeanDiff(imgData, lastCardProbe, probeW, contentY1, contentY2)
-          : 999;
-        if (diff >= 5.5) {
-          captureCurrent(t, 'card');
-          lastCardProbe = new Uint8ClampedArray(imgData);
+        if (!inCard) {
+          inCard = true;
+          cardOpenCount++;
+          cardBestRg = rg;
+          cardBestTime = t;
+          lastCardSavedInOpen = null;
+          hasPeakBuffered = false;
+          if (peakCtx) {
+            peakCtx.drawImage(video, 0, 0, targetW, targetH);
+            hasPeakBuffered = true;
+          }
+          // Jika langsung tajam (fully settled), langsung simpan!
+          if (rg > 140) {
+            captureCurrent(t, 'card');
+            lastCardSavedInOpen = new Uint8ClampedArray(imgData);
+          }
+        } else {
+          if (rg > cardBestRg) {
+            cardBestRg = rg;
+            cardBestTime = t;
+            if (peakCtx) {
+              peakCtx.drawImage(video, 0, 0, targetW, targetH);
+              hasPeakBuffered = true;
+            }
+          }
+          if (rg > 140 && lastCardSavedInOpen === null) {
+            captureCurrent(t, 'card');
+            lastCardSavedInOpen = new Uint8ClampedArray(imgData);
+          } else if (rg > 140 && lastCardSavedInOpen !== null) {
+            // Tangkap juga scroll di dalam kartu multi-item (Total 2/3/4 item)
+            const scrollDiff = regionMeanDiff(
+              imgData,
+              lastCardSavedInOpen,
+              probeW,
+              contentY1,
+              contentY2
+            );
+            if (scrollDiff >= 5.0) {
+              captureCurrent(t, 'card');
+              lastCardSavedInOpen = new Uint8ClampedArray(imgData);
+            }
+          }
         }
       } else {
-        // Pastikan layar bukan layar gelap/transisi modal
+        if (inCard) {
+          // Bila kartu dibuka singkat sehingga rg puncak belum sempat > 140, tetap simpan frame puncak terbaiknya!
+          if (lastCardSavedInOpen === null && hasPeakBuffered) {
+            pushCanvasFrame(peakCanvas, cardBestTime, 'card');
+          }
+          inCard = false;
+          cardBestRg = -1;
+          hasPeakBuffered = false;
+          lastCardSavedInOpen = null;
+        }
+
+        // Untuk layar daftar: hanya simpan saat layar berhenti bergerak (stabil/tajam, tidak blur scroll)
         let brightSum = 0;
         let brightCount = 0;
         for (let y = contentY1; y < contentY2; y += 2) {
@@ -1031,26 +1105,39 @@ export async function extractSmartKeyframesFromVideo(
           }
         }
         const avgBright = brightCount > 0 ? brightSum / brightCount : 0;
-        if (avgBright >= 145) {
-          const diff = lastListProbe
-            ? regionMeanDiff(imgData, lastListProbe, probeW, contentY1, contentY2)
-            : 999;
-          if (diff >= 11) {
-            captureCurrent(t, 'list');
-            lastListProbe = new Uint8ClampedArray(imgData);
+        if (avgBright >= 150) {
+          const motion = prevStepProbe
+            ? regionMeanDiff(imgData, prevStepProbe, probeW, contentY1, contentY2)
+            : 0;
+          if (motion < 5.5) {
+            const diffLastList = lastListProbe
+              ? regionMeanDiff(imgData, lastListProbe, probeW, contentY1, contentY2)
+              : 999;
+            if (diffLastList >= 9.5) {
+              captureCurrent(t, 'list');
+              lastListProbe = new Uint8ClampedArray(imgData);
+            }
           }
         }
       }
 
-      if (step % 4 === 0 || step === totalSteps) {
+      prevStepProbe = new Uint8ClampedArray(imgData);
+
+      if (step % 8 === 0 || step === totalSteps) {
         const pct = Math.min(35, Math.round((step / totalSteps) * 35));
+        const cardCount = frames.filter((f) => f.kind === 'card').length;
+        const listCount = frames.length - cardCount;
         onProgress?.({
           phase: 'extracting',
           percent: pct,
           message: `Memindai video di HP (${Math.round((step / totalSteps) * 100)}%)...`,
-          detail: `${frames.length} frame unik ditemukan (${(totalSizeBytes / 1024 / 1024).toFixed(1)} MB hemat data)`,
+          detail: `${cardOpenCount} bukaan kartu (${cardCount} frame) + ${listCount} layar daftar • ${(totalSizeBytes / 1024 / 1024).toFixed(1)} MB`,
         });
       }
+    }
+
+    if (inCard && lastCardSavedInOpen === null && hasPeakBuffered) {
+      pushCanvasFrame(peakCanvas, cardBestTime, 'card');
     }
 
     if (frames.length === 0) {
@@ -1379,22 +1466,78 @@ async function fetchWithTimeout(
   }
 }
 
+const GEMINI_CARDS_ONLY_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    cards: GEMINI_RESPONSE_SCHEMA.properties.cards,
+  },
+  required: ['cards'],
+};
+
+const GEMINI_LIST_ONLY_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    sedangDeliveryCount: GEMINI_RESPONSE_SCHEMA.properties.sedangDeliveryCount,
+    listRows: GEMINI_RESPONSE_SCHEMA.properties.listRows,
+  },
+  required: ['listRows'],
+};
+
+const GEMINI_CARDS_ONLY_PROMPT = `Anda adalah ekstraktor data presisi tinggi untuk KARTU DETAIL PAKET aplikasi J&T Express Sprinter.
+
+TUGAS: Baca SETIAP gambar yang diberikan satu per satu dari gambar pertama hingga terakhir, lalu ekstrak SEMUA resi paket pada setiap gambar ke dalam array JSON "cards".
+ATURAN WAJIB:
+1. JANGAN melewatkan satu gambar pun! Jika ada 5 gambar kartu detail, pastikan SEMUA resi dari ke-5 gambar masuk ke array "cards".
+2. Satu gambar dapat berisi 1, 2, atau 3 resi sekaligus (multi-item, misal "Total 2 item" / "Total 3 item"). Ekstrak SEMUA resi pada gambar tersebut dengan nama penerima yang sama dari bagian atas.
+3. Nomor resi selalu berawal JY / JD / JX (misal JY2684496504) — baca seluruh digit dengan sangat teliti.
+4. Baca angka nominal Total / COD / Biaya DFOD dengan sangat teliti (bedakan 3 vs 8, 0 vs 6 vs 9, 1 vs 7). Jika COD=0 dan Biaya DFOD=0 dan Total=0 maka isCod=false dan codAmount=0.
+5. Salin Waktu Delivery persis format YYYY-MM-DD HH:MM:SS.
+6. ABAIKAN hanya jika gambar menampilkan layar "Waktu TTD", "Menunggu Retur", atau "Gagal Delivery".`;
+
+const GEMINI_LIST_ONLY_PROMPT = `Anda adalah ekstraktor data presisi tinggi untuk LAYAR DAFTAR "Sedang Delivery" aplikasi J&T Express Sprinter (area Branta Pesisir, Tlanakan, Pamekasan).
+
+TUGAS: Baca SETIAP gambar daftar yang diberikan satu per satu dari awal sampai akhir, lalu ekstrak:
+1. sedangDeliveryCount: angka N pada header tab "Sedang Delivery(N)" bila terlihat.
+2. listRows: SEMUA baris penerima yang terlihat lengkap maupun sebagian besar di setiap gambar (Nama penerima, Waktu Delivery persis YYYY-MM-DD HH:MM:SS, 4 digit terakhir No. Hp Penerima setelah bintang *****, Alamat Penerima lengkap hingga TLANAKAN/PAMEKASAN, dan hasCodBadge).
+ATURAN WAJIB:
+- JANGAN lewatkan baris mana pun di atas, tengah, atau bawah layar!
+- Baca 4 digit akhir No. Hp Penerima dengan sangat teliti (misal 4991, 9190, 7397, 1414).
+- Salin alamat penerima secara penuh tanpa dipotong.
+- ABAIKAN gambar yang berada di tab "Sudah", "Menunggu Retur", atau "Gagal Delivery".`;
+
+type GeminiTaskMode = 'both' | 'cards' | 'list';
+
 async function callGeminiBatchRaw(
   frames: ExtractedVideoFrame[],
   apiKey: string,
   model: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  taskMode: GeminiTaskMode = 'both'
 ): Promise<GeminiBatchExtraction> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const parts: Array<Record<string, unknown>> = [{ text: GEMINI_EXTRACTION_PROMPT }];
-  for (const frame of frames) {
+  const promptText =
+    taskMode === 'cards'
+      ? GEMINI_CARDS_ONLY_PROMPT
+      : taskMode === 'list'
+        ? GEMINI_LIST_ONLY_PROMPT
+        : GEMINI_EXTRACTION_PROMPT;
+  const schemaObj =
+    taskMode === 'cards'
+      ? GEMINI_CARDS_ONLY_SCHEMA
+      : taskMode === 'list'
+        ? GEMINI_LIST_ONLY_SCHEMA
+        : GEMINI_RESPONSE_SCHEMA;
+
+  const parts: Array<Record<string, unknown>> = [{ text: promptText }];
+  for (let i = 0; i < frames.length; i++) {
+    parts.push({ text: `Gambar ${i + 1} dari ${frames.length}:` });
     parts.push({
       inline_data: {
         mime_type: 'image/jpeg',
-        data: frame.base64Jpeg,
+        data: frames[i].base64Jpeg,
       },
     });
   }
@@ -1403,8 +1546,9 @@ async function callGeminiBatchRaw(
     contents: [{ role: 'user', parts }],
     generationConfig: {
       temperature: 0,
+      maxOutputTokens: 8192,
       responseMimeType: 'application/json',
-      responseSchema: GEMINI_RESPONSE_SCHEMA,
+      responseSchema: schemaObj,
     },
   });
 
@@ -1504,18 +1648,19 @@ async function callGeminiBatch(
   frames: ExtractedVideoFrame[],
   apiKey: string,
   model: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  taskMode: GeminiTaskMode = 'both'
 ): Promise<GeminiBatchExtraction> {
   try {
-    return await callGeminiBatchRaw(frames, apiKey, model, signal);
+    return await callGeminiBatchRaw(frames, apiKey, model, signal, taskMode);
   } catch (err: unknown) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
     if (err instanceof ModelUnavailableError) throw err;
-    // Jika gagal jaringan/timeout (misal Safari Load failed) pada batch besar, otomatis pecah jadi 2 sub-batch kecil
-    if (frames.length > 4 && isTransientNetworkError(err)) {
+    // Jika gagal jaringan/timeout atau JSON terpotong pada batch besar, otomatis pecah jadi 2 sub-batch kecil
+    if (frames.length > 2 && (isTransientNetworkError(err) || err instanceof SyntaxError)) {
       const mid = Math.ceil(frames.length / 2);
-      const left = await callGeminiBatchRaw(frames.slice(0, mid), apiKey, model, signal);
-      const right = await callGeminiBatchRaw(frames.slice(mid), apiKey, model, signal);
+      const left = await callGeminiBatchRaw(frames.slice(0, mid), apiKey, model, signal, taskMode);
+      const right = await callGeminiBatchRaw(frames.slice(mid), apiKey, model, signal, taskMode);
       return {
         sedangDeliveryCount: left.sedangDeliveryCount ?? right.sedangDeliveryCount ?? null,
         cards: [...(left.cards || []), ...(right.cards || [])],
@@ -1527,8 +1672,8 @@ async function callGeminiBatch(
 }
 
 /**
- * Mengirim frame-frame kunci secara terbatch ringan & berurutan (stabil di Safari iPhone)
- * dengan auto-discovery model aktif terbaru serta failover otomatis saat 404/503/429.
+ * Mengirim frame kartu detail & frame daftar dalam batch fokus terpisah (5–6 frame/batch)
+ * dengan auto-discovery model, failover otomatis 404/503/429, serta 2nd-pass verifikasi celah kartu.
  */
 export async function analyzeFramesWithGemini(
   frames: ExtractedVideoFrame[],
@@ -1556,42 +1701,77 @@ export async function analyzeFramesWithGemini(
     throw new Error('Tidak ditemukan model Gemini Vision aktif untuk API Key ini.');
   }
 
-  // Batch kecil (8 frame = ~180 KB) & berurutan agar super stabil di Safari iOS (bebas "Load failed")
-  const batchSize = 8;
-  const overlap = 1;
-  const batches: ExtractedVideoFrame[][] = [];
-  for (let start = 0; start < frames.length; start += batchSize - overlap) {
-    const slice = frames.slice(start, start + batchSize);
-    if (slice.length > 0) batches.push(slice);
-    if (start + batchSize >= frames.length) break;
+  const cardFrames = frames.filter((f) => f.kind === 'card');
+  const listFrames = frames.filter((f) => f.kind === 'list');
+  const hasSeparateKinds = cardFrames.length > 0 && listFrames.length > 0;
+
+  interface BatchJob {
+    taskMode: GeminiTaskMode;
+    label: string;
+    frames: ExtractedVideoFrame[];
   }
 
-  const results: GeminiBatchExtraction[] = new Array(batches.length);
+  const jobs: BatchJob[] = [];
+  if (hasSeparateKinds) {
+    const cardBatchSize = 5;
+    for (let i = 0; i < cardFrames.length; i += cardBatchSize) {
+      jobs.push({
+        taskMode: 'cards',
+        label: 'kartu resi',
+        frames: cardFrames.slice(i, i + cardBatchSize),
+      });
+    }
+    const listBatchSize = 6;
+    for (let i = 0; i < listFrames.length; i += listBatchSize) {
+      jobs.push({
+        taskMode: 'list',
+        label: 'daftar alamat',
+        frames: listFrames.slice(i, i + listBatchSize),
+      });
+    }
+  } else {
+    // Screenshot manual (campuran): kirim 5 gambar/batch mode gabungan
+    const mixedBatchSize = 5;
+    for (let i = 0; i < frames.length; i += mixedBatchSize) {
+      jobs.push({
+        taskMode: 'both',
+        label: 'gambar',
+        frames: frames.slice(i, i + mixedBatchSize),
+      });
+    }
+  }
+
+  const results: GeminiBatchExtraction[] = [];
   const modelsToTry = candidateModels.slice(0, 8);
   let activeModelIdx = 0;
 
-  const runBatchWithFailover = async (batchIdx: number): Promise<GeminiBatchExtraction> => {
+  const runJobWithFailover = async (
+    job: BatchJob,
+    jobNum: number,
+    totalJobs: number,
+    progressFloor = 38,
+    progressSpan = 52
+  ): Promise<GeminiBatchExtraction> => {
     let lastUnavailable: ModelUnavailableError | null = null;
 
-    // Coba mulai dari activeModelIdx, lalu otomatis pindah ke model cadangan bila 404 / 503 / 429
     for (let offset = 0; offset < modelsToTry.length; offset++) {
       if (signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
       const tryIdx = (activeModelIdx + offset) % modelsToTry.length;
       const candidate = modelsToTry[tryIdx];
 
-      const pct = 38 + Math.round((batchIdx / batches.length) * 56);
+      const pct = progressFloor + Math.round(((jobNum - 1) / Math.max(1, totalJobs)) * progressSpan);
       onProgress?.({
         phase: 'analyzing',
-        percent: Math.min(94, pct),
-        message: `Membaca resi via ${candidate} (batch ${batchIdx + 1}/${batches.length})...`,
+        percent: Math.min(93, pct),
+        message: `Membaca ${job.label} via ${candidate} (${jobNum}/${totalJobs})...`,
         detail:
           offset > 0
-            ? `Model sebelumnya sibuk/tidak aktif — otomatis pindah ke ${candidate}`
-            : `${frames.length} frame unik • layar tetap menyala`,
+            ? `Model sebelumnya sibuk — otomatis pindah ke ${candidate}`
+            : `${job.frames.length} frame tajam • layar tetap menyala`,
       });
 
       try {
-        const res = await callGeminiBatch(batches[batchIdx], cleanKey, candidate, signal);
+        const res = await callGeminiBatch(job.frames, cleanKey, candidate, signal, job.taskMode);
         activeModelIdx = tryIdx;
         return res;
       } catch (err: unknown) {
@@ -1613,17 +1793,48 @@ export async function analyzeFramesWithGemini(
     );
   };
 
-  for (let idx = 0; idx < batches.length; idx++) {
+  const underExtractedCardJobs: BatchJob[] = [];
+
+  for (let idx = 0; idx < jobs.length; idx++) {
     if (signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
-    results[idx] = await runBatchWithFailover(idx);
-    const activeModel = modelsToTry[activeModelIdx];
-    const pct = 38 + Math.round(((idx + 1) / batches.length) * 56);
-    onProgress?.({
-      phase: 'analyzing',
-      percent: Math.min(94, pct),
-      message: `Membaca resi via ${activeModel} (${idx + 1}/${batches.length} batch)...`,
-      detail: `Selesai batch ${idx + 1} dari ${batches.length} • layar tetap menyala`,
-    });
+    const job = jobs[idx];
+    const res = await runJobWithFailover(job, idx + 1, jobs.length);
+    results.push(res);
+
+    // Deteksi otomatis bila sebuah batch kartu detail (misal 5 frame) hanya mengembalikan sedikit resi
+    if (job.taskMode === 'cards' && job.frames.length >= 3) {
+      const uniqueResiInBatch = new Set(
+        (res.cards || []).map((c) => normalizeTrackingNumber(c.trackingNumber)).filter(Boolean)
+      ).size;
+      if (uniqueResiInBatch < job.frames.length - 1) {
+        underExtractedCardJobs.push(job);
+      }
+    }
+  }
+
+  // Pass 2 Otomatis: ulangi HANYA batch kartu yang terdeteksi kurang terbaca dalam mini-batch 2 frame
+  if (underExtractedCardJobs.length > 0 && !signal?.aborted) {
+    const retryJobs: BatchJob[] = [];
+    for (const uJob of underExtractedCardJobs) {
+      for (let i = 0; i < uJob.frames.length; i += 2) {
+        retryJobs.push({
+          taskMode: 'cards',
+          label: 'ulang kartu terlewat',
+          frames: uJob.frames.slice(i, i + 2),
+        });
+      }
+    }
+    for (let rIdx = 0; rIdx < retryJobs.length; rIdx++) {
+      if (signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
+      const retryRes = await runJobWithFailover(
+        retryJobs[rIdx],
+        rIdx + 1,
+        retryJobs.length,
+        90,
+        6
+      );
+      results.push(retryRes);
+    }
   }
 
   onProgress?.({

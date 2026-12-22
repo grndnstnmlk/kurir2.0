@@ -313,4 +313,48 @@ import {
   assert.equal(ranked.includes('text-embedding-004'), false, 'Must skip embedding models');
 }
 
+// 4. Separate cards-only + list-only batches & preserve missed 2nd row of same recipient
+{
+  const merged = mergeGeminiBatchExtractions([
+    {
+      cards: [
+        {
+          trackingNumber: 'JY2661843684',
+          recipientName: 'De Rozi',
+          deliveryTime: '2026-12-22 07:19:14',
+          isCod: true,
+          codAmount: 71811,
+        },
+      ],
+      listRows: [],
+    },
+    {
+      sedangDeliveryCount: 2,
+      cards: [],
+      listRows: [
+        {
+          recipientName: 'De Rozi',
+          deliveryTime: '2026-12-22 07:19:14',
+          phoneLast4: '3111',
+          fullAddress: 'dusun Lunas desa Branta pesisir selatan pom mini TLANAKAN',
+          hasCodBadge: true,
+        },
+        {
+          recipientName: 'De Rozi',
+          deliveryTime: '2026-12-22 07:17:32',
+          phoneLast4: '3111',
+          fullAddress: 'dusun Lunas desa Branta pesisir selatan pom mini TLANAKAN',
+          hasCodBadge: true,
+        },
+      ],
+    },
+  ]);
+
+  assert.equal(merged.sedangDeliveryCount, 2);
+  assert.equal(merged.items.length, 2, 'Second unopened row of same recipient must NOT be dropped');
+  assert.equal(merged.unopenedCount, 1);
+  assert.equal(merged.items.some((x) => x.trackingNumber === 'JY2661843684' && x.phoneLast4 === '3111'), true);
+  assert.equal(merged.items.some((x) => x.isUnopened && x.deliveryTime === '2026-12-22 07:17:32'), true);
+}
+
 console.log('ALL VIDEO DELIVERY IMPORTER & RECONCILIATION TESTS PASSED!');
