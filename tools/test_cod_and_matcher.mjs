@@ -168,11 +168,46 @@ const mkPkg = (overrides) => ({
   const andiniPutri = mkPkg({ id: 'ar-8', recipientName: 'Andini Putri', status: 'pending' });
   const andiniputri = mkPkg({ id: 'ar-9', recipientName: 'Andiniputri', status: 'pending' });
   const putriHosnan = mkPkg({ id: 'ar-10', recipientName: 'Putri Hosnan', status: 'pending' });
-  const diana = mkPkg({ id: 'ar-11', recipientName: 'Diana', status: 'pending' });
-  const dianaMulti = mkPkg({ id: 'ar-12', recipientName: 'Diana (Paket 1/2)', status: 'pending' });
-  const dianaPutri = mkPkg({ id: 'ar-13', recipientName: 'Diana Putri', status: 'pending' });
-  const dianaArika = mkPkg({ id: 'ar-14', recipientName: 'Diana Arika', status: 'pending' });
-  const dian = mkPkg({ id: 'ar-15', recipientName: 'Dian', status: 'pending' });
+  const dianaTengah = mkPkg({
+    id: 'ar-11',
+    recipientName: 'Diana',
+    recipientPhone: '08******9999',
+    fullAddress: 'Sebelah toko jamu hj miski jalan dusun tengah II branta pasisir TLANAKAN',
+    areaOrStreet: 'Dusun Tengah',
+    status: 'pending',
+  });
+  const dianaTengahPhone = mkPkg({
+    id: 'ar-12',
+    recipientName: 'Diana (Paket 1/2)',
+    recipientPhone: '087787531249',
+    fullAddress: 'Branta Pesisir TLANAKAN',
+    areaOrStreet: 'Branta Pesisir (Alamat Umum)',
+    status: 'pending',
+  });
+  const dianaLunas = mkPkg({
+    id: 'ar-13',
+    recipientName: 'Diana',
+    recipientPhone: '08******5555',
+    fullAddress: 'Dusun Lunas, Branta Pesisir TLANAKAN',
+    areaOrStreet: 'Dusun Lunas',
+    status: 'pending',
+  });
+  const dianaPutriTengah = mkPkg({
+    id: 'ar-14',
+    recipientName: 'Diana Putri',
+    recipientPhone: '08******4284',
+    fullAddress: 'Dusun Tengah II, Branta Pesisir TLANAKAN',
+    areaOrStreet: 'Dusun Tengah',
+    status: 'pending',
+  });
+  const dianTengah = mkPkg({
+    id: 'ar-15',
+    recipientName: 'Dian',
+    recipientPhone: '08******8888',
+    fullAddress: 'Dusun Tengah, Branta Pesisir TLANAKAN',
+    areaOrStreet: 'Dusun Tengah',
+    status: 'pending',
+  });
 
   const after = applyAutoReturnRules([
     wilda,
@@ -185,11 +220,11 @@ const mkPkg = (overrides) => ({
     andiniPutri,
     andiniputri,
     putriHosnan,
-    diana,
-    dianaMulti,
-    dianaPutri,
-    dianaArika,
-    dian,
+    dianaTengah,
+    dianaTengahPhone,
+    dianaLunas,
+    dianaPutriTengah,
+    dianTengah,
   ]);
   assert.equal(after[0].status, 'returned');
   assert.equal(after[1].status, 'pending', 'Bypassed auto-return must remain pending');
@@ -201,11 +236,11 @@ const mkPkg = (overrides) => ({
   assert.equal(after[7].status, 'returned', 'Andini Putri must auto-return');
   assert.equal(after[8].status, 'returned', 'Andiniputri (no space) must auto-return');
   assert.equal(after[9].status, 'pending', 'Putri Hosnan must NOT match Andini Putri rule');
-  assert.equal(after[10].status, 'returned', 'Diana must auto-return');
-  assert.equal(after[11].status, 'returned', 'Diana (Paket 1/2) must auto-return');
-  assert.equal(after[12].status, 'pending', 'Diana Putri must NOT match exact-only Diana rule');
-  assert.equal(after[13].status, 'pending', 'Diana Arika must NOT match exact-only Diana rule');
-  assert.equal(after[14].status, 'pending', 'Dian must NOT match exact-only Diana rule');
+  assert.equal(after[10].status, 'returned', 'Diana in Dusun Tengah must auto-return');
+  assert.equal(after[11].status, 'returned', 'Diana (Paket 1/2) with phone ...1249 must auto-return');
+  assert.equal(after[12].status, 'pending', 'Diana in Dusun Lunas (other area) must NOT auto-return');
+  assert.equal(after[13].status, 'pending', 'Diana Putri must NOT match exact-only Diana rule');
+  assert.equal(after[14].status, 'pending', 'Dian in Dusun Tengah must NOT match Diana rule');
 }
 
 // 6. Delivery area classification (exact labels, typo handling, NEVER merged with '&')

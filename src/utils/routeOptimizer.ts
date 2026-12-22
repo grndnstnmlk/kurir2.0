@@ -176,6 +176,8 @@ export interface AutoReturnRule {
   label: string;
   recipientKeywords: string[];
   exactOnly?: boolean;
+  addressKeywords?: string[];
+  phoneLast4?: string[];
   reason: string;
 }
 
@@ -232,11 +234,22 @@ export const AUTO_RETURN_RULES: AutoReturnRule[] = [
     reason: 'Otomatis Retur (Daftar Otomatis Retur: Andini Putri)',
   },
   {
-    id: 'diana',
-    label: 'Diana',
+    id: 'diana-tengah',
+    label: 'Diana (Dusun Tengah)',
     recipientKeywords: ['diana'],
     exactOnly: true,
-    reason: 'Otomatis Retur (Daftar Otomatis Retur: Diana)',
+    addressKeywords: [
+      'dusun tengah',
+      'dsn tengah',
+      'tengah 1',
+      'tengah 2',
+      'tengah ii',
+      'tengah dua',
+      'hj miski',
+      'haji miski',
+    ],
+    phoneLast4: ['1249'],
+    reason: 'Otomatis Retur (Daftar Otomatis Retur: Diana - Dusun Tengah)',
   },
 ];
 
@@ -258,16 +271,41 @@ export function findAutoReturnRule(
   if (!normalizedName) return null;
 
   const paddedName = ` ${normalizedName} `;
+  const normalizedAddr = normalizeRuleRecipientName(
+    [pkg.fullAddress, pkg.areaOrStreet, pkg.benchmark].filter(Boolean).join(' ')
+  );
+  const paddedAddr = normalizedAddr ? ` ${normalizedAddr} ` : '';
+  const pkgPhoneLast4 = getPhoneLast4(pkg.recipientPhone);
+
   for (const rule of AUTO_RETURN_RULES) {
-    if (
-      rule.recipientKeywords.some((kw) => {
-        const cleanKw = normalizeRuleRecipientName(kw);
-        if (!cleanKw) return false;
-        return rule.exactOnly
-          ? normalizedName === cleanKw
-          : paddedName.includes(` ${cleanKw} `);
-      })
-    ) {
+    const nameMatched = rule.recipientKeywords.some((kw) => {
+      const cleanKw = normalizeRuleRecipientName(kw);
+      if (!cleanKw) return false;
+      return rule.exactOnly
+        ? normalizedName === cleanKw
+        : paddedName.includes(` ${cleanKw} `);
+    });
+    if (!nameMatched) continue;
+
+    const hasLocationOrPhoneFilter =
+      (rule.addressKeywords && rule.addressKeywords.length > 0) ||
+      (rule.phoneLast4 && rule.phoneLast4.length > 0);
+    if (!hasLocationOrPhoneFilter) {
+      return rule;
+    }
+
+    const addrMatched = Boolean(
+      paddedAddr &&
+        rule.addressKeywords?.some((kw) => {
+          const cleanKw = normalizeRuleRecipientName(kw);
+          return cleanKw.length > 0 && paddedAddr.includes(` ${cleanKw} `);
+        })
+    );
+    const phoneMatched = Boolean(
+      pkgPhoneLast4 && rule.phoneLast4?.includes(pkgPhoneLast4)
+    );
+
+    if (addrMatched || phoneMatched) {
       return rule;
     }
   }

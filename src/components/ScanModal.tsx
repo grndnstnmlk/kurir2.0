@@ -409,7 +409,13 @@ export const ScanModal: React.FC<ScanModalProps> = ({
     }
   };
 
-  const matchedAutoReturnRule = findAutoReturnRule({ recipientName });
+  const matchedAutoReturnRule = findAutoReturnRule({
+    recipientName,
+    recipientPhone,
+    fullAddress,
+    areaOrStreet,
+    benchmark,
+  });
 
   if (!isOpen) return null;
 
