@@ -193,7 +193,7 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
                       }`}
                     >
                       <MessageCircle className="w-3 h-3" />
-                      <span>{preferredIncludeCourierFee ? 'Pakai & WA +Ongkir' : 'Pakai & Tanpa Ongkir'}</span>
+                      <span>Pakai &amp; WA</span>
                     </button>
                   </div>
                 </div>
@@ -261,7 +261,7 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
               }`}
             >
               <MessageCircle className="w-4 h-4 shrink-0" />
-              <span>WA + Ongkir</span>
+              <span>WA</span>
             </button>
 
             <button
@@ -273,7 +273,7 @@ export const QuickPhoneModal: React.FC<QuickPhoneModalProps> = ({
               }`}
             >
               <MessageCircle className="w-4 h-4 text-amber-700 shrink-0" />
-              <span>WA Tanpa Ongkir</span>
+              <span>WA</span>
             </button>
           </div>
 

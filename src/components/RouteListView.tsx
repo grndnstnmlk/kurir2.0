@@ -539,7 +539,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                 className="flex items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold text-xs py-2 px-2 rounded-full transition cursor-pointer"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
-                <span>WA + Ongkir</span>
+                <span>WA</span>
               </button>
 
               <button
@@ -548,7 +548,7 @@ export const RouteListView: React.FC<RouteListViewProps> = ({
                 className="flex items-center justify-center gap-1 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-900 font-semibold text-xs py-2 px-2 rounded-full transition cursor-pointer border border-amber-300"
               >
                 <MessageCircle className="w-3.5 h-3.5 text-amber-700" />
-                <span>WA Tanpa Ongkir</span>
+                <span>WA</span>
               </button>
             </div>
 

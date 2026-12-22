@@ -261,13 +261,8 @@ export const CodDetailModal: React.FC<CodDetailModalProps> = ({
 
                   <div>
                     <div className="text-[11px] text-zinc-400">Biaya Kurir</div>
-                    <div className="text-sm font-semibold text-zinc-900 font-mono mt-0.5 flex items-center gap-1.5 flex-wrap">
-                      <span>{isCodPkg ? formatJntNumber(calc.courierFee) : '0'}</span>
-                      {isCodPkg && calc.courierFee >= 3000 && (
-                        <span className="text-[10px] font-sans font-semibold px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          Maks Rp 3rb/paket
-                        </span>
-                      )}
+                    <div className="text-sm font-semibold text-zinc-900 font-mono mt-0.5">
+                      {isCodPkg ? formatJntNumber(calc.courierFee) : '0'}
                     </div>
                   </div>
 
@@ -333,19 +328,19 @@ export const CodDetailModal: React.FC<CodDetailModalProps> = ({
                       type="button"
                       onClick={() => handleWhatsApp(pkg, true)}
                       title="Chat WhatsApp dengan biaya kurir"
-                      className="px-3 py-2 rounded-full bg-[#07c160] hover:bg-[#06ad56] active:scale-95 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 transition cursor-pointer shadow-xs"
+                      className="px-4 py-2 rounded-full bg-[#07c160] hover:bg-[#06ad56] active:scale-95 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 transition cursor-pointer shadow-xs"
                     >
                       <MessageCircle className="w-3.5 h-3.5 fill-white/15" />
-                      <span>WA + Ongkir</span>
+                      <span>WA</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => handleWhatsApp(pkg, false)}
                       title="Chat WhatsApp tanpa biaya kurir"
-                      className="px-3 py-2 rounded-full bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-900 border border-amber-300 text-[11px] font-bold inline-flex items-center justify-center gap-1 transition cursor-pointer shadow-xs"
+                      className="px-4 py-2 rounded-full bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-900 border border-amber-300 text-[11px] font-bold inline-flex items-center justify-center gap-1 transition cursor-pointer shadow-xs"
                     >
                       <MessageCircle className="w-3.5 h-3.5 text-amber-700" />
-                      <span>Tanpa Ongkir</span>
+                      <span>WA</span>
                     </button>
                   </div>
                 </div>

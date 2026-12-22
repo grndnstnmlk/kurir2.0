@@ -1230,7 +1230,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
               className="bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-white font-bold text-xs sm:text-sm py-3 px-2.5 rounded-2xl transition shadow-xl flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <MessageCircle className="w-4 h-4 fill-white/15 stroke-[2.2] shrink-0" />
-              <span>WA + Ongkir</span>
+              <span>WA</span>
             </button>
 
             <button
@@ -1239,7 +1239,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
               className="bg-white hover:bg-neutral-100 active:scale-95 text-black font-bold text-xs sm:text-sm py-3 px-2.5 rounded-2xl transition shadow-xl flex items-center justify-center gap-1.5 cursor-pointer border border-neutral-200/20"
             >
               <MessageCircle className="w-4 h-4 text-amber-600 stroke-[2.2] shrink-0" />
-              <span>WA Tanpa Ongkir</span>
+              <span>WA</span>
             </button>
           </div>
 
@@ -1639,7 +1639,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                           title="Chat WhatsApp dengan biaya kurir"
                         >
                           <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                          <span>WA + Ongkir</span>
+                          <span>WA</span>
                         </button>
 
                         <button
@@ -1649,7 +1649,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                           title="Chat WhatsApp tanpa biaya kurir"
                         >
                           <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                          <span>WA Tanpa Ongkir</span>
+                          <span>WA</span>
                         </button>
                       </div>
                     </div>
@@ -1980,7 +1980,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                             title="Chat WhatsApp dengan biaya kurir"
                           >
                             <MessageCircle className="w-3 h-3" />
-                            <span>WA + Ongkir</span>
+                            <span>WA</span>
                           </button>
 
                           <button
@@ -1993,7 +1993,7 @@ export const IPhoneCardDeckView: React.FC<IPhoneCardDeckViewProps> = ({
                             title="Chat WhatsApp tanpa biaya kurir"
                           >
                             <MessageCircle className="w-3 h-3" />
-                            <span>WA Tanpa Ongkir</span>
+                            <span>WA</span>
                           </button>
                         </div>
                       </div>

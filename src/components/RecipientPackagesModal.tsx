@@ -337,19 +337,21 @@ export const RecipientPackagesModal: React.FC<RecipientPackagesModalProps> = ({
             <button
               type="button"
               onClick={() => handleOpenWhatsAppAll(true)}
+              title="Kirim rangkuman WhatsApp dengan biaya kurir"
               className="py-2.5 px-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
             >
               <MessageCircle className="w-4 h-4 shrink-0" />
-              <span>WA Rangkuman + Ongkir</span>
+              <span>WA</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleOpenWhatsAppAll(false)}
+              title="Kirim rangkuman WhatsApp tanpa biaya kurir"
               className="py-2.5 px-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900 text-amber-900 dark:text-amber-300 font-bold text-xs border border-amber-300 dark:border-amber-700 transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
             >
               <MessageCircle className="w-4 h-4 shrink-0" />
-              <span>WA Tanpa Ongkir</span>
+              <span>WA</span>
             </button>
           </div>
 

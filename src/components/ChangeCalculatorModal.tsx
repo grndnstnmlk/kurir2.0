@@ -182,7 +182,7 @@ export const ChangeCalculatorModal: React.FC<ChangeCalculatorModalProps> = ({
                   : 'text-[#52525b] hover:text-[#080808]'
               }`}
             >
-              + Biaya Kurir (Maks 3rb)
+              + Biaya Kurir
             </button>
             <button
               type="button"
