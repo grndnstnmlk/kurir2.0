@@ -202,6 +202,8 @@ const mkPkg = (overrides) => ({
     ['Balai Desa Branta Pesisir TLANAKAN', 'Balai Desa'],
     ['Branta Pesisir, Dusun Bandaran RT 11', 'Dusun Bandaran'],
     ['dusun tinjang tambak udang TLANAKAN', 'Tambak Udang'],
+    ['toko Zainab sebelah ada jual betur TLANAKAN', 'Pegadaian'],
+    ['Dsn. Gilin GG.jamu Ny.candih baratnya musolla al-faqih TLANAKAN', 'Gang Jamu Ny. Candi'],
     ['Kecamatan Tlanakan Kabupaten Pamekasan', 'Branta Pesisir (Alamat Umum)'],
   ];
   for (const [addr, expected] of cases) {
