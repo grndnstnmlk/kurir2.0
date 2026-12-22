@@ -251,6 +251,12 @@ export const AUTO_RETURN_RULES: AutoReturnRule[] = [
     phoneLast4: ['1249'],
     reason: 'Otomatis Retur (Daftar Otomatis Retur: Diana - Dusun Tengah)',
   },
+  {
+    id: 'yuyun-naiseh',
+    label: 'Yuyun Naiseh / Yuyun.naiseh',
+    recipientKeywords: ['yuyun naiseh', 'yuyunnaiseh'],
+    reason: 'Otomatis Retur (Daftar Otomatis Retur: Yuyun Naiseh)',
+  },
 ];
 
 const normalizeRuleRecipientName = (name?: string): string =>

@@ -208,6 +208,21 @@ const mkPkg = (overrides) => ({
     areaOrStreet: 'Dusun Tengah',
     status: 'pending',
   });
+  const yuyunDot = mkPkg({
+    id: 'ar-16',
+    recipientName: 'Yuyun.naiseh (Paket 1/2)',
+    status: 'pending',
+  });
+  const yuyunSpace = mkPkg({
+    id: 'ar-17',
+    recipientName: 'Yuyun Naiseh',
+    status: 'pending',
+  });
+  const yuyunOther = mkPkg({
+    id: 'ar-18',
+    recipientName: 'Yuyun Wahyuni',
+    status: 'pending',
+  });
 
   const after = applyAutoReturnRules([
     wilda,
@@ -225,6 +240,9 @@ const mkPkg = (overrides) => ({
     dianaLunas,
     dianaPutriTengah,
     dianTengah,
+    yuyunDot,
+    yuyunSpace,
+    yuyunOther,
   ]);
   assert.equal(after[0].status, 'returned');
   assert.equal(after[1].status, 'pending', 'Bypassed auto-return must remain pending');
@@ -241,6 +259,9 @@ const mkPkg = (overrides) => ({
   assert.equal(after[12].status, 'pending', 'Diana in Dusun Lunas (other area) must NOT auto-return');
   assert.equal(after[13].status, 'pending', 'Diana Putri must NOT match exact-only Diana rule');
   assert.equal(after[14].status, 'pending', 'Dian in Dusun Tengah must NOT match Diana rule');
+  assert.equal(after[15].status, 'returned', 'Yuyun.naiseh (Paket 1/2) must auto-return');
+  assert.equal(after[16].status, 'returned', 'Yuyun Naiseh must auto-return');
+  assert.equal(after[17].status, 'pending', 'Yuyun Wahyuni must NOT match Yuyun Naiseh rule');
 }
 
 // 6. Delivery area classification (exact labels, typo handling, NEVER merged with '&')
