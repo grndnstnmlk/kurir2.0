@@ -1,0 +1,1358 @@
+import type {
+  DailyHistoryEntry,
+  DeliveryPackage,
+  RouteStrategy,
+  SavedHousePoint,
+} from '../types';
+import {
+  autoResolveUnmaskedPhone,
+  classifyDeliveryArea,
+  findMatchingHouseEnhanced,
+  findReferenceHouseByAddress,
+  isMaskedPhone,
+} from './customerMatcher';
+import { reconcilePackagesWithCarryover } from './carryoverMatcher';
+import {
+  calculateTotalRouteDistanceKm,
+  findAutoReturnRule,
+  getAreaCorridorId,
+  optimizePendingRouteOnly,
+} from './routeOptimizer';
+
+const STORAGE_KEY_GEMINI_API_KEY = 'kurir2_gemini_api_key_v1';
+const STORAGE_KEY_GEMINI_MODEL = 'kurir2_gemini_model_v1';
+
+export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+export const AVAILABLE_GEMINI_MODELS = [
+  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Paling Akurat — Rekomendasi)' },
+  { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite (Lebih Cepat & Hemat Kuota)' },
+] as const;
+
+export const BRANTA_AREA_CENTERS: Record<string, [number, number]> = {
+  'Dusun Pos': [-7.2174, 113.4489],
+  'Gang Pertama (Gilin)': [-7.21818, 113.44968],
+  'Warung Hareudang': [-7.21827, 113.45027],
+  'Dusun Gilin': [-7.21865, 113.44945],
+  'Pasar Branta': [-7.21888, 113.44845],
+  'SDN Branta Pesisir 3': [-7.21911, 113.44753],
+  'Masjid Al-Furqon': [-7.21935, 113.44975],
+  'Toko Violet': [-7.21955, 113.44895],
+  'TK Al-Amin': [-7.21985, 113.4482],
+  'Musholla Nurul Ghomam': [-7.21995, 113.4496],
+  'Gang Jamu Ny. Candi': [-7.22015, 113.44945],
+  'Depan Toko Apotek': [-7.21995, 113.4487],
+  'Tambak Udang': [-7.2197, 113.45105],
+  'Rujak Kelang Mbak Fat': [-7.22015, 113.45075],
+  'Dusun Tinjang': [-7.22026, 113.45045],
+  'Masjid Al-Amin': [-7.22052, 113.45121],
+  'Jalan Bongkaran': [-7.22088, 113.45103],
+  'Pom Mini': [-7.22105, 113.45105],
+  'Outlet Nginum': [-7.221, 113.45035],
+  'Gang Melati': [-7.22115, 113.45045],
+  'Gang Ria Firda': [-7.22125, 113.45142],
+  'Bowo Cell': [-7.2213, 113.45144],
+  'Gang Es Batu': [-7.22133, 113.45096],
+  'Dusun Lunas': [-7.22135, 113.45065],
+  'Balai Desa': [-7.22155, 113.45055],
+  'Gang Anggrek': [-7.22169, 113.45076],
+  'Rujak Kelang Lek Bibeh': [-7.22215, 113.4504],
+  'Toko Ratna Sari': [-7.2211, 113.44995],
+  'Musholla Al-Kautsar': [-7.2214, 113.4498],
+  'Jalan Pelabuhan': [-7.2214, 113.44955],
+  'Jalan Raya Branta': [-7.22095, 113.44905],
+  'Jl. Branta Pesisir No. 1': [-7.22115, 113.44915],
+  'Dusun Bandaran': [-7.22135, 113.44895],
+  'Dermaga Branta': [-7.22165, 113.44895],
+  'Pos Portal Pelabuhan': [-7.22175, 113.4493],
+  'Toko Hj. Sinol': [-7.22245, 113.44955],
+  'Dusun Tengah': [-7.22055, 113.44905],
+  'Masjid Taqwa': [-7.22075, 113.44885],
+  'Dusun Mayang': [-7.22095, 113.4481],
+  'Gang Macho': [-7.22098, 113.44795],
+  Pegadaian: [-7.22105, 113.44765],
+  'Masjid Al-Hikmah': [-7.22095, 113.4472],
+  'Gang Kuburan': [-7.22108, 113.44655],
+  'Branta Pesisir (Alamat Umum)': [-7.22105, 113.44935],
+};
+
+export interface ExtractedVideoFrame {
+  index: number;
+  timeSec: number;
+  kind: 'card' | 'list';
+  base64Jpeg: string; // raw base64 without data: prefix
+  sizeBytes: number;
+}
+
+export interface GeminiRawCard {
+  trackingNumber: string;
+  recipientName: string;
+  deliveryTime?: string;
+  isCod: boolean;
+  codAmount: number;
+  dfodAmount?: number;
+  benchmark?: string;
+}
+
+export interface GeminiRawListRow {
+  recipientName: string;
+  deliveryTime: string;
+  phoneLast4?: string;
+  fullAddress: string;
+  hasCodBadge?: boolean;
+}
+
+export interface GeminiBatchExtraction {
+  sedangDeliveryCount?: number | null;
+  cards: GeminiRawCard[];
+  listRows: GeminiRawListRow[];
+}
+
+export interface MergedExtractedItem {
+  key: string;
+  trackingNumber: string;
+  isUnopened?: boolean;
+  recipientName: string;
+  phoneLast4: string;
+  recipientPhone: string;
+  fullAddress: string;
+  benchmark: string;
+  deliveryTime: string;
+  isCod: boolean;
+  codAmount: number;
+}
+
+export interface MergedExtractionResult {
+  sedangDeliveryCount: number | null;
+  items: MergedExtractedItem[];
+  unopenedCount: number;
+  missingAddressCount: number;
+  missingPhoneCount: number;
+}
+
+export type VideoImportMode = 'new-day' | 'reconcile';
+
+export interface VideoImportProgress {
+  phase: 'extracting' | 'analyzing' | 'merging' | 'done';
+  percent: number;
+  message: string;
+  detail?: string;
+}
+
+export interface VideoImportBuildResult {
+  packages: DeliveryPackage[];
+  mode: VideoImportMode;
+  totalPackages: number;
+  addedCount: number;
+  newlyDeliveredCount: number;
+  autoReturnedCount: number;
+  exactHouseMatches: number;
+  unmaskedPhoneMatches: number;
+  pendingCount: number;
+  deliveredCount: number;
+  returnedCount: number;
+  pendingCodTotal: number;
+  totalCodGross: number;
+  routeDistanceKm: number;
+  corridorFlow: string[];
+  newlyDeliveredPackages: DeliveryPackage[];
+  addedPackages: DeliveryPackage[];
+  autoReturnedPackages: DeliveryPackage[];
+}
+
+export function getStoredGeminiApiKey(): string {
+  try {
+    return (localStorage.getItem(STORAGE_KEY_GEMINI_API_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function saveGeminiApiKey(apiKey: string): void {
+  try {
+    const clean = apiKey.trim();
+    if (!clean) {
+      localStorage.removeItem(STORAGE_KEY_GEMINI_API_KEY);
+    } else {
+      localStorage.setItem(STORAGE_KEY_GEMINI_API_KEY, clean);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getStoredGeminiModel(): string {
+  try {
+    const saved = (localStorage.getItem(STORAGE_KEY_GEMINI_MODEL) || '').trim();
+    return saved || DEFAULT_GEMINI_MODEL;
+  } catch {
+    return DEFAULT_GEMINI_MODEL;
+  }
+}
+
+export function saveGeminiModel(model: string): void {
+  try {
+    localStorage.setItem(STORAGE_KEY_GEMINI_MODEL, model.trim() || DEFAULT_GEMINI_MODEL);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function normalizeTrackingNumber(raw?: string): string {
+  if (!raw) return '';
+  let s = raw.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  s = s
+    .replace(/^JIY(\d{8,11})$/, 'JY$1')
+    .replace(/^J1Y(\d{8,11})$/, 'JY$1')
+    .replace(/^IY(\d{8,11})$/, 'JY$1')
+    .replace(/^JID(\d{8,11})$/, 'JD$1');
+  if (/^J[A-Z0-9]\d{8,12}$/.test(s)) return s;
+  if (/^JY-SKIP-[A-Z0-9-]+$/.test(s)) return s;
+  return '';
+}
+
+function normalizeDeliveryTime(raw?: string): string {
+  if (!raw) return '';
+  const m = raw.trim().match(/(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})/);
+  return m ? `${m[1]} ${m[2]}` : '';
+}
+
+function normalizePhoneLast4(raw?: string): string {
+  if (!raw) return '';
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length < 4) return '';
+  const last4 = digits.slice(-4);
+  return last4 === '0000' ? '' : last4;
+}
+
+function normalizeNameKey(raw?: string): string {
+  return (raw || '')
+    .toLowerCase()
+    .replace(/\(.*?\)/g, '')
+    .replace(/[^a-z0-9]/g, '')
+    .trim();
+}
+
+function cleanDisplayName(raw?: string): string {
+  let s = (raw || '').replace(/\s+/g, ' ').trim();
+  s = s.replace(/^[^a-zA-Z0-9]+/, '').trim();
+  if (!s) return 'Penerima J&T';
+  if (/^[a-z]/.test(s)) {
+    s = s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  return s;
+}
+
+function cleanDisplayAddress(raw?: string): string {
+  let s = (raw || '').replace(/\s+/g, ' ').trim();
+  s = s
+    .replace(/\bJI\./g, 'Jl.')
+    .replace(/\bJIn\b/g, 'Jln')
+    .replace(/\bpertellon\b/gi, 'pertelon')
+    .replace(/\bpertana\b/gi, 'pertama')
+    .replace(/\s+TLANAKAN\s+TLANAKAN$/i, ' TLANAKAN')
+    .trim();
+  return s;
+}
+
+function makeShortBenchmark(addr: string, area: string): string {
+  const clean = (addr || '')
+    .replace(/\bTLANAKAN\b/gi, '')
+    .replace(/\bJawa Timur\b/gi, '')
+    .replace(/\bPamekasan\b/gi, '')
+    .replace(/\bKec\.?\s*Tlanakan\b/gi, '')
+    .replace(/\bKab(?:upaten)?\.?\b/gi, '')
+    .replace(/^[,\s;.]+|[,\s;.]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!clean) return area;
+  return clean.length > 78 ? `${clean.slice(0, 75).trim()}...` : clean;
+}
+
+/**
+ * Menggabungkan & mendeduplikasi hasil ekstraksi beberapa batch Gemini secara deterministik
+ * (voting mayoritas untuk jumlah Sedang Delivery, nominal COD, 4 digit akhir HP, dan alamat terlengkap).
+ */
+export function mergeGeminiBatchExtractions(
+  batches: GeminiBatchExtraction[]
+): MergedExtractionResult {
+  const headerVotes = new Map<number, number>();
+
+  interface CardAgg {
+    trackingNumber: string;
+    names: Map<string, number>;
+    times: Map<string, number>;
+    codVotes: Map<number, number>;
+    zeroVotes: number;
+    benchmarks: string[];
+  }
+
+  interface ListAgg {
+    deliveryTime: string;
+    names: Map<string, number>;
+    phoneVotes: Map<string, number>;
+    addresses: string[];
+    codBadgeVotes: number;
+    totalVotes: number;
+  }
+
+  const cardsMap = new Map<string, CardAgg>();
+  const listByTime = new Map<string, ListAgg>();
+
+  for (const batch of batches) {
+    if (
+      typeof batch.sedangDeliveryCount === 'number' &&
+      Number.isFinite(batch.sedangDeliveryCount) &&
+      batch.sedangDeliveryCount > 0 &&
+      batch.sedangDeliveryCount < 500
+    ) {
+      headerVotes.set(
+        batch.sedangDeliveryCount,
+        (headerVotes.get(batch.sedangDeliveryCount) || 0) + 1
+      );
+    }
+
+    for (const c of batch.cards || []) {
+      const tn = normalizeTrackingNumber(c.trackingNumber);
+      if (!tn) continue;
+
+      let agg = cardsMap.get(tn);
+      if (!agg) {
+        agg = {
+          trackingNumber: tn,
+          names: new Map(),
+          times: new Map(),
+          codVotes: new Map(),
+          zeroVotes: 0,
+          benchmarks: [],
+        };
+        cardsMap.set(tn, agg);
+      }
+
+      const nm = cleanDisplayName(c.recipientName);
+      if (nm && nm !== 'Penerima J&T') {
+        agg.names.set(nm, (agg.names.get(nm) || 0) + 1);
+      }
+
+      const tm = normalizeDeliveryTime(c.deliveryTime);
+      if (tm) {
+        agg.times.set(tm, (agg.times.get(tm) || 0) + 1);
+      }
+
+      const rawCod = Math.max(0, Math.round(Number(c.codAmount) || 0));
+      const rawDfod = Math.max(0, Math.round(Number(c.dfodAmount) || 0));
+      const effectiveCod = rawCod > 0 ? rawCod : rawDfod;
+      if (effectiveCod > 0) {
+        agg.codVotes.set(effectiveCod, (agg.codVotes.get(effectiveCod) || 0) + 1);
+      } else {
+        agg.zeroVotes += 1;
+      }
+
+      const bm = (c.benchmark || '').trim();
+      if (bm && !agg.benchmarks.includes(bm)) {
+        agg.benchmarks.push(bm);
+      }
+    }
+
+    for (const r of batch.listRows || []) {
+      const tm = normalizeDeliveryTime(r.deliveryTime);
+      const addr = cleanDisplayAddress(r.fullAddress);
+      const nm = cleanDisplayName(r.recipientName);
+      if (!tm && !addr) continue;
+
+      const rowKey = tm || `notime:${normalizeNameKey(nm)}:${normalizePhoneLast4(r.phoneLast4)}`;
+      let agg = listByTime.get(rowKey);
+      if (!agg) {
+        agg = {
+          deliveryTime: tm,
+          names: new Map(),
+          phoneVotes: new Map(),
+          addresses: [],
+          codBadgeVotes: 0,
+          totalVotes: 0,
+        };
+        listByTime.set(rowKey, agg);
+      }
+
+      if (nm && nm !== 'Penerima J&T') {
+        agg.names.set(nm, (agg.names.get(nm) || 0) + 1);
+      }
+      const p4 = normalizePhoneLast4(r.phoneLast4);
+      if (p4) {
+        agg.phoneVotes.set(p4, (agg.phoneVotes.get(p4) || 0) + 1);
+      }
+      if (addr && !agg.addresses.includes(addr)) {
+        agg.addresses.push(addr);
+      }
+      if (r.hasCodBadge) agg.codBadgeVotes += 1;
+      agg.totalVotes += 1;
+    }
+  }
+
+  // Drop truncated OCR/Vision tracking numbers that are prefixes of a longer valid waybill
+  const allTns = Array.from(cardsMap.keys());
+  for (const tn of allTns) {
+    if (allTns.some((other) => other !== tn && other.length > tn.length && other.startsWith(tn))) {
+      cardsMap.delete(tn);
+    }
+  }
+
+  const pickBestKey = <T extends string | number>(map: Map<T, number>): T | undefined => {
+    let bestKey: T | undefined;
+    let bestCount = -1;
+    for (const [k, cnt] of map.entries()) {
+      if (
+        cnt > bestCount ||
+        (cnt === bestCount &&
+          typeof k === 'string' &&
+          typeof bestKey === 'string' &&
+          k.length > bestKey.length)
+      ) {
+        bestCount = cnt;
+        bestKey = k;
+      }
+    }
+    return bestKey;
+  };
+
+  const pickBestAddress = (addresses: string[]): string => {
+    if (addresses.length === 0) return '';
+    const sorted = [...addresses].sort((a, b) => {
+      const aEnd = /\b(?:TLANAKAN|PAMEKASAN)\s*$/i.test(a) ? 1 : 0;
+      const bEnd = /\b(?:TLANAKAN|PAMEKASAN)\s*$/i.test(b) ? 1 : 0;
+      if (bEnd !== aEnd) return bEnd - aEnd;
+      return b.length - a.length;
+    });
+    return sorted[0] || '';
+  };
+
+  const resolvedListRows = Array.from(listByTime.values()).map((row) => ({
+    deliveryTime: row.deliveryTime,
+    bestName: pickBestKey(row.names) || 'Penerima J&T',
+    allNames: Array.from(row.names.keys()),
+    phoneLast4: pickBestKey(row.phoneVotes) || '',
+    bestAddress: pickBestAddress(row.addresses),
+    hasCodBadge: row.codBadgeVotes > 0,
+  }));
+
+  const matchedRowKeys = new Set<string>();
+  const items: MergedExtractedItem[] = [];
+
+  for (const card of cardsMap.values()) {
+    const bestTime = pickBestKey(card.times) || '';
+    const bestCardName = pickBestKey(card.names) || '';
+    const bestCod = pickBestKey(card.codVotes) || 0;
+    const bestBenchmark = card.benchmarks.sort((a, b) => b.length - a.length)[0] || '';
+
+    // 1. Exact deliveryTime match
+    let matchedRow = bestTime
+      ? resolvedListRows.find((r) => r.deliveryTime && r.deliveryTime === bestTime)
+      : undefined;
+
+    // 2. Exact normalized name match (handles multi-item cards sharing 1 list row!)
+    const cardNameKey = normalizeNameKey(bestCardName);
+    if (!matchedRow && cardNameKey.length >= 3) {
+      matchedRow = resolvedListRows.find(
+        (r) =>
+          normalizeNameKey(r.bestName) === cardNameKey ||
+          r.allNames.some((n) => normalizeNameKey(n) === cardNameKey)
+      );
+    }
+
+    // 3. Partial normalized name containment fallback
+    if (!matchedRow && cardNameKey.length >= 4) {
+      matchedRow = resolvedListRows.find((r) => {
+        const rk = normalizeNameKey(r.bestName);
+        return rk.length >= 4 && (rk.includes(cardNameKey) || cardNameKey.includes(rk));
+      });
+    }
+
+    if (matchedRow) {
+      matchedRowKeys.add(matchedRow.deliveryTime || matchedRow.bestName);
+    }
+
+    const finalName =
+      (matchedRow?.bestName && matchedRow.bestName !== 'Penerima J&T'
+        ? matchedRow.bestName
+        : bestCardName) || 'Penerima J&T';
+    const finalLast4 = matchedRow?.phoneLast4 || '';
+    const finalAddr = matchedRow?.bestAddress || bestBenchmark || '';
+
+    items.push({
+      key: card.trackingNumber,
+      trackingNumber: card.trackingNumber,
+      isUnopened: false,
+      recipientName: cleanDisplayName(finalName),
+      phoneLast4: finalLast4,
+      recipientPhone: finalLast4 ? `08******${finalLast4}` : '08******0000',
+      fullAddress: cleanDisplayAddress(finalAddr),
+      benchmark: bestBenchmark,
+      deliveryTime: bestTime || matchedRow?.deliveryTime || '',
+      isCod: bestCod > 0,
+      codAmount: bestCod,
+    });
+  }
+
+  // Keep any list rows that the courier didn't tap open (so nothing gets silently dropped)
+  for (const row of resolvedListRows) {
+    const rk = row.deliveryTime || row.bestName;
+    if (matchedRowKeys.has(rk)) continue;
+    // Skip if another opened card already matched same name + same address
+    const rowNameKey = normalizeNameKey(row.bestName);
+    const alreadyCovered = items.some(
+      (it) =>
+        rowNameKey.length >= 3 &&
+        normalizeNameKey(it.recipientName) === rowNameKey &&
+        (!row.phoneLast4 || it.phoneLast4 === row.phoneLast4)
+    );
+    if (alreadyCovered) continue;
+
+    const timeDigits = (row.deliveryTime || '').slice(11).replace(/:/g, '') || String(items.length + 1);
+    const skipTn = `JY-SKIP-${timeDigits}`;
+    items.push({
+      key: skipTn,
+      trackingNumber: skipTn,
+      isUnopened: true,
+      recipientName: cleanDisplayName(row.bestName),
+      phoneLast4: row.phoneLast4,
+      recipientPhone: row.phoneLast4 ? `08******${row.phoneLast4}` : '08******0000',
+      fullAddress: cleanDisplayAddress(row.bestAddress),
+      benchmark: '',
+      deliveryTime: row.deliveryTime,
+      isCod: row.hasCodBadge,
+      codAmount: 0,
+    });
+  }
+
+  items.sort((a, b) => (b.deliveryTime || '').localeCompare(a.deliveryTime || ''));
+
+  const sedangDeliveryCount = pickBestKey(headerVotes) ?? null;
+
+  return {
+    sedangDeliveryCount,
+    items,
+    unopenedCount: items.filter((i) => i.isUnopened).length,
+    missingAddressCount: items.filter((i) => !i.fullAddress || i.fullAddress.trim().length < 5).length,
+    missingPhoneCount: items.filter((i) => !i.phoneLast4 || i.recipientPhone.endsWith('0000')).length,
+  };
+}
+
+/**
+ * Mengubah item hasil ekstraksi video menjadi paket DeliveryPackage siap-rute
+ * (mendukung mode 'new-day' pagi maupun mode 'reconcile' tambahan/rekonsiliasi sore).
+ */
+export function buildPackagesFromVideoImport(params: {
+  extractedItems: MergedExtractedItem[];
+  mode: VideoImportMode;
+  markMissingAsDelivered?: boolean;
+  existingPackages: DeliveryPackage[];
+  savedHouses: SavedHousePoint[];
+  history: DailyHistoryEntry[];
+  dropPointLat: number;
+  dropPointLng: number;
+  strategy?: RouteStrategy;
+  nowIso?: string;
+}): VideoImportBuildResult {
+  const {
+    extractedItems,
+    mode,
+    markMissingAsDelivered = true,
+    existingPackages,
+    savedHouses,
+    history,
+    dropPointLat,
+    dropPointLng,
+    strategy = 'cluster-sweep',
+    nowIso = new Date().toISOString(),
+  } = params;
+
+  const dateCompact = nowIso.slice(0, 10).replace(/-/g, '');
+  const displayShortDate = new Date(nowIso).toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+
+  const buildFreshPackage = (
+    it: MergedExtractedItem,
+    seqIndex: number,
+    noteLabel: string
+  ): DeliveryPackage => {
+    const cleanName = cleanDisplayName(it.recipientName);
+    const fullAddress = cleanDisplayAddress(it.fullAddress);
+    const rawPhone =
+      it.recipientPhone && !it.recipientPhone.endsWith('0000')
+        ? it.recipientPhone
+        : it.phoneLast4
+          ? `08******${it.phoneLast4}`
+          : '08******0000';
+
+    const probePkg = {
+      recipientName: cleanName,
+      recipientPhone: rawPhone,
+      fullAddress,
+      benchmark: makeShortBenchmark(fullAddress, ''),
+    };
+
+    const exactHouse = findMatchingHouseEnhanced(savedHouses, probePkg);
+    const refMatch = exactHouse ? null : findReferenceHouseByAddress(savedHouses, probePkg);
+    const anchorHouse = exactHouse || (refMatch ? refMatch.house : undefined);
+
+    const areaOrStreet = classifyDeliveryArea(probePkg, anchorHouse);
+    const fallbackCoord =
+      BRANTA_AREA_CENTERS[areaOrStreet] || BRANTA_AREA_CENTERS['Branta Pesisir (Alamat Umum)'];
+
+    const baseLat = anchorHouse ? anchorHouse.lat : fallbackCoord[0];
+    const baseLng = anchorHouse ? anchorHouse.lng : fallbackCoord[1];
+
+    const angle = ((seqIndex * 137.5) % 360) * (Math.PI / 180);
+    const jitterMeters = exactHouse ? 1.5 : refMatch ? 6 : 14;
+    const dLat = (Math.cos(angle) * jitterMeters) / 111320;
+    const dLng = (Math.sin(angle) * jitterMeters) / (111320 * Math.cos((-7.22 * Math.PI) / 180));
+
+    const autoUnmasked = isMaskedPhone(rawPhone)
+      ? autoResolveUnmaskedPhone(probePkg, savedHouses, history, existingPackages)
+      : undefined;
+    const resolvedPhone =
+      autoUnmasked ||
+      (isMaskedPhone(rawPhone) && exactHouse && !isMaskedPhone(exactHouse.recipientPhone)
+        ? exactHouse.recipientPhone
+        : rawPhone);
+
+    const shortBench = makeShortBenchmark(fullAddress, areaOrStreet);
+    const cleanHouseBench =
+      exactHouse?.benchmark && !exactHouse.benchmark.includes('Titik dikunci instan')
+        ? exactHouse.benchmark
+        : '';
+    const benchmark = cleanHouseBench ? `${cleanHouseBench} • ${shortBench}` : shortBench;
+
+    const codAmount = Math.max(0, Math.round(Number(it.codAmount) || 0));
+    const isCod = codAmount > 0 ? true : Boolean(it.isCod);
+
+    const basePkg: DeliveryPackage = {
+      id: `pkg-${dateCompact}-${String(seqIndex).padStart(3, '0')}`,
+      trackingNumber: it.trackingNumber,
+      recipientName: cleanName,
+      recipientPhone: resolvedPhone,
+      fullAddress: fullAddress || `${areaOrStreet} TLANAKAN`,
+      areaOrStreet,
+      benchmark,
+      isCod,
+      codAmount,
+      status: 'pending',
+      statusNotes: it.isUnopened
+        ? `Kartu belum dibuka di video — cek resi/COD (${noteLabel})`
+        : noteLabel,
+      matchedHouseId: exactHouse ? exactHouse.id : undefined,
+      knownDeliveryCount: exactHouse
+        ? exactHouse.deliveryCount || 1
+        : isMaskedPhone(resolvedPhone)
+          ? 0
+          : 1,
+      lat: Number((baseLat + dLat).toFixed(8)),
+      lng: Number((baseLng + dLng).toFixed(8)),
+      orderIndex: seqIndex,
+      createdAt: nowIso,
+    };
+
+    const autoRet = findAutoReturnRule(basePkg);
+    if (autoRet) {
+      return {
+        ...basePkg,
+        status: 'returned',
+        statusNotes: autoRet.reason,
+        returnedAt: nowIso,
+        returnReason: autoRet.reason,
+      };
+    }
+
+    return basePkg;
+  };
+
+  let combined: DeliveryPackage[] = [];
+  let addedPackages: DeliveryPackage[] = [];
+  let newlyDeliveredPackages: DeliveryPackage[] = [];
+
+  if (mode === 'new-day') {
+    const built = extractedItems.map((it, idx) =>
+      buildFreshPackage(it, idx + 1, `Import Video HP (${displayShortDate})`)
+    );
+    const carryover = reconcilePackagesWithCarryover(built, history, 5);
+    combined = carryover.packages.map((pkg) => {
+      if (pkg.status !== 'pending') return pkg;
+      const autoRet = findAutoReturnRule(pkg);
+      if (!autoRet) return pkg;
+      return {
+        ...pkg,
+        status: 'returned',
+        statusNotes: autoRet.reason,
+        returnedAt: nowIso,
+        returnReason: autoRet.reason,
+      };
+    });
+    addedPackages = combined;
+  } else {
+    const videoResiSet = new Set(
+      extractedItems.map((it) => it.trackingNumber.toUpperCase()).filter(Boolean)
+    );
+    const existingResiSet = new Set(
+      existingPackages.map((p) => (p.trackingNumber || '').toUpperCase()).filter(Boolean)
+    );
+
+    const updatedExisting = existingPackages.map((pkg) => {
+      const inVideo = videoResiSet.has((pkg.trackingNumber || '').toUpperCase());
+      if (
+        markMissingAsDelivered &&
+        !inVideo &&
+        (pkg.status === 'pending' || pkg.status === 'rescheduled')
+      ) {
+        const deliveredPkg: DeliveryPackage = {
+          ...pkg,
+          status: 'delivered',
+          deliveredAt: nowIso,
+          statusNotes: `Terkirim (sudah tidak ada di video Sedang Delivery ${displayShortDate})`,
+        };
+        newlyDeliveredPackages.push(deliveredPkg);
+        return deliveredPkg;
+      }
+      return { ...pkg };
+    });
+
+    const rawNewItems = extractedItems.filter(
+      (it) => !existingResiSet.has(it.trackingNumber.toUpperCase())
+    );
+    const nextSeqStart = existingPackages.length + 1;
+    const newBuilt = rawNewItems.map((it, idx) =>
+      buildFreshPackage(it, nextSeqStart + idx, `Tambahan Video HP (${displayShortDate})`)
+    );
+
+    const carryoverNew = reconcilePackagesWithCarryover(newBuilt, history, 5).packages;
+    addedPackages = carryoverNew;
+    combined = [...updatedExisting, ...carryoverNew];
+  }
+
+  // Group multi-package recipients cleanly across active pending packages: "(Paket 1/N..N/N)"
+  const pendingGroups = new Map<string, { cleanName: string; list: DeliveryPackage[] }>();
+  for (const pkg of combined) {
+    if (pkg.status !== 'pending') continue;
+    const cleanName = pkg.recipientName.replace(/\s*\(Paket\s*\d+\/\d+\)\s*$/i, '').trim();
+    const last4 = (pkg.recipientPhone.match(/(\d{4})$/) || [])[1] || pkg.recipientPhone;
+    const key = `${cleanName.toLowerCase()}__${last4}`;
+    let grp = pendingGroups.get(key);
+    if (!grp) {
+      grp = { cleanName, list: [] };
+      pendingGroups.set(key, grp);
+    }
+    grp.list.push(pkg);
+  }
+
+  for (const { cleanName, list } of pendingGroups.values()) {
+    if (list.length > 1) {
+      list.forEach((pkg, idx) => {
+        pkg.recipientName = `${cleanName} (Paket ${idx + 1}/${list.length})`;
+      });
+    } else if (list.length === 1) {
+      list[0].recipientName = cleanName;
+    }
+  }
+
+  const optimized = optimizePendingRouteOnly(combined, dropPointLat, dropPointLng, strategy);
+
+  const pendingOnly = optimized.filter((p) => p.status === 'pending');
+  const deliveredOnly = optimized.filter((p) => p.status === 'delivered');
+  const returnedOnly = optimized.filter((p) => p.status === 'returned');
+  const autoReturnedPackages = addedPackages.filter((p) => p.status === 'returned');
+
+  const pendingCodTotal = pendingOnly
+    .filter((p) => p.isCod)
+    .reduce((sum, p) => sum + (p.codAmount || 0), 0);
+  const totalCodGross = optimized
+    .filter((p) => p.isCod)
+    .reduce((sum, p) => sum + (p.codAmount || 0), 0);
+
+  const corridorFlow: string[] = [];
+  for (const pkg of pendingOnly) {
+    const cid = getAreaCorridorId(pkg.areaOrStreet, pkg.lat, pkg.lng);
+    if (corridorFlow[corridorFlow.length - 1] !== cid) {
+      corridorFlow.push(cid);
+    }
+  }
+
+  const routeDistanceKm =
+    pendingOnly.length > 0
+      ? calculateTotalRouteDistanceKm(dropPointLat, dropPointLng, pendingOnly)
+      : 0;
+
+  return {
+    packages: optimized,
+    mode,
+    totalPackages: optimized.length,
+    addedCount: addedPackages.length,
+    newlyDeliveredCount: newlyDeliveredPackages.length,
+    autoReturnedCount: autoReturnedPackages.length,
+    exactHouseMatches: addedPackages.filter((p) => Boolean(p.matchedHouseId)).length,
+    unmaskedPhoneMatches: addedPackages.filter((p) => !isMaskedPhone(p.recipientPhone)).length,
+    pendingCount: pendingOnly.length,
+    deliveredCount: deliveredOnly.length,
+    returnedCount: returnedOnly.length,
+    pendingCodTotal,
+    totalCodGross,
+    routeDistanceKm,
+    corridorFlow,
+    newlyDeliveredPackages,
+    addedPackages,
+    autoReturnedPackages,
+  };
+}
+
+function seekVideoTo(video: HTMLVideoElement, targetSec: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('Dibatalkan', 'AbortError'));
+      return;
+    }
+    const clamped = Math.max(0, Math.min(targetSec, Math.max(0, (video.duration || 0) - 0.05)));
+    if (Math.abs(video.currentTime - clamped) < 0.01 && video.readyState >= 2) {
+      resolve();
+      return;
+    }
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        cleanup();
+        resolve();
+      }
+    }, 3500);
+
+    const onSeeked = () => {
+      if (!settled) {
+        settled = true;
+        cleanup();
+        resolve();
+      }
+    };
+    const onError = () => {
+      if (!settled) {
+        settled = true;
+        cleanup();
+        reject(new Error('Gagal membaca frame video di browser.'));
+      }
+    };
+    const onAbort = () => {
+      if (!settled) {
+        settled = true;
+        cleanup();
+        reject(new DOMException('Dibatalkan', 'AbortError'));
+      }
+    };
+    const cleanup = () => {
+      window.clearTimeout(timer);
+      video.removeEventListener('seeked', onSeeked);
+      video.removeEventListener('error', onError);
+      signal?.removeEventListener('abort', onAbort);
+    };
+
+    video.addEventListener('seeked', onSeeked, { once: true });
+    video.addEventListener('error', onError, { once: true });
+    signal?.addEventListener('abort', onAbort, { once: true });
+    video.currentTime = clamped;
+  });
+}
+
+function regionMeanDiff(
+  a: Uint8ClampedArray,
+  b: Uint8ClampedArray,
+  width: number,
+  yStart: number,
+  yEnd: number
+): number {
+  let total = 0;
+  let count = 0;
+  for (let y = yStart; y < yEnd; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = (y * width + x) * 4;
+      total +=
+        (Math.abs(a[idx] - b[idx]) +
+          Math.abs(a[idx + 1] - b[idx + 1]) +
+          Math.abs(a[idx + 2] - b[idx + 2])) /
+        3;
+      count++;
+    }
+  }
+  return count > 0 ? total / count : 0;
+}
+
+/**
+ * Mengekstrak hanya frame kunci tajam (kartu TTD merah + scroll daftar unik) secara hemat RAM & kuota
+ * langsung di iPhone 16 Pro Max / Android / PC tanpa mengunggah file MP4 mentah 70–350 MB.
+ */
+export async function extractSmartKeyframesFromVideo(
+  file: File,
+  onProgress?: (p: VideoImportProgress) => void,
+  signal?: AbortSignal
+): Promise<{ frames: ExtractedVideoFrame[]; durationSec: number; totalSizeBytes: number }> {
+  const objectUrl = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.setAttribute('playsinline', 'true');
+  video.setAttribute('webkit-playsinline', 'true');
+  video.preload = 'auto';
+  video.src = objectUrl;
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const onLoaded = () => {
+        cleanup();
+        resolve();
+      };
+      const onError = () => {
+        cleanup();
+        reject(new Error('Format video tidak dapat dibuka browser ini. Pastikan file .mp4 atau .mov valid.'));
+      };
+      const cleanup = () => {
+        video.removeEventListener('loadeddata', onLoaded);
+        video.removeEventListener('error', onError);
+      };
+      video.addEventListener('loadeddata', onLoaded, { once: true });
+      video.addEventListener('error', onError, { once: true });
+      video.load();
+    });
+
+    const duration = Number.isFinite(video.duration) ? video.duration : 0;
+    const vw = video.videoWidth || 720;
+    const vh = video.videoHeight || 1600;
+    if (duration <= 0) {
+      throw new Error('Durasi video tidak terbaca.');
+    }
+
+    const probeW = 48;
+    const probeH = Math.max(48, Math.round((probeW * vh) / vw));
+    const probeCanvas = document.createElement('canvas');
+    probeCanvas.width = probeW;
+    probeCanvas.height = probeH;
+    const probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
+    if (!probeCtx) throw new Error('Canvas browser tidak tersedia.');
+
+    const targetW = Math.min(560, vw);
+    const targetH = Math.round((targetW * vh) / vw);
+    const captureCanvas = document.createElement('canvas');
+    captureCanvas.width = targetW;
+    captureCanvas.height = targetH;
+    const captureCtx = captureCanvas.getContext('2d');
+    if (!captureCtx) throw new Error('Canvas capture tidak tersedia.');
+
+    // ROI tombol merah TTD pada kartu detail J&T Sprinter
+    const ttdY1 = Math.floor(probeH * 0.875);
+    const ttdY2 = Math.min(probeH, Math.ceil(probeH * 0.915));
+    const ttdX1 = Math.floor(probeW * 0.55);
+    const ttdX2 = Math.min(probeW, Math.ceil(probeW * 0.92));
+
+    const contentY1 = Math.floor(probeH * 0.14);
+    const contentY2 = Math.floor(probeH * 0.86);
+
+    const stepSec = duration <= 140 ? 0.42 : duration <= 280 ? 0.5 : 0.6;
+    const totalSteps = Math.max(1, Math.ceil(duration / stepSec));
+
+    const frames: ExtractedVideoFrame[] = [];
+    let lastCardProbe: Uint8ClampedArray | null = null;
+    let lastListProbe: Uint8ClampedArray | null = null;
+    let totalSizeBytes = 0;
+
+    const captureCurrent = (timeSec: number, kind: 'card' | 'list') => {
+      captureCtx.drawImage(video, 0, 0, targetW, targetH);
+      const dataUrl = captureCanvas.toDataURL('image/jpeg', kind === 'card' ? 0.8 : 0.78);
+      const base64Jpeg = dataUrl.split(',')[1] || '';
+      const approxBytes = Math.round((base64Jpeg.length * 3) / 4);
+      totalSizeBytes += approxBytes;
+      frames.push({
+        index: frames.length,
+        timeSec,
+        kind,
+        base64Jpeg,
+        sizeBytes: approxBytes,
+      });
+    };
+
+    for (let step = 0; step <= totalSteps; step++) {
+      if (signal?.aborted) {
+        throw new DOMException('Dibatalkan', 'AbortError');
+      }
+      const t = Math.min(duration - 0.05, step * stepSec);
+      await seekVideoTo(video, t, signal);
+
+      probeCtx.drawImage(video, 0, 0, probeW, probeH);
+      const imgData = probeCtx.getImageData(0, 0, probeW, probeH).data;
+
+      // Hitung ROI tombol merah TTD
+      let rSum = 0;
+      let gSum = 0;
+      let ttdPixels = 0;
+      for (let y = ttdY1; y < ttdY2; y++) {
+        for (let x = ttdX1; x < ttdX2; x++) {
+          const idx = (y * probeW + x) * 4;
+          rSum += imgData[idx];
+          gSum += imgData[idx + 1];
+          ttdPixels++;
+        }
+      }
+      const rMean = ttdPixels > 0 ? rSum / ttdPixels : 0;
+      const gMean = ttdPixels > 0 ? gSum / ttdPixels : 0;
+      const isRedTtd = rMean - gMean > 28 && rMean > 130;
+
+      if (isRedTtd) {
+        const diff = lastCardProbe
+          ? regionMeanDiff(imgData, lastCardProbe, probeW, contentY1, contentY2)
+          : 999;
+        if (diff >= 5.5) {
+          captureCurrent(t, 'card');
+          lastCardProbe = new Uint8ClampedArray(imgData);
+        }
+      } else {
+        // Pastikan layar bukan layar gelap/transisi modal
+        let brightSum = 0;
+        let brightCount = 0;
+        for (let y = contentY1; y < contentY2; y += 2) {
+          for (let x = 0; x < probeW; x += 2) {
+            const idx = (y * probeW + x) * 4;
+            brightSum += (imgData[idx] + imgData[idx + 1] + imgData[idx + 2]) / 3;
+            brightCount++;
+          }
+        }
+        const avgBright = brightCount > 0 ? brightSum / brightCount : 0;
+        if (avgBright >= 145) {
+          const diff = lastListProbe
+            ? regionMeanDiff(imgData, lastListProbe, probeW, contentY1, contentY2)
+            : 999;
+          if (diff >= 11) {
+            captureCurrent(t, 'list');
+            lastListProbe = new Uint8ClampedArray(imgData);
+          }
+        }
+      }
+
+      if (step % 4 === 0 || step === totalSteps) {
+        const pct = Math.min(35, Math.round((step / totalSteps) * 35));
+        onProgress?.({
+          phase: 'extracting',
+          percent: pct,
+          message: `Memindai video di HP (${Math.round((step / totalSteps) * 100)}%)...`,
+          detail: `${frames.length} frame unik ditemukan (${(totalSizeBytes / 1024 / 1024).toFixed(1)} MB hemat data)`,
+        });
+      }
+    }
+
+    if (frames.length === 0) {
+      // Fallback: ambil beberapa frame merata bila UI berbeda
+      const fallbackSteps = Math.min(20, Math.max(5, Math.ceil(duration / 3)));
+      for (let i = 0; i < fallbackSteps; i++) {
+        const t = (i / Math.max(1, fallbackSteps - 1)) * Math.max(0.1, duration - 0.1);
+        await seekVideoTo(video, t, signal);
+        captureCurrent(t, 'list');
+      }
+    }
+
+    return { frames, durationSec: duration, totalSizeBytes };
+  } finally {
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+/**
+ * Mengubah beberapa gambar screenshot yang dipilih langsung dari galeri menjadi frame siap kirim ke Gemini.
+ */
+export async function extractFramesFromImageFiles(
+  files: File[]
+): Promise<{ frames: ExtractedVideoFrame[]; totalSizeBytes: number }> {
+  const frames: ExtractedVideoFrame[] = [];
+  let totalSizeBytes = 0;
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error(`Gagal membuka gambar ${file.name}`));
+        el.src = objectUrl;
+      });
+      const targetW = Math.min(720, img.naturalWidth || 720);
+      const targetH = Math.round((targetW * (img.naturalHeight || 1280)) / (img.naturalWidth || 720));
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) continue;
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      const base64Jpeg = dataUrl.split(',')[1] || '';
+      const approxBytes = Math.round((base64Jpeg.length * 3) / 4);
+      totalSizeBytes += approxBytes;
+      frames.push({
+        index: i,
+        timeSec: i,
+        kind: 'card',
+        base64Jpeg,
+        sizeBytes: approxBytes,
+      });
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
+  return { frames, totalSizeBytes };
+}
+
+const GEMINI_RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    sedangDeliveryCount: {
+      type: 'INTEGER',
+      nullable: true,
+      description: 'Angka N pada header tab "Sedang Delivery(N)" bila terlihat di layar.',
+    },
+    cards: {
+      type: 'ARRAY',
+      description:
+        'Semua kartu detail paket (halaman yang menampilkan nomor resi JY.../JD.../JX..., Metode Pembayaran, COD, Biaya DFOD, Total, Waktu Delivery). Abaikan layar yang menampilkan "Waktu TTD", "Menunggu Retur", atau "Gagal Delivery".',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          trackingNumber: {
+            type: 'STRING',
+            description: 'Nomor resi lengkap tanpa spasi, misal JY2684496504.',
+          },
+          recipientName: {
+            type: 'STRING',
+            description: 'Nama penerima di bagian atas kartu detail (di atas teks Total X item).',
+          },
+          deliveryTime: {
+            type: 'STRING',
+            description: 'Waktu Delivery persis format YYYY-MM-DD HH:MM:SS.',
+          },
+          isCod: {
+            type: 'BOOLEAN',
+            description: 'true jika ada nominal COD / Total > 0 atau badge COD, false jika Non-COD (Total 0).',
+          },
+          codAmount: {
+            type: 'INTEGER',
+            description:
+              'Nominal Total tagihan COD/DFOD dalam angka bulat Rupiah tanpa titik/koma (misal 41106). 0 jika Lunas/Non-COD.',
+          },
+          dfodAmount: {
+            type: 'INTEGER',
+            description: 'Nominal Biaya DFOD bila > 0, selain itu 0.',
+          },
+          benchmark: {
+            type: 'STRING',
+            description: 'Teks patokan/jalan di samping "Total X item" bila terlihat.',
+          },
+        },
+        required: ['trackingNumber', 'recipientName', 'isCod', 'codAmount'],
+      },
+    },
+    listRows: {
+      type: 'ARRAY',
+      description:
+        'Semua baris daftar pada tab "Sedang Delivery" (bukan tab Sudah/Retur) yang menampilkan Nama, Waktu Delivery, No. Hp Penerima (4 digit akhir), dan Alamat Penerima.',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          recipientName: { type: 'STRING', description: 'Nama penerima pada kartu daftar.' },
+          deliveryTime: {
+            type: 'STRING',
+            description: 'Waktu Delivery persis format YYYY-MM-DD HH:MM:SS.',
+          },
+          phoneLast4: {
+            type: 'STRING',
+            description: '4 digit angka terakhir dari No. Hp Penerima (misal "4991" dari **********4991).',
+          },
+          fullAddress: {
+            type: 'STRING',
+            description: 'Teks lengkap Alamat Penerima persis seperti tertulis hingga TLANAKAN/PAMEKASAN.',
+          },
+          hasCodBadge: {
+            type: 'BOOLEAN',
+            description: 'true jika terlihat badge biru/hijau COD di bawah nama penerima.',
+          },
+        },
+        required: ['recipientName', 'deliveryTime', 'fullAddress'],
+      },
+    },
+  },
+  required: ['cards', 'listRows'],
+};
+
+const GEMINI_EXTRACTION_PROMPT = `Anda adalah ekstraktor data presisi tinggi untuk rekaman layar aplikasi kurir J&T Express Sprinter (area Branta Pesisir, Tlanakan, Pamekasan).
+
+Analisis seluruh gambar berurutan yang diberikan dan ekstrak dalam JSON ketat:
+1. sedangDeliveryCount: angka N pada tab "Sedang Delivery(N)" jika terlihat.
+2. cards: setiap paket pada halaman DETAIL KARTU (yang memiliki nomor resi seperti JY..., JD..., JX..., kolom Metode Pembayaran, COD, Biaya DFOD, Total, Waktu Delivery, tombol merah TTD).
+   - PENTING: Satu layar detail kartu dapat menampilkan 2 atau 3 resi sekaligus (multi-item, misal "Total 2 item"). Ekstrak SEMUA resi pada layar tersebut dengan nama penerima yang sama dari header atas!
+   - Baca nominal angka dengan SANGAT TELITI (perhatikan perbedaan 3 vs 8, 0 vs 6 vs 9, 1 vs 7). Gunakan nilai "Total" (atau COD + DFOD). Jika COD=0 dan Biaya DFOD=0 dan Total=0 maka isCod=false dan codAmount=0.
+   - ABAIKAN layar dari tab "Sudah", "Waktu TTD", "Menunggu Retur", atau "Gagal Delivery".
+3. listRows: setiap item pada halaman DAFTAR "Sedang Delivery" yang memperlihatkan Nama, Waktu Delivery (YYYY-MM-DD HH:MM:SS), No. Hp Penerima (4 digit terakhir setelah bintang *****), dan Alamat Penerima lengkap.
+   - Baca 4 digit akhir No. Hp Penerima dengan SANGAT TELITI (misal 4991, 9190, 7397, 1414).
+   - Salin Alamat Penerima secara lengkap jangan dipotong.
+   - Jangan mengarang data yang tidak terlihat jelas di gambar.`;
+
+async function callGeminiBatch(
+  frames: ExtractedVideoFrame[],
+  apiKey: string,
+  model: string,
+  signal?: AbortSignal
+): Promise<GeminiBatchExtraction> {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const parts: Array<Record<string, unknown>> = [{ text: GEMINI_EXTRACTION_PROMPT }];
+  for (const frame of frames) {
+    parts.push({
+      inline_data: {
+        mime_type: 'image/jpeg',
+        data: frame.base64Jpeg,
+      },
+    });
+  }
+
+  const body = JSON.stringify({
+    contents: [{ role: 'user', parts }],
+    generationConfig: {
+      temperature: 0,
+      responseMimeType: 'application/json',
+      responseSchema: GEMINI_RESPONSE_SCHEMA,
+    },
+  });
+
+  let lastErr: Error | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      signal,
+    });
+
+    if (resp.ok) {
+      const json = await resp.json();
+      const rawText: string =
+        json?.candidates?.[0]?.content?.parts
+          ?.map((p: { text?: string }) => p.text || '')
+          .join('') || '';
+      if (!rawText.trim()) {
+        return { sedangDeliveryCount: null, cards: [], listRows: [] };
+      }
+      const parsed = JSON.parse(rawText) as GeminiBatchExtraction;
+      return {
+        sedangDeliveryCount:
+          typeof parsed.sedangDeliveryCount === 'number' ? parsed.sedangDeliveryCount : null,
+        cards: Array.isArray(parsed.cards) ? parsed.cards : [],
+        listRows: Array.isArray(parsed.listRows) ? parsed.listRows : [],
+      };
+    }
+
+    const errText = await resp.text().catch(() => '');
+    if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
+      throw new Error(
+        `API Key Gemini tidak valid atau ditolak (${resp.status}). Periksa kembali API Key Anda dari aistudio.google.com.`
+      );
+    }
+    if (resp.status === 429) {
+      lastErr = new Error(
+        'Batas gratis Gemini API per menit tercapai (429). Tunggu 30–60 detik lalu coba lagi.'
+      );
+      if (attempt === 0 && !signal?.aborted) {
+        await new Promise((r) => window.setTimeout(r, 4500));
+        continue;
+      }
+      throw lastErr;
+    }
+    lastErr = new Error(`Gagal memproses ke Gemini (${resp.status}): ${errText.slice(0, 160)}`);
+    if (attempt === 0 && resp.status >= 500 && !signal?.aborted) {
+      await new Promise((r) => window.setTimeout(r, 2000));
+      continue;
+    }
+    throw lastErr;
+  }
+
+  throw lastErr || new Error('Gagal menghubungi Gemini API.');
+}
+
+/**
+ * Mengirim frame-frame kunci secara terbatch paralel ringan ke Gemini Vision API
+ * lalu menggabungkan seluruh hasil menjadi daftar paket terverifikasi.
+ */
+export async function analyzeFramesWithGemini(
+  frames: ExtractedVideoFrame[],
+  apiKey: string,
+  model: string = DEFAULT_GEMINI_MODEL,
+  onProgress?: (p: VideoImportProgress) => void,
+  signal?: AbortSignal
+): Promise<MergedExtractionResult> {
+  if (!apiKey.trim()) {
+    throw new Error('Masukkan Gemini API Key terlebih dahulu.');
+  }
+  if (frames.length === 0) {
+    throw new Error('Tidak ada frame gambar yang berhasil diekstrak.');
+  }
+
+  const batchSize = 18;
+  const overlap = 2;
+  const batches: ExtractedVideoFrame[][] = [];
+  for (let start = 0; start < frames.length; start += batchSize - overlap) {
+    const slice = frames.slice(start, start + batchSize);
+    if (slice.length > 0) batches.push(slice);
+    if (start + batchSize >= frames.length) break;
+  }
+
+  const results: GeminiBatchExtraction[] = new Array(batches.length);
+  let completed = 0;
+  let cursor = 0;
+  const concurrency = Math.min(2, batches.length);
+
+  onProgress?.({
+    phase: 'analyzing',
+    percent: 38,
+    message: `Membaca resi, COD & alamat via Gemini AI (0/${batches.length} batch)...`,
+    detail: `${frames.length} frame unik siap dianalisis`,
+  });
+
+  const runWorker = async () => {
+    while (cursor < batches.length) {
+      if (signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
+      const idx = cursor++;
+      results[idx] = await callGeminiBatch(batches[idx], apiKey.trim(), model, signal);
+      completed++;
+      const pct = 38 + Math.round((completed / batches.length) * 56);
+      onProgress?.({
+        phase: 'analyzing',
+        percent: Math.min(94, pct),
+        message: `Membaca resi, COD & alamat via Gemini AI (${completed}/${batches.length} batch)...`,
+        detail: `Selesai batch ${completed} dari ${batches.length}`,
+      });
+    }
+  };
+
+  await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
+
+  onProgress?.({
+    phase: 'merging',
+    percent: 97,
+    message: 'Menggabungkan resi, titik rumah & aturan otomatis retur...',
+  });
+
+  const merged = mergeGeminiBatchExtractions(results);
+
+  onProgress?.({
+    phase: 'done',
+    percent: 100,
+    message: `Selesai! Terbaca ${merged.items.length} paket.`,
+  });
+
+  return merged;
+}

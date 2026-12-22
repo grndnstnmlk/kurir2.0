@@ -9,6 +9,7 @@ const TEST_FILES = [
   'tools/test_carryover_matcher.mjs',
   'tools/test_cod_and_matcher.mjs',
   'tools/test_offline_storage.mjs',
+  'tools/test_video_importer.mjs',
 ];
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kurir2-tests-'));

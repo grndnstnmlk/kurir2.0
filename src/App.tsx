@@ -59,6 +59,10 @@ const EditPackageModal = lazy(() =>
 const QuickPhoneModal = lazy(() =>
   import('./components/QuickPhoneModal').then((m) => ({ default: m.QuickPhoneModal }))
 );
+const ImportVideoModal = lazy(() =>
+  import('./components/ImportVideoModal').then((m) => ({ default: m.ImportVideoModal }))
+);
+import type { VideoImportBuildResult } from './utils/videoDeliveryImporter';
 import {
   getSavedHousePoints,
   saveHousePoint,
@@ -293,6 +297,7 @@ export function App() {
     setActiveTab('deck');
   };
   const [isScanOpen, setIsScanOpen] = useState(false);
+  const [isImportVideoOpen, setIsImportVideoOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
@@ -1228,6 +1233,75 @@ export function App() {
     setActiveTab('deck');
   };
 
+  const handleApplyVideoImport = (
+    result: VideoImportBuildResult,
+    options: { archivePreviousSession: boolean }
+  ) => {
+    if (options.archivePreviousSession && packages.length > 0) {
+      const now = new Date();
+      const cleanedPrev = stripInlinePhotoDataUrls(packages);
+      const firstDate =
+        cleanedPrev.find((p) => p.createdAt)?.createdAt?.slice(0, 10) ||
+        now.toISOString().split('T')[0];
+      const displayDate = new Date(`${firstDate}T08:00:00`).toLocaleDateString('id-ID', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
+      const deliveredCount = cleanedPrev.filter((p) => p.status === 'delivered').length;
+      const returnedCount = cleanedPrev.filter((p) => p.status === 'returned').length;
+      const failedCount = cleanedPrev.filter((p) => p.status === 'failed').length;
+      const rescheduledCount = cleanedPrev.filter(
+        (p) => p.status === 'pending' || p.status === 'rescheduled'
+      ).length;
+      const codCollected = cleanedPrev
+        .filter((p) => p.status === 'delivered' && p.isCod)
+        .reduce((sum, p) => sum + p.codAmount, 0);
+      const totalCodTarget = cleanedPrev
+        .filter((p) => p.isCod)
+        .reduce((sum, p) => sum + p.codAmount, 0);
+
+      const archivedEntry: DailyHistoryEntry = {
+        id: `history-${firstDate}`,
+        date: firstDate,
+        displayDate,
+        packages: cleanedPrev,
+        totalPackages: cleanedPrev.length,
+        deliveredCount,
+        returnedCount,
+        failedCount,
+        rescheduledCount,
+        codCollected,
+        totalCodTarget,
+        archivedAt: now.toISOString(),
+        notes: `Arsip otomatis sebelum Import Video HP: ${deliveredCount} terkirim, ${returnedCount} retur.`,
+      };
+
+      setHistory((prev) => {
+        const next = [archivedEntry, ...prev.filter((h) => h.id !== archivedEntry.id)].sort(
+          (a, b) => new Date(b.archivedAt).getTime() - new Date(a.archivedAt).getTime()
+        );
+        return next;
+      });
+      pushHistoryEntryToCloud(sessionId, archivedEntry);
+    }
+
+    setPackages(result.packages);
+    savePackagesToLocalStorageSafely(result.packages);
+    pushSessionToCloud(sessionId, result.packages, settings);
+
+    if (result.mode === 'new-day') {
+      try {
+        localStorage.removeItem('kurir2_active_card_index');
+        localStorage.removeItem('kurir2_active_deck_signature');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    setActiveTab('deck');
+  };
+
   const handleArchiveToday = (notes?: string) => {
     if (packages.length === 0) return;
 
@@ -1324,6 +1398,7 @@ export function App() {
         courierName={settings.courierName}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenScan={() => setIsScanOpen(true)}
+        onOpenImportVideo={() => setIsImportVideoOpen(true)}
         license={license}
         onOpenSubscription={() => setIsSubscriptionOpen(true)}
         onOpenAdminPanel={() => setIsAdminOpen(true)}
@@ -1477,8 +1552,22 @@ export function App() {
             isOpen={isScanOpen}
             onClose={() => setIsScanOpen(false)}
             onAddPackage={handleAddPackage}
+            onOpenImportVideo={() => setIsImportVideoOpen(true)}
             settings={settings}
             currentCount={packages.length}
+          />
+        )}
+
+        {isImportVideoOpen && (
+          <ImportVideoModal
+            isOpen={isImportVideoOpen}
+            onClose={() => setIsImportVideoOpen(false)}
+            existingPackages={packages}
+            savedHouses={savedHouses}
+            history={history}
+            settings={settings}
+            strategy={strategy}
+            onApplyImport={handleApplyVideoImport}
           />
         )}
 
@@ -1492,6 +1581,7 @@ export function App() {
             onLoadSampleData={handleLoadSampleData}
             onOpenSubscription={() => setIsSubscriptionOpen(true)}
             onOpenHousesDirectory={() => setIsHousesDirectoryOpen(true)}
+            onOpenImportVideo={() => setIsImportVideoOpen(true)}
             onHousesRestored={() => setSavedHouses(getSavedHousePoints())}
           />
         )}

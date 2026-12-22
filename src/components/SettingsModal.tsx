@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { MapPin, X, Compass, Download, Upload, Cloud, ShieldCheck } from 'lucide-react';
+import { MapPin, X, Compass, Download, Upload, Cloud, ShieldCheck, Film } from 'lucide-react';
 import type { CourierSettings, RouteStrategy } from '../types';
 import { exportAppBackup, importAppBackup } from '../utils/backupManager';
 import { syncHousesWithSupabase } from '../utils/houseManager';
@@ -18,6 +18,7 @@ interface SettingsModalProps {
   onLoadSampleData: () => void;
   onOpenSubscription?: () => void;
   onOpenHousesDirectory?: () => void;
+  onOpenImportVideo?: () => void;
   onHousesRestored?: () => void;
 }
 
@@ -30,6 +31,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onLoadSampleData,
   onOpenSubscription,
   onOpenHousesDirectory,
+  onOpenImportVideo,
   onHousesRestored,
 }) => {
   const [courierName, setCourierName] = useState(settings.courierName);
@@ -371,6 +373,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {/* Buku Titik Rumah & Lisensi */}
           <div className="pt-3 border-t border-[#e4e4e7] space-y-2">
+            {onOpenImportVideo && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenImportVideo();
+                }}
+                className="w-full py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer shadow-2xs active:scale-95 transition flex items-center justify-center gap-2"
+              >
+                <Film className="w-3.5 h-3.5" />
+                <span>Import Paket dari Video J&amp;T di HP (Gemini AI)</span>
+              </button>
+            )}
+
             {onOpenHousesDirectory && (
               <button
                 type="button"

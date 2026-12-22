@@ -8,6 +8,7 @@ import {
   Smartphone,
   WifiOff,
   CloudUpload,
+  Film,
 } from 'lucide-react';
 import type { LocalLicenseInfo } from '../utils/licenseManager';
 import { getDaysRemaining, isLicenseValid } from '../utils/licenseManager';
@@ -20,6 +21,7 @@ interface HeaderProps {
   courierName: string;
   onOpenSettings: () => void;
   onOpenScan: () => void;
+  onOpenImportVideo?: () => void;
   license: LocalLicenseInfo | null;
   onOpenSubscription: () => void;
   onOpenAdminPanel: () => void;
@@ -37,6 +39,7 @@ export const Header: React.FC<HeaderProps> = ({
   courierName: _courierName,
   onOpenSettings,
   onOpenScan,
+  onOpenImportVideo,
   license,
   onOpenSubscription,
   onOpenAdminPanel,
@@ -218,6 +221,21 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="font-bold text-[10px] bg-amber-500/20 text-amber-500 px-1.5 py-0.2 rounded-full">
                 {savedHousesCount}
               </span>
+            </button>
+          )}
+
+          {onOpenImportVideo && (
+            <button
+              onClick={onOpenImportVideo}
+              title="Import banyak paket sekaligus dari Video Rekaman J&T"
+              className={`flex items-center gap-1.5 active:scale-95 font-semibold text-xs py-1.5 px-3 rounded-full transition shadow-xs cursor-pointer border ${
+                isDarkTab
+                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500'
+                  : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
+              }`}
+            >
+              <Film className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Import Video</span>
             </button>
           )}
 

@@ -11,6 +11,7 @@ import {
   ScanLine,
   RefreshCw,
   Sparkles,
+  Film,
 } from 'lucide-react';
 import type { DeliveryPackage, CourierSettings } from '../types';
 import { parseIndonesianResiText } from '../utils/ocrParser';
@@ -27,6 +28,7 @@ interface ScanModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddPackage: (pkg: DeliveryPackage) => void;
+  onOpenImportVideo?: () => void;
   settings: CourierSettings;
   currentCount: number;
 }
@@ -39,6 +41,7 @@ export const ScanModal: React.FC<ScanModalProps> = ({
   isOpen,
   onClose,
   onAddPackage,
+  onOpenImportVideo,
   settings,
   currentCount,
 }) => {
@@ -446,6 +449,25 @@ export const ScanModal: React.FC<ScanModalProps> = ({
         </div>
 
         <div className="p-5 sm:p-6 overflow-y-auto space-y-4">
+          {onOpenImportVideo && (
+            <button
+              type="button"
+              onClick={() => {
+                stopCameraStream();
+                onClose();
+                onOpenImportVideo();
+              }}
+              className="w-full py-2.5 px-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-950 text-xs font-bold flex items-center justify-between gap-2 transition cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Film className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Punya video rekaman J&amp;T? Import semua paket sekaligus</span>
+              </span>
+              <span className="text-[11px] bg-emerald-600 text-white px-2.5 py-0.5 rounded-full shrink-0">
+                Buka
+              </span>
+            </button>
+          )}
           
           {/* 3-Pill Mode Switcher */}
           <div className="flex bg-[#f4f4f5] p-1 rounded-full text-xs font-semibold">
