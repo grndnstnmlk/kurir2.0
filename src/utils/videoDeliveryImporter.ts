@@ -1320,12 +1320,14 @@ async function discoverCandidateModels(
   return ordered;
 }
 
-class ModelNotFoundError extends Error {
+class ModelUnavailableError extends Error {
   modelId: string;
-  constructor(modelId: string, detail: string) {
-    super(`Model ${modelId} tidak tersedia (404): ${detail}`);
-    this.name = 'ModelNotFoundError';
+  statusCode: number;
+  constructor(modelId: string, statusCode: number, detail: string) {
+    super(`Model ${modelId} tidak tersedia (${statusCode}): ${detail}`);
+    this.name = 'ModelUnavailableError';
     this.modelId = modelId;
+    this.statusCode = statusCode;
   }
 }
 
@@ -1440,7 +1442,7 @@ async function callGeminiBatchRaw(
 
       const errText = await resp.text().catch(() => '');
       if (resp.status === 404) {
-        throw new ModelNotFoundError(model, errText.slice(0, 260));
+        throw new ModelUnavailableError(model, 404, errText.slice(0, 220));
       }
       if (resp.status === 401 || resp.status === 403) {
         throw new Error(
@@ -1456,24 +1458,31 @@ async function callGeminiBatchRaw(
         throw new Error(`Permintaan ditolak Gemini (400): ${errText.slice(0, 260)}`);
       }
       if (resp.status === 429) {
-        lastErr = new Error(
-          'Batas gratis Gemini API per menit tercapai (429). Tunggu 30–60 detik lalu coba lagi.'
-        );
-        if (attempt < 2 && !signal?.aborted) {
-          await new Promise((r) => window.setTimeout(r, (attempt + 1) * 4500));
+        if (attempt === 0 && !signal?.aborted) {
+          await new Promise((r) => window.setTimeout(r, 3500));
           continue;
         }
-        throw lastErr;
+        throw new ModelUnavailableError(
+          model,
+          429,
+          'Batas gratis per menit tercapai (429) pada model ini.'
+        );
       }
-      lastErr = new Error(`Gagal memproses ke Gemini (${resp.status}): ${errText.slice(0, 260)}`);
-      if (attempt < 2 && resp.status >= 500 && !signal?.aborted) {
-        await new Promise((r) => window.setTimeout(r, (attempt + 1) * 2000));
-        continue;
+      if (resp.status === 503 || resp.status === 500) {
+        if (attempt === 0 && !signal?.aborted) {
+          await new Promise((r) => window.setTimeout(r, 1800));
+          continue;
+        }
+        throw new ModelUnavailableError(
+          model,
+          resp.status,
+          'Server model ini sedang sibuk (503 high demand).'
+        );
       }
-      throw lastErr;
+      throw new Error(`Gagal memproses ke Gemini (${resp.status}): ${errText.slice(0, 260)}`);
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === 'AbortError') throw err;
-      if (err instanceof ModelNotFoundError) throw err;
+      if (err instanceof ModelUnavailableError) throw err;
       if (isTransientNetworkError(err)) {
         lastErr = new Error(
           `Koneksi Safari/jaringan terputus saat mengirim ${frames.length} frame ke ${model}. Pastikan layar HP tetap menyala & sinyal stabil.`
@@ -1501,7 +1510,7 @@ async function callGeminiBatch(
     return await callGeminiBatchRaw(frames, apiKey, model, signal);
   } catch (err: unknown) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
-    if (err instanceof ModelNotFoundError) throw err;
+    if (err instanceof ModelUnavailableError) throw err;
     // Jika gagal jaringan/timeout (misal Safari Load failed) pada batch besar, otomatis pecah jadi 2 sub-batch kecil
     if (frames.length > 4 && isTransientNetworkError(err)) {
       const mid = Math.ceil(frames.length / 2);
@@ -1519,7 +1528,7 @@ async function callGeminiBatch(
 
 /**
  * Mengirim frame-frame kunci secara terbatch ringan & berurutan (stabil di Safari iPhone)
- * dengan auto-discovery model aktif terbaru serta retry + auto-split bila koneksi goyang.
+ * dengan auto-discovery model aktif terbaru serta failover otomatis saat 404/503/429.
  */
 export async function analyzeFramesWithGemini(
   frames: ExtractedVideoFrame[],
@@ -1558,59 +1567,62 @@ export async function analyzeFramesWithGemini(
   }
 
   const results: GeminiBatchExtraction[] = new Array(batches.length);
+  const modelsToTry = candidateModels.slice(0, 8);
+  let activeModelIdx = 0;
 
-  // Batch pertama sekaligus memvalidasi model aktif; bila 404 otomatis pindah ke kandidat berikutnya
-  let activeModel = candidateModels[0];
-  let firstBatchSucceeded = false;
-  let lastModelErr: Error | null = null;
+  const runBatchWithFailover = async (batchIdx: number): Promise<GeminiBatchExtraction> => {
+    let lastUnavailable: ModelUnavailableError | null = null;
 
-  for (const candidate of candidateModels.slice(0, 6)) {
-    if (signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
-    try {
+    // Coba mulai dari activeModelIdx, lalu otomatis pindah ke model cadangan bila 404 / 503 / 429
+    for (let offset = 0; offset < modelsToTry.length; offset++) {
+      if (signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
+      const tryIdx = (activeModelIdx + offset) % modelsToTry.length;
+      const candidate = modelsToTry[tryIdx];
+
+      const pct = 38 + Math.round((batchIdx / batches.length) * 56);
       onProgress?.({
         phase: 'analyzing',
-        percent: 40,
-        message: `Membaca resi via ${candidate} (batch 1/${batches.length})...`,
-        detail: `${frames.length} frame unik • biarkan layar tetap menyala`,
+        percent: Math.min(94, pct),
+        message: `Membaca resi via ${candidate} (batch ${batchIdx + 1}/${batches.length})...`,
+        detail:
+          offset > 0
+            ? `Model sebelumnya sibuk/tidak aktif — otomatis pindah ke ${candidate}`
+            : `${frames.length} frame unik • layar tetap menyala`,
       });
-      results[0] = await callGeminiBatch(batches[0], cleanKey, candidate, signal);
-      activeModel = candidate;
-      firstBatchSucceeded = true;
-      break;
-    } catch (err: unknown) {
-      if (err instanceof ModelNotFoundError) {
-        lastModelErr = err;
-        continue;
+
+      try {
+        const res = await callGeminiBatch(batches[batchIdx], cleanKey, candidate, signal);
+        activeModelIdx = tryIdx;
+        return res;
+      } catch (err: unknown) {
+        if (err instanceof ModelUnavailableError) {
+          lastUnavailable = err;
+          continue;
+        }
+        throw err;
       }
-      throw err;
     }
-  }
 
-  if (!firstBatchSucceeded) {
-    throw (
-      lastModelErr ||
-      new Error('Semua model Gemini Vision tidak tersedia (404) untuk API Key ini.')
+    throw new Error(
+      lastUnavailable?.statusCode === 503
+        ? 'Semua server model Gemini sedang sangat sibuk (503). Tunggu 1–2 menit lalu ketuk Proses Video lagi.'
+        : lastUnavailable?.statusCode === 429
+          ? 'Batas gratis Gemini API per menit tercapai (429). Tunggu 1 menit lalu ketuk Proses Video lagi.'
+          : lastUnavailable?.message ||
+            'Tidak ada model Gemini Vision yang tersedia saat ini. Coba lagi sebentar lagi.'
     );
-  }
+  };
 
-  let completed = 1;
-  onProgress?.({
-    phase: 'analyzing',
-    percent: 40 + Math.round((completed / batches.length) * 54),
-    message: `Membaca resi via ${activeModel} (${completed}/${batches.length} batch)...`,
-    detail: `Selesai batch 1 dari ${batches.length}`,
-  });
-
-  for (let idx = 1; idx < batches.length; idx++) {
+  for (let idx = 0; idx < batches.length; idx++) {
     if (signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
-    results[idx] = await callGeminiBatch(batches[idx], cleanKey, activeModel, signal);
-    completed++;
-    const pct = 40 + Math.round((completed / batches.length) * 54);
+    results[idx] = await runBatchWithFailover(idx);
+    const activeModel = modelsToTry[activeModelIdx];
+    const pct = 38 + Math.round(((idx + 1) / batches.length) * 56);
     onProgress?.({
       phase: 'analyzing',
       percent: Math.min(94, pct),
-      message: `Membaca resi via ${activeModel} (${completed}/${batches.length} batch)...`,
-      detail: `Selesai batch ${completed} dari ${batches.length} • layar tetap menyala`,
+      message: `Membaca resi via ${activeModel} (${idx + 1}/${batches.length} batch)...`,
+      detail: `Selesai batch ${idx + 1} dari ${batches.length} • layar tetap menyala`,
     });
   }
 
@@ -1621,11 +1633,12 @@ export async function analyzeFramesWithGemini(
   });
 
   const merged = mergeGeminiBatchExtractions(results);
+  const finalModel = modelsToTry[activeModelIdx];
 
   onProgress?.({
     phase: 'done',
     percent: 100,
-    message: `Selesai! Terbaca ${merged.items.length} paket (${activeModel}).`,
+    message: `Selesai! Terbaca ${merged.items.length} paket (${finalModel}).`,
   });
 
   return merged;
