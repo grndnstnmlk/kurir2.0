@@ -945,7 +945,7 @@ export async function extractSmartKeyframesFromVideo(
     const probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
     if (!probeCtx) throw new Error('Canvas browser tidak tersedia.');
 
-    const targetW = Math.min(560, vw);
+    const targetW = Math.min(480, vw);
     const targetH = Math.round((targetW * vh) / vw);
     const captureCanvas = document.createElement('canvas');
     captureCanvas.width = targetW;
@@ -962,7 +962,7 @@ export async function extractSmartKeyframesFromVideo(
     const contentY1 = Math.floor(probeH * 0.14);
     const contentY2 = Math.floor(probeH * 0.86);
 
-    const stepSec = duration <= 140 ? 0.42 : duration <= 280 ? 0.5 : 0.6;
+    const stepSec = duration <= 140 ? 0.45 : duration <= 280 ? 0.55 : 0.65;
     const totalSteps = Math.max(1, Math.ceil(duration / stepSec));
 
     const frames: ExtractedVideoFrame[] = [];
@@ -972,7 +972,7 @@ export async function extractSmartKeyframesFromVideo(
 
     const captureCurrent = (timeSec: number, kind: 'card' | 'list') => {
       captureCtx.drawImage(video, 0, 0, targetW, targetH);
-      const dataUrl = captureCanvas.toDataURL('image/jpeg', kind === 'card' ? 0.8 : 0.78);
+      const dataUrl = captureCanvas.toDataURL('image/jpeg', kind === 'card' ? 0.76 : 0.72);
       const base64Jpeg = dataUrl.split(',')[1] || '';
       const approxBytes = Math.round((base64Jpeg.length * 3) / 4);
       totalSizeBytes += approxBytes;
@@ -1296,9 +1296,11 @@ async function discoverCandidateModels(
   }
 
   try {
-    const resp = await fetch(
+    const resp = await fetchWithTimeout(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
-      { method: 'GET', signal }
+      { method: 'GET' },
+      15000,
+      signal
     );
     if (resp.ok) {
       const json = (await resp.json()) as { models?: GeminiModelInfo[] };
@@ -1327,7 +1329,55 @@ class ModelNotFoundError extends Error {
   }
 }
 
-async function callGeminiBatch(
+function isTransientNetworkError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  if (err.name === 'AbortError') return false;
+  const msg = err.message.toLowerCase();
+  return (
+    err.name === 'TypeError' ||
+    msg.includes('load failed') ||
+    msg.includes('failed to fetch') ||
+    msg.includes('network') ||
+    msg.includes('jaringan') ||
+    msg.includes('terputus') ||
+    msg.includes('timeout') ||
+    msg.includes('timed out') ||
+    msg.includes('batas waktu')
+  );
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+  outerSignal?: AbortSignal
+): Promise<Response> {
+  const controller = new AbortController();
+  const onOuterAbort = () => controller.abort();
+  if (outerSignal) {
+    if (outerSignal.aborted) {
+      throw new DOMException('Dibatalkan', 'AbortError');
+    }
+    outerSignal.addEventListener('abort', onOuterAbort, { once: true });
+  }
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err: unknown) {
+    if (outerSignal?.aborted) {
+      throw new DOMException('Dibatalkan', 'AbortError');
+    }
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('Koneksi ke Gemini melebihi batas waktu (timeout)');
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timer);
+    outerSignal?.removeEventListener('abort', onOuterAbort);
+  }
+}
+
+async function callGeminiBatchRaw(
   frames: ExtractedVideoFrame[],
   apiKey: string,
   model: string,
@@ -1357,65 +1407,119 @@ async function callGeminiBatch(
   });
 
   let lastErr: Error | null = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const resp = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-      signal,
-    });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const resp = await fetchWithTimeout(
+        endpoint,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body,
+        },
+        48000,
+        signal
+      );
 
-    if (resp.ok) {
-      const json = await resp.json();
-      const rawText: string =
-        json?.candidates?.[0]?.content?.parts
-          ?.map((p: { text?: string }) => p.text || '')
-          .join('') || '';
-      if (!rawText.trim()) {
-        return { sedangDeliveryCount: null, cards: [], listRows: [] };
+      if (resp.ok) {
+        const json = await resp.json();
+        const rawText: string =
+          json?.candidates?.[0]?.content?.parts
+            ?.map((p: { text?: string }) => p.text || '')
+            .join('') || '';
+        if (!rawText.trim()) {
+          return { sedangDeliveryCount: null, cards: [], listRows: [] };
+        }
+        const parsed = JSON.parse(rawText) as GeminiBatchExtraction;
+        return {
+          sedangDeliveryCount:
+            typeof parsed.sedangDeliveryCount === 'number' ? parsed.sedangDeliveryCount : null,
+          cards: Array.isArray(parsed.cards) ? parsed.cards : [],
+          listRows: Array.isArray(parsed.listRows) ? parsed.listRows : [],
+        };
       }
-      const parsed = JSON.parse(rawText) as GeminiBatchExtraction;
-      return {
-        sedangDeliveryCount:
-          typeof parsed.sedangDeliveryCount === 'number' ? parsed.sedangDeliveryCount : null,
-        cards: Array.isArray(parsed.cards) ? parsed.cards : [],
-        listRows: Array.isArray(parsed.listRows) ? parsed.listRows : [],
-      };
-    }
 
-    const errText = await resp.text().catch(() => '');
-    if (resp.status === 404) {
-      throw new ModelNotFoundError(model, errText.slice(0, 260));
-    }
-    if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
-      throw new Error(
-        `API Key Gemini tidak valid atau ditolak (${resp.status}). Periksa kembali API Key Anda dari aistudio.google.com.`
-      );
-    }
-    if (resp.status === 429) {
-      lastErr = new Error(
-        'Batas gratis Gemini API per menit tercapai (429). Tunggu 30–60 detik lalu coba lagi.'
-      );
-      if (attempt === 0 && !signal?.aborted) {
-        await new Promise((r) => window.setTimeout(r, 4500));
+      const errText = await resp.text().catch(() => '');
+      if (resp.status === 404) {
+        throw new ModelNotFoundError(model, errText.slice(0, 260));
+      }
+      if (resp.status === 401 || resp.status === 403) {
+        throw new Error(
+          `API Key Gemini tidak valid atau ditolak (${resp.status}). Periksa kembali API Key Anda dari aistudio.google.com.`
+        );
+      }
+      if (resp.status === 400) {
+        if (/api.?key/i.test(errText)) {
+          throw new Error(
+            'API Key Gemini tidak valid (400). Periksa kembali API Key Anda dari aistudio.google.com.'
+          );
+        }
+        throw new Error(`Permintaan ditolak Gemini (400): ${errText.slice(0, 260)}`);
+      }
+      if (resp.status === 429) {
+        lastErr = new Error(
+          'Batas gratis Gemini API per menit tercapai (429). Tunggu 30–60 detik lalu coba lagi.'
+        );
+        if (attempt < 2 && !signal?.aborted) {
+          await new Promise((r) => window.setTimeout(r, (attempt + 1) * 4500));
+          continue;
+        }
+        throw lastErr;
+      }
+      lastErr = new Error(`Gagal memproses ke Gemini (${resp.status}): ${errText.slice(0, 260)}`);
+      if (attempt < 2 && resp.status >= 500 && !signal?.aborted) {
+        await new Promise((r) => window.setTimeout(r, (attempt + 1) * 2000));
         continue;
       }
       throw lastErr;
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') throw err;
+      if (err instanceof ModelNotFoundError) throw err;
+      if (isTransientNetworkError(err)) {
+        lastErr = new Error(
+          `Koneksi Safari/jaringan terputus saat mengirim ${frames.length} frame ke ${model}. Pastikan layar HP tetap menyala & sinyal stabil.`
+        );
+        if (attempt < 2 && !signal?.aborted) {
+          await new Promise((r) => window.setTimeout(r, (attempt + 1) * 1800));
+          continue;
+        }
+        throw lastErr;
+      }
+      throw err;
     }
-    lastErr = new Error(`Gagal memproses ke Gemini (${resp.status}): ${errText.slice(0, 260)}`);
-    if (attempt === 0 && resp.status >= 500 && !signal?.aborted) {
-      await new Promise((r) => window.setTimeout(r, 2000));
-      continue;
-    }
-    throw lastErr;
   }
 
   throw lastErr || new Error('Gagal menghubungi Gemini API.');
 }
 
+async function callGeminiBatch(
+  frames: ExtractedVideoFrame[],
+  apiKey: string,
+  model: string,
+  signal?: AbortSignal
+): Promise<GeminiBatchExtraction> {
+  try {
+    return await callGeminiBatchRaw(frames, apiKey, model, signal);
+  } catch (err: unknown) {
+    if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    if (err instanceof ModelNotFoundError) throw err;
+    // Jika gagal jaringan/timeout (misal Safari Load failed) pada batch besar, otomatis pecah jadi 2 sub-batch kecil
+    if (frames.length > 4 && isTransientNetworkError(err)) {
+      const mid = Math.ceil(frames.length / 2);
+      const left = await callGeminiBatchRaw(frames.slice(0, mid), apiKey, model, signal);
+      const right = await callGeminiBatchRaw(frames.slice(mid), apiKey, model, signal);
+      return {
+        sedangDeliveryCount: left.sedangDeliveryCount ?? right.sedangDeliveryCount ?? null,
+        cards: [...(left.cards || []), ...(right.cards || [])],
+        listRows: [...(left.listRows || []), ...(right.listRows || [])],
+      };
+    }
+    throw err;
+  }
+}
+
 /**
- * Mengirim frame-frame kunci secara terbatch paralel ringan ke Gemini Vision API
- * dengan auto-discovery model aktif terbaru agar bebas error 404 model usang.
+ * Mengirim frame-frame kunci secara terbatch ringan & berurutan (stabil di Safari iPhone)
+ * dengan auto-discovery model aktif terbaru serta retry + auto-split bila koneksi goyang.
  */
 export async function analyzeFramesWithGemini(
   frames: ExtractedVideoFrame[],
@@ -1443,8 +1547,9 @@ export async function analyzeFramesWithGemini(
     throw new Error('Tidak ditemukan model Gemini Vision aktif untuk API Key ini.');
   }
 
-  const batchSize = 18;
-  const overlap = 2;
+  // Batch kecil (8 frame = ~180 KB) & berurutan agar super stabil di Safari iOS (bebas "Load failed")
+  const batchSize = 8;
+  const overlap = 1;
   const batches: ExtractedVideoFrame[][] = [];
   for (let start = 0; start < frames.length; start += batchSize - overlap) {
     const slice = frames.slice(start, start + batchSize);
@@ -1465,8 +1570,8 @@ export async function analyzeFramesWithGemini(
       onProgress?.({
         phase: 'analyzing',
         percent: 40,
-        message: `Membaca resi, COD & alamat via ${candidate} (0/${batches.length} batch)...`,
-        detail: `${frames.length} frame unik siap dianalisis`,
+        message: `Membaca resi via ${candidate} (batch 1/${batches.length})...`,
+        detail: `${frames.length} frame unik • biarkan layar tetap menyala`,
       });
       results[0] = await callGeminiBatch(batches[0], cleanKey, candidate, signal);
       activeModel = candidate;
@@ -1492,31 +1597,21 @@ export async function analyzeFramesWithGemini(
   onProgress?.({
     phase: 'analyzing',
     percent: 40 + Math.round((completed / batches.length) * 54),
-    message: `Membaca resi, COD & alamat via ${activeModel} (${completed}/${batches.length} batch)...`,
+    message: `Membaca resi via ${activeModel} (${completed}/${batches.length} batch)...`,
     detail: `Selesai batch 1 dari ${batches.length}`,
   });
 
-  if (batches.length > 1) {
-    let cursor = 1;
-    const concurrency = Math.min(2, batches.length - 1);
-
-    const runWorker = async () => {
-      while (cursor < batches.length) {
-        if (signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
-        const idx = cursor++;
-        results[idx] = await callGeminiBatch(batches[idx], cleanKey, activeModel, signal);
-        completed++;
-        const pct = 40 + Math.round((completed / batches.length) * 54);
-        onProgress?.({
-          phase: 'analyzing',
-          percent: Math.min(94, pct),
-          message: `Membaca resi, COD & alamat via ${activeModel} (${completed}/${batches.length} batch)...`,
-          detail: `Selesai batch ${completed} dari ${batches.length}`,
-        });
-      }
-    };
-
-    await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
+  for (let idx = 1; idx < batches.length; idx++) {
+    if (signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
+    results[idx] = await callGeminiBatch(batches[idx], cleanKey, activeModel, signal);
+    completed++;
+    const pct = 40 + Math.round((completed / batches.length) * 54);
+    onProgress?.({
+      phase: 'analyzing',
+      percent: Math.min(94, pct),
+      message: `Membaca resi via ${activeModel} (${completed}/${batches.length} batch)...`,
+      detail: `Selesai batch ${completed} dari ${batches.length} • layar tetap menyala`,
+    });
   }
 
   onProgress?.({

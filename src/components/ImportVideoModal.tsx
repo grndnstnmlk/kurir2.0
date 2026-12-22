@@ -170,6 +170,19 @@ export const ImportVideoModal: React.FC<ImportVideoModalProps> = ({
     const controller = new AbortController();
     abortRef.current = controller;
 
+    // Minta Screen Wake Lock agar layar iPhone tidak mati & memutus fetch Safari di tengah proses
+    let wakeLock: { release?: () => Promise<void> } | null = null;
+    try {
+      const navWithWake = navigator as Navigator & {
+        wakeLock?: { request: (type: 'screen') => Promise<{ release?: () => Promise<void> }> };
+      };
+      if (navWithWake.wakeLock) {
+        wakeLock = await navWithWake.wakeLock.request('screen');
+      }
+    } catch {
+      // Abaikan bila Wake Lock tidak didukung/ditolak
+    }
+
     try {
       const videoFile = selectedFiles.find(
         (f) => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name)
@@ -240,6 +253,9 @@ export const ImportVideoModal: React.FC<ImportVideoModalProps> = ({
       setProgress(null);
     } finally {
       abortRef.current = null;
+      if (wakeLock?.release) {
+        void wakeLock.release().catch(() => {});
+      }
     }
   };
 
