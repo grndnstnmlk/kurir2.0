@@ -462,7 +462,11 @@ export const ImportVideoModal: React.FC<ImportVideoModalProps> = ({
                   >
                     {AVAILABLE_GEMINI_MODELS.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {m.id === 'gemini-2.5-flash' ? '2.5 Flash' : '2.5 Flash Lite'}
+                        {m.id === 'auto'
+                          ? 'Auto (Terbaru)'
+                          : m.id === 'gemini-flash-latest'
+                            ? 'Flash Latest'
+                            : 'Flash Lite'}
                       </option>
                     ))}
                   </select>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   buildPackagesFromVideoImport,
   mergeGeminiBatchExtractions,
+  rankGeminiModelsForVision,
 } from '../src/utils/videoDeliveryImporter';
 
 // 1. Multi-batch merging, overlap dedup, majority voting (COD & phoneLast4), multi-item card sharing 1 list row
@@ -291,6 +292,25 @@ import {
   assert.equal(wiwiks[0].recipientName, 'Wiwik Hasanah (Paket 1/2)');
   assert.equal(wiwiks[1].recipientName, 'Wiwik Hasanah (Paket 2/2)');
   assert.equal(wiwiks[1].orderIndex - wiwiks[0].orderIndex, 1, 'Multi-package stops must be adjacent');
+}
+
+// 3. Smart Gemini model ranking: prefers gemini-flash-latest & newest Flash, skips deprecated/audio/TTS/embedding
+{
+  const ranked = rankGeminiModelsForVision([
+    { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-2.5-flash-tts', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/text-embedding-004', supportedGenerationMethods: ['embedContent'] },
+    { name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-flash-latest', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-3-flash-preview', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-3.5-pro', supportedGenerationMethods: ['generateContent'] },
+  ]);
+  assert.equal(ranked[0], 'gemini-flash-latest', 'Must prefer gemini-flash-latest first');
+  assert.equal(ranked[1], 'gemini-3.8-flash', 'Must prefer highest stable Flash version second');
+  assert.equal(ranked.includes('gemini-2.5-flash'), false, 'Must skip deprecated gemini-2.5-flash');
+  assert.equal(ranked.includes('gemini-2.5-flash-tts'), false, 'Must skip TTS models');
+  assert.equal(ranked.includes('text-embedding-004'), false, 'Must skip embedding models');
 }
 
 console.log('ALL VIDEO DELIVERY IMPORTER & RECONCILIATION TESTS PASSED!');

@@ -22,11 +22,19 @@ import {
 const STORAGE_KEY_GEMINI_API_KEY = 'kurir2_gemini_api_key_v1';
 const STORAGE_KEY_GEMINI_MODEL = 'kurir2_gemini_model_v1';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_GEMINI_MODEL = 'auto';
 export const AVAILABLE_GEMINI_MODELS = [
-  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Paling Akurat — Rekomendasi)' },
-  { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite (Lebih Cepat & Hemat Kuota)' },
+  { id: 'auto', label: 'Auto (Flash Terbaru — Rekomendasi)' },
+  { id: 'gemini-flash-latest', label: 'Gemini Flash Latest' },
+  { id: 'gemini-flash-lite-latest', label: 'Gemini Flash Lite (Cepat & Hemat)' },
 ] as const;
+
+const DEPRECATED_SAVED_MODELS = new Set([
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+  'gemini-1.5-flash',
+]);
 
 export const BRANTA_AREA_CENTERS: Record<string, [number, number]> = {
   'Dusun Pos': [-7.2174, 113.4489],
@@ -183,7 +191,10 @@ export function saveGeminiApiKey(apiKey: string): void {
 export function getStoredGeminiModel(): string {
   try {
     const saved = (localStorage.getItem(STORAGE_KEY_GEMINI_MODEL) || '').trim();
-    return saved || DEFAULT_GEMINI_MODEL;
+    if (!saved || DEPRECATED_SAVED_MODELS.has(saved)) {
+      return DEFAULT_GEMINI_MODEL;
+    }
+    return saved;
   } catch {
     return DEFAULT_GEMINI_MODEL;
   }
@@ -1200,6 +1211,122 @@ Analisis seluruh gambar berurutan yang diberikan dan ekstrak dalam JSON ketat:
    - Salin Alamat Penerima secara lengkap jangan dipotong.
    - Jangan mengarang data yang tidak terlihat jelas di gambar.`;
 
+export interface GeminiModelInfo {
+  name: string;
+  supportedGenerationMethods?: string[];
+}
+
+/**
+ * Mengurutkan kandidat model Gemini Vision Flash terbaik & terbaru dari daftar /v1beta/models
+ * agar tidak pernah terkendala error 404 model lama/deprecated.
+ */
+export function rankGeminiModelsForVision(models: GeminiModelInfo[]): string[] {
+  const excludedPattern =
+    /(?:embedding|imagen|veo|tts|audio|live|robotics|computer-use|aqa|gemma|learnlm|deep-research|lyria|image-generation|image-preview|vision-001|1\.0|1\.5|2\.0|2\.5-flash$)/i;
+
+  const stripPrefix = (name: string) => name.replace(/^models\//i, '').trim();
+
+  const usable = models
+    .filter((m) => {
+      if (!m?.name) return false;
+      const methods = m.supportedGenerationMethods || [];
+      if (methods.length > 0 && !methods.includes('generateContent')) return false;
+      const id = stripPrefix(m.name);
+      if (!/^gemini-/i.test(id)) return false;
+      if (excludedPattern.test(id)) return false;
+      return true;
+    })
+    .map((m) => stripPrefix(m.name));
+
+  const unique = Array.from(new Set(usable));
+
+  const scoreModel = (id: string): number => {
+    const lower = id.toLowerCase();
+    if (lower === 'gemini-flash-latest') return 10000;
+    if (lower === 'gemini-flash-lite-latest') return 8500;
+
+    const verMatch = lower.match(/^gemini-(\d+)(?:\.(\d+))?/);
+    const major = verMatch ? parseInt(verMatch[1], 10) : 0;
+    const minor = verMatch && verMatch[2] ? parseInt(verMatch[2], 10) : 0;
+    const versionScore = major * 1000 + minor * 100;
+
+    let bonus = 0;
+    if (lower.includes('-flash-lite')) {
+      bonus += 400;
+    } else if (lower.includes('-flash')) {
+      bonus += 700;
+    } else if (lower.includes('-pro')) {
+      bonus += 200;
+    }
+
+    if (lower.includes('preview') || lower.includes('exp')) {
+      bonus -= 50;
+    }
+    if (/\d{2}-\d{2}|-\d{3}$/.test(lower)) {
+      bonus -= 20;
+    }
+
+    return versionScore + bonus;
+  };
+
+  return unique.sort((a, b) => scoreModel(b) - scoreModel(a));
+}
+
+async function discoverCandidateModels(
+  apiKey: string,
+  preferredModel: string,
+  signal?: AbortSignal
+): Promise<string[]> {
+  const fallbacks = [
+    'gemini-flash-latest',
+    'gemini-flash-lite-latest',
+    'gemini-3-flash-preview',
+    'gemini-3.5-flash',
+    'gemini-3.8-flash',
+  ];
+
+  const ordered: string[] = [];
+  const pushUnique = (id?: string) => {
+    if (!id || id === 'auto') return;
+    if (!ordered.includes(id)) ordered.push(id);
+  };
+
+  if (preferredModel && preferredModel !== 'auto') {
+    pushUnique(preferredModel);
+  }
+
+  try {
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+      { method: 'GET', signal }
+    );
+    if (resp.ok) {
+      const json = (await resp.json()) as { models?: GeminiModelInfo[] };
+      const ranked = rankGeminiModelsForVision(json.models || []);
+      for (const id of ranked) {
+        pushUnique(id);
+      }
+    }
+  } catch {
+    // Jika gagal list models, lanjutkan dengan daftar fallback bawaan
+  }
+
+  for (const fb of fallbacks) {
+    pushUnique(fb);
+  }
+
+  return ordered;
+}
+
+class ModelNotFoundError extends Error {
+  modelId: string;
+  constructor(modelId: string, detail: string) {
+    super(`Model ${modelId} tidak tersedia (404): ${detail}`);
+    this.name = 'ModelNotFoundError';
+    this.modelId = modelId;
+  }
+}
+
 async function callGeminiBatch(
   frames: ExtractedVideoFrame[],
   apiKey: string,
@@ -1257,6 +1384,9 @@ async function callGeminiBatch(
     }
 
     const errText = await resp.text().catch(() => '');
+    if (resp.status === 404) {
+      throw new ModelNotFoundError(model, errText.slice(0, 260));
+    }
     if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
       throw new Error(
         `API Key Gemini tidak valid atau ditolak (${resp.status}). Periksa kembali API Key Anda dari aistudio.google.com.`
@@ -1272,7 +1402,7 @@ async function callGeminiBatch(
       }
       throw lastErr;
     }
-    lastErr = new Error(`Gagal memproses ke Gemini (${resp.status}): ${errText.slice(0, 160)}`);
+    lastErr = new Error(`Gagal memproses ke Gemini (${resp.status}): ${errText.slice(0, 260)}`);
     if (attempt === 0 && resp.status >= 500 && !signal?.aborted) {
       await new Promise((r) => window.setTimeout(r, 2000));
       continue;
@@ -1285,7 +1415,7 @@ async function callGeminiBatch(
 
 /**
  * Mengirim frame-frame kunci secara terbatch paralel ringan ke Gemini Vision API
- * lalu menggabungkan seluruh hasil menjadi daftar paket terverifikasi.
+ * dengan auto-discovery model aktif terbaru agar bebas error 404 model usang.
  */
 export async function analyzeFramesWithGemini(
   frames: ExtractedVideoFrame[],
@@ -1294,11 +1424,23 @@ export async function analyzeFramesWithGemini(
   onProgress?: (p: VideoImportProgress) => void,
   signal?: AbortSignal
 ): Promise<MergedExtractionResult> {
-  if (!apiKey.trim()) {
+  const cleanKey = apiKey.trim();
+  if (!cleanKey) {
     throw new Error('Masukkan Gemini API Key terlebih dahulu.');
   }
   if (frames.length === 0) {
     throw new Error('Tidak ada frame gambar yang berhasil diekstrak.');
+  }
+
+  onProgress?.({
+    phase: 'analyzing',
+    percent: 36,
+    message: 'Memilih model Gemini Vision terbaru yang aktif...',
+  });
+
+  const candidateModels = await discoverCandidateModels(cleanKey, model, signal);
+  if (candidateModels.length === 0) {
+    throw new Error('Tidak ditemukan model Gemini Vision aktif untuk API Key ini.');
   }
 
   const batchSize = 18;
@@ -1311,34 +1453,71 @@ export async function analyzeFramesWithGemini(
   }
 
   const results: GeminiBatchExtraction[] = new Array(batches.length);
-  let completed = 0;
-  let cursor = 0;
-  const concurrency = Math.min(2, batches.length);
 
-  onProgress?.({
-    phase: 'analyzing',
-    percent: 38,
-    message: `Membaca resi, COD & alamat via Gemini AI (0/${batches.length} batch)...`,
-    detail: `${frames.length} frame unik siap dianalisis`,
-  });
+  // Batch pertama sekaligus memvalidasi model aktif; bila 404 otomatis pindah ke kandidat berikutnya
+  let activeModel = candidateModels[0];
+  let firstBatchSucceeded = false;
+  let lastModelErr: Error | null = null;
 
-  const runWorker = async () => {
-    while (cursor < batches.length) {
-      if (signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
-      const idx = cursor++;
-      results[idx] = await callGeminiBatch(batches[idx], apiKey.trim(), model, signal);
-      completed++;
-      const pct = 38 + Math.round((completed / batches.length) * 56);
+  for (const candidate of candidateModels.slice(0, 6)) {
+    if (signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
+    try {
       onProgress?.({
         phase: 'analyzing',
-        percent: Math.min(94, pct),
-        message: `Membaca resi, COD & alamat via Gemini AI (${completed}/${batches.length} batch)...`,
-        detail: `Selesai batch ${completed} dari ${batches.length}`,
+        percent: 40,
+        message: `Membaca resi, COD & alamat via ${candidate} (0/${batches.length} batch)...`,
+        detail: `${frames.length} frame unik siap dianalisis`,
       });
+      results[0] = await callGeminiBatch(batches[0], cleanKey, candidate, signal);
+      activeModel = candidate;
+      firstBatchSucceeded = true;
+      break;
+    } catch (err: unknown) {
+      if (err instanceof ModelNotFoundError) {
+        lastModelErr = err;
+        continue;
+      }
+      throw err;
     }
-  };
+  }
 
-  await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
+  if (!firstBatchSucceeded) {
+    throw (
+      lastModelErr ||
+      new Error('Semua model Gemini Vision tidak tersedia (404) untuk API Key ini.')
+    );
+  }
+
+  let completed = 1;
+  onProgress?.({
+    phase: 'analyzing',
+    percent: 40 + Math.round((completed / batches.length) * 54),
+    message: `Membaca resi, COD & alamat via ${activeModel} (${completed}/${batches.length} batch)...`,
+    detail: `Selesai batch 1 dari ${batches.length}`,
+  });
+
+  if (batches.length > 1) {
+    let cursor = 1;
+    const concurrency = Math.min(2, batches.length - 1);
+
+    const runWorker = async () => {
+      while (cursor < batches.length) {
+        if (signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
+        const idx = cursor++;
+        results[idx] = await callGeminiBatch(batches[idx], cleanKey, activeModel, signal);
+        completed++;
+        const pct = 40 + Math.round((completed / batches.length) * 54);
+        onProgress?.({
+          phase: 'analyzing',
+          percent: Math.min(94, pct),
+          message: `Membaca resi, COD & alamat via ${activeModel} (${completed}/${batches.length} batch)...`,
+          detail: `Selesai batch ${completed} dari ${batches.length}`,
+        });
+      }
+    };
+
+    await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
+  }
 
   onProgress?.({
     phase: 'merging',
@@ -1351,7 +1530,7 @@ export async function analyzeFramesWithGemini(
   onProgress?.({
     phase: 'done',
     percent: 100,
-    message: `Selesai! Terbaca ${merged.items.length} paket.`,
+    message: `Selesai! Terbaca ${merged.items.length} paket (${activeModel}).`,
   });
 
   return merged;
