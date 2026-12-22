@@ -175,6 +175,7 @@ export interface AutoReturnRule {
   id: string;
   label: string;
   recipientKeywords: string[];
+  exactOnly?: boolean;
   reason: string;
 }
 
@@ -230,6 +231,13 @@ export const AUTO_RETURN_RULES: AutoReturnRule[] = [
     recipientKeywords: ['andini putri', 'andiniputri'],
     reason: 'Otomatis Retur (Daftar Otomatis Retur: Andini Putri)',
   },
+  {
+    id: 'diana',
+    label: 'Diana',
+    recipientKeywords: ['diana'],
+    exactOnly: true,
+    reason: 'Otomatis Retur (Daftar Otomatis Retur: Diana)',
+  },
 ];
 
 const normalizeRuleRecipientName = (name?: string): string =>
@@ -254,7 +262,10 @@ export function findAutoReturnRule(
     if (
       rule.recipientKeywords.some((kw) => {
         const cleanKw = normalizeRuleRecipientName(kw);
-        return cleanKw.length > 0 && paddedName.includes(` ${cleanKw} `);
+        if (!cleanKw) return false;
+        return rule.exactOnly
+          ? normalizedName === cleanKw
+          : paddedName.includes(` ${cleanKw} `);
       })
     ) {
       return rule;

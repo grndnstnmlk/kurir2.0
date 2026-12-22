@@ -168,6 +168,11 @@ const mkPkg = (overrides) => ({
   const andiniPutri = mkPkg({ id: 'ar-8', recipientName: 'Andini Putri', status: 'pending' });
   const andiniputri = mkPkg({ id: 'ar-9', recipientName: 'Andiniputri', status: 'pending' });
   const putriHosnan = mkPkg({ id: 'ar-10', recipientName: 'Putri Hosnan', status: 'pending' });
+  const diana = mkPkg({ id: 'ar-11', recipientName: 'Diana', status: 'pending' });
+  const dianaMulti = mkPkg({ id: 'ar-12', recipientName: 'Diana (Paket 1/2)', status: 'pending' });
+  const dianaPutri = mkPkg({ id: 'ar-13', recipientName: 'Diana Putri', status: 'pending' });
+  const dianaArika = mkPkg({ id: 'ar-14', recipientName: 'Diana Arika', status: 'pending' });
+  const dian = mkPkg({ id: 'ar-15', recipientName: 'Dian', status: 'pending' });
 
   const after = applyAutoReturnRules([
     wilda,
@@ -180,6 +185,11 @@ const mkPkg = (overrides) => ({
     andiniPutri,
     andiniputri,
     putriHosnan,
+    diana,
+    dianaMulti,
+    dianaPutri,
+    dianaArika,
+    dian,
   ]);
   assert.equal(after[0].status, 'returned');
   assert.equal(after[1].status, 'pending', 'Bypassed auto-return must remain pending');
@@ -191,6 +201,11 @@ const mkPkg = (overrides) => ({
   assert.equal(after[7].status, 'returned', 'Andini Putri must auto-return');
   assert.equal(after[8].status, 'returned', 'Andiniputri (no space) must auto-return');
   assert.equal(after[9].status, 'pending', 'Putri Hosnan must NOT match Andini Putri rule');
+  assert.equal(after[10].status, 'returned', 'Diana must auto-return');
+  assert.equal(after[11].status, 'returned', 'Diana (Paket 1/2) must auto-return');
+  assert.equal(after[12].status, 'pending', 'Diana Putri must NOT match exact-only Diana rule');
+  assert.equal(after[13].status, 'pending', 'Diana Arika must NOT match exact-only Diana rule');
+  assert.equal(after[14].status, 'pending', 'Dian must NOT match exact-only Diana rule');
 }
 
 // 6. Delivery area classification (exact labels, typo handling, NEVER merged with '&')
