@@ -137,6 +137,21 @@ function resolveAdbTarget(opts) {
   );
 }
 
+function getWibDateString(date = new Date()) {
+  const wibMs = date.getTime() + 7 * 60 * 60 * 1000;
+  return new Date(wibMs).toISOString().slice(0, 10);
+}
+
+function getSafeTapPoint(bounds) {
+  if (!bounds) return null;
+  // Area aman di bawah bar "3 hari terdekat" (y=355) & jauh di atas tombol "WhatsApp" di bagian bawah kartu
+  const safeTop = Math.max(bounds.y1 + 55, 395);
+  const safeBottom = Math.min(bounds.y2 - 150, 1340);
+  if (safeTop >= safeBottom) return null;
+  const tapX = Math.round((bounds.x1 + bounds.x2) / 2);
+  const tapY = Math.min(safeTop + 35, Math.round((safeTop + safeBottom) / 2));
+  return { x: tapX, y: tapY };
+}
 function parseListScreen(nodes) {
   let sedangDeliveryCount = null;
   const rows = [];
@@ -338,9 +353,15 @@ async function main() {
   const collectedCards = new Map();
   const tappedRowKeys = new Set();
 
+  const SPRINTER_PKG = 'com.jt.express.indonesia.operate.out';
   let staleScrolls = 0;
   for (let scroll = 0; scroll < opts.maxScrolls; scroll++) {
     const nodes = scroll === 0 ? initialNodes : dumpUiNodes(target);
+    if (!nodes.some((n) => n.pkg === SPRINTER_PKG)) {
+      throw new Error(
+        'Aplikasi Sprinter J&T tidak lagi di layar depan (terpotong panggilan/notifikasi/keluar). Skrip dihentikan demi keamanan.'
+      );
+    }
     const { rows } = parseListScreen(nodes);
 
     let newRowsThisScreen = 0;
@@ -352,15 +373,12 @@ async function main() {
         if (!prev) newRowsThisScreen++;
       }
 
-      // Tap card if it fits comfortably on screen and hasn't been tapped yet
-      const b = item.bounds;
-      const cardHeight = b.y2 - b.y1;
-      if (!tappedRowKeys.has(rKey) && b.y1 >= 250 && b.y2 <= 1450 && cardHeight >= 220) {
+      // Tap card ONLY inside safe visible bounds (below header bar y=395 and above WhatsApp button row)
+      const tapPt = getSafeTapPoint(item.bounds);
+      if (!tappedRowKeys.has(rKey) && tapPt) {
         tappedRowKeys.add(rKey);
-        const tapX = Math.round((b.x1 + b.x2) / 2);
-        const tapY = Math.min(b.y1 + 95, Math.round((b.y1 + b.y2) / 2));
-        adb(['shell', 'input', 'tap', String(tapX), String(tapY)], target);
-        await sleep(750);
+        adb(['shell', 'input', 'tap', String(tapPt.x), String(tapPt.y)], target);
+        await sleep(800);
 
         let cardNodes = dumpUiNodes(target);
         if (!isDetailCardScreen(cardNodes)) {
@@ -405,8 +423,8 @@ async function main() {
       }
     }
 
-    if (targetCount !== null && collectedCards.size >= targetCount && collectedListRows.size >= targetCount) {
-      console.log(`Semua ${targetCount}/${targetCount} paket sudah terbaca!`);
+    if (targetCount !== null && collectedCards.size >= targetCount) {
+      console.log(`Semua ${collectedCards.size}/${targetCount} paket sudah terbaca!`);
       break;
     }
 
@@ -476,9 +494,13 @@ async function main() {
     archivedAt: r.archived_at,
   }));
 
-  const nowIso = new Date().toISOString();
-  const todayDate = nowIso.slice(0, 10);
-  const existingFirstDate = existingPackages.find((p) => p.createdAt)?.createdAt?.slice(0, 10);
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const todayDate = getWibDateString(now);
+  const existingFirstCreatedAt = existingPackages.find((p) => p.createdAt)?.createdAt;
+  const existingFirstDate = existingFirstCreatedAt
+    ? getWibDateString(new Date(existingFirstCreatedAt))
+    : undefined;
 
   let mode;
   if (opts.mode === 'new-day' || opts.mode === 'reconcile') {
@@ -514,6 +536,14 @@ async function main() {
   console.log(`Disimpan ke: ${outFile}`);
 
   if (opts.push) {
+    // Selalu simpan cadangan sesi lama sebelum menimpa Supabase agar 100% bisa dipulihkan
+    if (existingPackages.length > 0) {
+      const backupName = `backup_before_adb_push_${todayDate}_${now.getTime()}.json`;
+      const backupPath = path.resolve('screenshot alamat paket', backupName);
+      fs.writeFileSync(backupPath, JSON.stringify(existingPackages, null, 2), 'utf8');
+      console.log(`Backup otomatis sesi sebelumnya: ${backupPath}`);
+    }
+
     if (mode === 'new-day' && existingPackages.length > 0 && existingFirstDate && existingFirstDate !== todayDate) {
       const cleanPrev = existingPackages.map((p) =>
         p.proofPhotoUrl && p.proofPhotoUrl.startsWith('data:') ? { ...p, proofPhotoUrl: undefined } : p
